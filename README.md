@@ -36,3 +36,4 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 - [Architecture](docs/ARCHITECTURE.md) — Module boundaries, account and tenant models, permissions, API contracts, and plugin integration across the backend and frontend.
 - [Contributing](CONTRIBUTING.md) — Coding conventions, review checklist, tests, and commits.
 - [Business domain accounts and account deletion](docs/IDENTITY.md) — Account boundaries, sign-in identities, and the account lifecycle.
+- [Server configuration guide](docs/SERVER.md) — Ubuntu environment setup, databases, HTTPS, Nginx, and systemd service configuration.
