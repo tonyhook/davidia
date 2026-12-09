@@ -30,3 +30,7 @@ Davidia 是一个面向多业务、多租户应用的插件化全栈框架，采
 | 管理后台与公众号 H5 | Angular、Angular Material、TypeScript |
 | 微信小程序 | 原生小程序、TypeScript、Tailwind CSS |
 | 仓库与构建工具 | Monorepo、Maven 多子项目、pnpm 工作区 |
+
+## 文档
+
+- [架构设计](docs/ARCHITECTURE.zh.md) — 模块边界、账号与租户模型、权限、API 契约和前后端插件集成。
