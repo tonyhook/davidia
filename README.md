@@ -34,3 +34,4 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) — Module boundaries, account and tenant models, permissions, API contracts, and plugin integration across the backend and frontend.
+- [Server configuration guide](docs/SERVER.md) — Ubuntu environment setup, databases, HTTPS, Nginx, and systemd service configuration.
