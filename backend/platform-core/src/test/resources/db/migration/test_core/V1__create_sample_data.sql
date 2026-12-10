@@ -1,0 +1,1 @@
+CREATE TABLE sample_data (id INT PRIMARY KEY);
