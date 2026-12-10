@@ -3,5 +3,9 @@
 		{
 			"path": "."
 		}
-	]
+	],
+	"settings": {
+		"java.format.settings.url": "backend/eclipse-formatter.xml",
+		"java.format.settings.profile": "Davidia"
+	}
 }
