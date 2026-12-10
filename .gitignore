@@ -1,0 +1,88 @@
+# OS metadata and editor temporary files
+.DS_Store
+._*
+Thumbs.db
+
+# VS Code: keep shared project settings and workspace files
+**/.vscode/*
+!**/.vscode/settings.json
+!**/.vscode/tasks.json
+!**/.vscode/launch.json
+!**/.vscode/extensions.json
+!**/.vscode/*.code-snippets
+.history/
+
+# Java and Maven: build products, release backups, and crash diagnostics
+target/
+*.class
+hs_err_pid*.log
+replay_pid*.log
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+**/.mvn/timing.properties
+
+# Node.js dependencies and package manager logs
+node_modules/
+.pnpm-store/
+npm-debug.log*
+pnpm-debug.log*
+
+# Frontend build output and generated source
+dist/
+out-tsc/
+.generated/
+
+# Angular, TypeScript, and ESLint caches
+**/.angular/cache/
+*.tsbuildinfo
+.eslintcache
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# WeChat DevTools: local preferences and npm build output
+project.private.config.json
+miniprogram_npm/
+
+# Deployment configuration and local environment variables
+application*.yml
+application*.yaml
+application*.properties
+!application.example.yml
+**/conf/**/initial_admin_password
+.env
+.env.*
+!.env.example
+
+# Non-sensitive defaults shipped by business plugins
+!/backend/biz-*/src/main/resources/application-*.defaults.yml
+
+# AI development
+
+# --- Claude Code (Anthropic) ---
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+.worktreeinclude
+
+# --- OpenAI Codex CLI ---
+.codex/
+codex.md
+CODEX.md
+
+# --- Cursor (including Grok / Custom Models) ---
+.cursor/
+.cursorrules
+.cursorignore
+.cursorindexingignore
+
+# --- General / Cross-Agent Standards ---
+AGENTS.md
+AGENTS.local.md
+TEAM_GUIDE.md
