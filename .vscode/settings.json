@@ -1,0 +1,9 @@
+{
+  "java.format.settings.url": "backend/eclipse-formatter.xml",
+  "java.format.settings.profile": "Davidia",
+  "[java]": {
+    "editor.defaultFormatter": "redhat.java",
+    "editor.insertSpaces": true,
+    "editor.tabSize": 4
+  }
+}
