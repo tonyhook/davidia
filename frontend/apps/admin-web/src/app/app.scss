@@ -1,0 +1,8 @@
+main {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 26rem);
+  place-content: center;
+  gap: 1rem;
+  margin-inline: 1rem;
+}

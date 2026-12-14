@@ -1,0 +1,9 @@
+{
+  "name": "@davidia/biz-example",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@davidia/plugin-api": "workspace:*"
+  }
+}
