@@ -1,0 +1,29 @@
+{
+  "printWidth": 100,
+  "tabWidth": 2,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "overrides": [
+    {
+      "files": "*.html",
+      "options": {
+        "parser": "angular"
+      }
+    }
+  ],
+  "plugins": ["@ianvs/prettier-plugin-sort-imports"],
+  "importOrder": [
+    "^@angular/",
+    "",
+    "<THIRD_PARTY_MODULES>",
+    "",
+    "^@davidia/",
+    "",
+    "^@(core|shared|features)/",
+    "",
+    "^[.]"
+  ],
+  "importOrderCaseSensitive": false,
+  "importOrderTypeScriptVersion": "6.0.0",
+  "importOrderParserPlugins": ["typescript", "decorators-legacy"]
+}

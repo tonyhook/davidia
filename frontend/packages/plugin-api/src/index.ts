@@ -1,0 +1,54 @@
+import { inject, InjectionToken, type Signal } from '@angular/core';
+import type { Routes } from '@angular/router';
+
+export const languages = ['en', 'zh-CN'] as const;
+export type Language = (typeof languages)[number];
+
+export interface PluginResourceMap {
+  routes: Routes;
+  translations: Translations;
+}
+
+export type PluginResource<K extends keyof PluginResourceMap = keyof PluginResourceMap> = {
+  [T in K]: {
+    readonly type: T;
+    readonly value: PluginResourceMap[T];
+  };
+}[K];
+
+export interface PluginDescriptor {
+  readonly slug: string;
+  readonly name: string;
+  readonly version: string;
+}
+
+export interface BusinessPlugin {
+  readonly descriptor: PluginDescriptor;
+  readonly resources: readonly PluginResource[];
+}
+
+export const activeLanguage = new InjectionToken<Signal<Language>>('Active language');
+
+export type ErrorKey<T> = Extract<keyof T, `${string}.errors.${string}`>;
+
+type Dictionary = Readonly<Record<string, string>>;
+
+export interface Translations<T extends Dictionary = Dictionary> {
+  readonly token: InjectionToken<Signal<T>>;
+  readonly messages: Readonly<Record<Language, T>>;
+}
+
+export function defineTranslations<T extends Dictionary>(
+  messages: {
+    en: T;
+  } & Record<Language, NoInfer<T>>,
+): Translations<T> {
+  return {
+    token: new InjectionToken<Signal<T>>('Plugin translations'),
+    messages,
+  };
+}
+
+export function injectTranslations<T extends Dictionary>(translations: Translations<T>) {
+  return inject(translations.token);
+}

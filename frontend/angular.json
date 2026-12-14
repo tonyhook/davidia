@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "projects": {
+    "admin-web": {
+      "projectType": "application",
+      "root": "apps/admin-web",
+      "sourceRoot": "apps/admin-web/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/admin-web/src/main.ts",
+            "index": "apps/admin-web/src/index.html",
+            "tsConfig": "apps/admin-web/tsconfig.app.json",
+            "styles": ["apps/admin-web/src/styles.scss"],
+            "outputPath": "dist/admin-web"
+          },
+          "configurations": {
+            "pluginDev": {
+              "tsConfig": "apps/admin-web/.generated/serve/tsconfig.json"
+            }
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "admin-web:build",
+            "proxyConfig": "apps/admin-web/proxy.conf.json"
+          }
+        }
+      }
+    }
+  },
+  "cli": {
+    "analytics": false
+  }
+}
