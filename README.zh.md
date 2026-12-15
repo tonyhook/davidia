@@ -33,6 +33,7 @@ Davidia 是一个面向多业务、多租户应用的插件化全栈框架，采
 
 ## 文档
 
+- [本地开发指南](docs/DEVELOPMENT.zh.md) — 环境准备、启动调试、插件选择和 JAR 打包。
 - [架构设计](docs/ARCHITECTURE.zh.md) — 模块边界、账号与租户模型、权限、API 契约和前后端插件集成。
 - [贡献指南](CONTRIBUTING.zh.md) — 编码规范、评审清单、测试与提交约定。
 - [业务域账号与注销](docs/IDENTITY.zh.md) — 账号边界、登录身份与账号生命周期。

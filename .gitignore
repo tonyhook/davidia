@@ -55,6 +55,7 @@ application*.yaml
 application*.properties
 !application.example.yml
 **/conf/**/initial_admin_password
+/conf/plugins.json
 .env
 .env.*
 !.env.example

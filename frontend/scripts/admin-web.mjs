@@ -3,13 +3,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
+import { availablePlugins } from './business-plugins.mjs';
+
 const [command, ...args] = process.argv.slice(2);
 const app = 'apps/admin-web';
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const { dependencies } = readJson(`${app}/package.json`);
-const available = Object.keys(dependencies)
-  .filter((name) => name.startsWith('@davidia/biz-'))
-  .map((name) => name.slice('@davidia/'.length));
+const available = availablePlugins(dependencies);
 
 const flags = args.filter((arg) => arg === '--plugins' || arg.startsWith('--plugins='));
 const selected = flags.length ? flags[0].slice('--plugins='.length).split(',') : [];

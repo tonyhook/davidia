@@ -33,6 +33,7 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 
 ## Documentation
 
+- [Local development](docs/DEVELOPMENT.md) — Set up the workspace, launch services, select plugins, and build the JAR.
 - [Architecture](docs/ARCHITECTURE.md) — Module boundaries, account and tenant models, permissions, API contracts, and plugin integration across the backend and frontend.
 - [Contributing](CONTRIBUTING.md) — Coding conventions, review checklist, tests, and commits.
 - [Business domain accounts and account deletion](docs/IDENTITY.md) — Account boundaries, sign-in identities, and the account lifecycle.
