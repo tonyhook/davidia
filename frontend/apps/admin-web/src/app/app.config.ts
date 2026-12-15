@@ -1,9 +1,12 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { inject, type ApplicationConfig, type Provider } from '@angular/core';
 import { provideRouter, ROUTES, type Routes } from '@angular/router';
 
 import { plugins } from '@davidia/active-plugins';
 import { activeLanguage, type PluginResource, type PluginResourceMap } from '@davidia/plugin-api';
 
+import { provideRequestErrors } from '@core/http/request-errors';
+import { timeoutInterceptor } from '@core/http/timeout.interceptor';
 import { LanguagePreference } from '@core/i18n/language-preference';
 import { providePluginTranslations } from '@core/i18n/plugin-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
@@ -46,12 +49,14 @@ const pluginProviders = admitPlugins(plugins).flatMap(({ descriptor, resources }
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideHttpClient(withInterceptors([timeoutInterceptor])),
     {
       provide: activeLanguage,
       useFactory: () => inject(LanguagePreference).language,
     },
     ...pluginProviders,
     providePluginTranslations('core', shellTranslations),
+    provideRequestErrors(),
     // Angular matches routes in registration order. Keep the wildcard last.
     provideRouter([
       {
