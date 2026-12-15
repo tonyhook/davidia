@@ -52,3 +52,15 @@ export function defineTranslations<T extends Dictionary>(
 export function injectTranslations<T extends Dictionary>(translations: Translations<T>) {
   return inject(translations.token);
 }
+
+export type RequestErrorKey =
+  | 'shared.request.errors.timeout'
+  | 'shared.request.errors.networkUnavailable'
+  | 'shared.request.errors.failed';
+
+export interface RequestErrors {
+  readonly text: Signal<Readonly<Record<RequestErrorKey, string>>>;
+  resolve(error: unknown): RequestErrorKey;
+}
+
+export const requestErrors = new InjectionToken<RequestErrors>('Request errors');
