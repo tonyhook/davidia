@@ -1,0 +1,69 @@
+<mat-card
+  appearance="outlined"
+  role="region"
+  [attr.aria-busy]="auth.busy()"
+  aria-labelledby="heading"
+>
+  <mat-card-header>
+    <mat-card-subtitle>Davidia · {{ shellText()['shell.header.productName'] }}</mat-card-subtitle>
+    <h1 mat-card-title id="heading">
+      {{ auth.user() ? text()['account.profile.heading'] : text()['auth.login.heading'] }}
+    </h1>
+  </mat-card-header>
+  <mat-card-content>
+    @if (auth.user(); as current) {
+      <dl>
+        <dt>{{ text()['account.profile.fields.username'] }}</dt>
+        <dd>{{ current.username }}</dd>
+        <dt>{{ text()['account.profile.fields.userId'] }}</dt>
+        <dd>{{ current.userId }}</dd>
+        <dt>{{ text()['account.profile.fields.role'] }}</dt>
+        <dd>
+          {{
+            current.platformRoles.includes('GLOBAL_ADMIN')
+              ? text()['account.roles.globalAdmin']
+              : text()['account.roles.user']
+          }}
+        </dd>
+      </dl>
+      <button matButton="outlined" (click)="switching.set(false); auth.logout()">
+        {{ text()['auth.session.actions.signOut'] }}
+      </button>
+      @if (!switching()) {
+        <button matButton (click)="switching.set(true)">
+          {{ text()['auth.login.actions.switch'] }}
+        </button>
+      }
+    }
+    @if (!auth.user() || switching()) {
+      <form novalidate (submit)="login($event, username.value, password.value)">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ text()['auth.login.fields.username'] }}</mat-label>
+          <input matInput #username name="username" autocomplete="username" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ text()['auth.login.fields.password'] }}</mat-label>
+          <input
+            matInput
+            #password
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </mat-form-field>
+        <button matButton="filled" type="submit">
+          {{ text()['auth.login.actions.submit'] }}
+        </button>
+        @if (auth.busy() || switching()) {
+          <button matButton type="button" (click)="auth.cancelLogin(); switching.set(false)">
+            {{ text()['auth.login.actions.cancel'] }}
+          </button>
+        }
+      </form>
+    }
+    @if (auth.error(); as key) {
+      <p class="error-message" role="alert">{{ text()[key] }}</p>
+    }
+  </mat-card-content>
+</mat-card>

@@ -9,3 +9,13 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      host: ${DAVIDIA_REDIS_HOST:localhost}
+      port: ${DAVIDIA_REDIS_PORT:6379}
+      password: ${DAVIDIA_REDIS_PASSWORD:}
+
+davidia:
+  bootstrap:
+    # Only used when initializing admin. If omitted, the generated password is saved to ./conf/initial_admin_password.
+    admin-password: ${DAVIDIA_INITIAL_ADMIN_PASSWORD:}

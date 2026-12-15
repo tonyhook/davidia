@@ -1,4 +1,7 @@
 <main>
   <app-preferences />
-  <router-outlet />
+  <app-account-panel />
+  @if (auth.user()) {
+    <router-outlet />
+  }
 </main>
