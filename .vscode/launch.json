@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Davidia",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/frontend/scripts/dev.mjs",
+      "args": ["--configured"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "autoAttachChildProcesses": false,
+      "killBehavior": "polite"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { admitPlugins } from '../apps/admin-web/src/app/core/plugins/registry.ts';
 import example from '../packages/biz-example/src/index.ts';
+import { availablePlugins, deploymentPlugins } from './business-plugins.mjs';
 
 const selected = { packageName: '@davidia/biz-example', plugin: example };
 
@@ -29,4 +30,28 @@ test('the host validates the descriptor before accepting a plugin', () => {
   }
   const plugin = { descriptor: { ...example.descriptor, version: ' ' }, resources: [] };
   assert.throws(() => admitPlugins([{ ...selected, plugin }]), /Missing name or version/);
+});
+
+test('deployment follows resolved business modules, not profile names or all available pages', () => {
+  const groupId = 'com.addavidia.platform';
+  const server = { groupId, artifactId: 'platform-server' };
+  const available = availablePlugins({
+    '@davidia/plugin-api': 'workspace:*',
+    '@davidia/biz-example': 'workspace:*',
+    '@davidia/biz-extra': 'workspace:*',
+    '@davidia/biz-unused': 'workspace:*',
+  });
+  assert.deepEqual(deploymentPlugins(server, available), []);
+  const extra = { groupId, artifactId: 'biz-extra' };
+  const tree = {
+    ...server,
+    children: [
+      { groupId, artifactId: 'platform-core' },
+      { groupId: 'org.other', artifactId: 'biz-library' },
+      { groupId, artifactId: 'biz-example', children: [extra] },
+      extra,
+    ],
+  };
+  assert.deepEqual(deploymentPlugins(tree, available), ['biz-example', 'biz-extra']);
+  assert.throws(() => deploymentPlugins(tree, ['biz-example']), /@davidia\/biz-extra/);
 });
