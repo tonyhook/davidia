@@ -1,0 +1,13 @@
+mat-card {
+  gap: 1rem;
+}
+
+mat-card-content,
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+.error-message {
+  color: var(--mat-sys-error);
+}

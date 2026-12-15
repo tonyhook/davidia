@@ -1,10 +1,18 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { inject, type ApplicationConfig, type Provider } from '@angular/core';
-import { provideRouter, ROUTES, type Routes } from '@angular/router';
+import {
+  inject,
+  provideAppInitializer,
+  type ApplicationConfig,
+  type Provider,
+} from '@angular/core';
+import { provideRouter, Router, ROUTES, type Routes } from '@angular/router';
 
 import { plugins } from '@davidia/active-plugins';
 import { activeLanguage, type PluginResource, type PluginResourceMap } from '@davidia/plugin-api';
 
+import { accountTranslations } from '@core/auth/account-translations';
+import { authInterceptor } from '@core/auth/auth.interceptor';
+import { AuthService } from '@core/auth/auth.service';
 import { provideRequestErrors } from '@core/http/request-errors';
 import { timeoutInterceptor } from '@core/http/timeout.interceptor';
 import { LanguagePreference } from '@core/i18n/language-preference';
@@ -12,11 +20,16 @@ import { providePluginTranslations } from '@core/i18n/plugin-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
 import { admitPlugins } from '@core/plugins/registry';
 
+function requireLogin() {
+  return !!inject(AuthService).user() || inject(Router).parseUrl('/');
+}
+
 function providePluginRoutes(slug: string, children: Routes): Provider {
   const routes: Routes = [
     {
       path: 'biz/' + slug,
       children,
+      canMatch: [requireLogin],
     },
   ];
   return {
@@ -49,13 +62,15 @@ const pluginProviders = admitPlugins(plugins).flatMap(({ descriptor, resources }
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(withInterceptors([timeoutInterceptor])),
+    provideHttpClient(withInterceptors([timeoutInterceptor, authInterceptor])),
+    provideAppInitializer(() => inject(AuthService).restore()),
     {
       provide: activeLanguage,
       useFactory: () => inject(LanguagePreference).language,
     },
     ...pluginProviders,
     providePluginTranslations('core', shellTranslations),
+    providePluginTranslations('core', accountTranslations),
     provideRequestErrors(),
     // Angular matches routes in registration order. Keep the wildcard last.
     provideRouter([
