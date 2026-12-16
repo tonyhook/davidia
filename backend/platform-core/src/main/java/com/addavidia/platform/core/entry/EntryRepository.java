@@ -52,4 +52,17 @@ public class EntryRepository {
                 .update(keys, "id");
         return keys.getKey().longValue();
     }
+
+    public void updateHost(long bizId, String host) {
+        jdbc.sql(
+                """
+                        UPDATE platform_entry SET host = ?
+                        WHERE namespace_id = (SELECT id FROM iam_namespace WHERE biz_id = ? AND is_primary)
+                          AND host <> ?
+                        """)
+                .param(host)
+                .param(bizId)
+                .param(host)
+                .update();
+    }
 }

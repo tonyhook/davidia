@@ -2,6 +2,7 @@ package com.addavidia.platform.core.auth;
 
 import java.nio.file.Path;
 
+import com.addavidia.platform.core.error.InvalidInputException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -12,6 +13,9 @@ import org.springframework.stereotype.Component;
 @Component
 public final class AccountProvisioner {
     private static final Logger log = LoggerFactory.getLogger(AccountProvisioner.class);
+
+    private static final int MIN_PASSWORD_LENGTH = 12;
+    private static final int MAX_PASSWORD_LENGTH = 128;
 
     private final UserRepository users;
     private final PasswordEncoder encoder;
@@ -37,7 +41,22 @@ public final class AccountProvisioner {
             throw new IllegalArgumentException(
                     "A business administrator requires the primary namespace");
         }
-        long userId = users.insertAccount(namespaceId, username, encoder.encode(password));
+        long userId = createAccount(namespaceId, username, password);
         users.grantRole(userId, PlatformRole.BIZ_ADMIN);
+    }
+
+    long createAccount(long namespaceId, String username, String password) {
+        if (username == null || !username.matches("[a-zA-Z0-9_.-]{1,64}")) {
+            throw new InvalidInputException();
+        }
+        return users.insertAccount(namespaceId, username, validateAndHash(password, encoder));
+    }
+
+    static String validateAndHash(String password, PasswordEncoder encoder) {
+        if (password == null || password.isBlank() || password.length() < MIN_PASSWORD_LENGTH
+                || password.length() > MAX_PASSWORD_LENGTH) {
+            throw new InvalidInputException();
+        }
+        return encoder.encode(password);
     }
 }
