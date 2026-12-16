@@ -1,5 +1,8 @@
 <main>
   <app-preferences />
+  @if (!auth.user() && showArt()) {
+    <img class="art" src="/branding/login.jpg" alt="" (error)="showArt.set(false)" />
+  }
   <app-account-panel />
   @if (auth.user()) {
     <router-outlet />

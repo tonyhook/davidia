@@ -6,3 +6,22 @@ main {
   gap: 1rem;
   margin-inline: 1rem;
 }
+
+.art {
+  width: 100%;
+  aspect-ratio: 2.4;
+  object-fit: cover;
+  border-radius: var(--mat-sys-corner-large);
+}
+
+@media (min-width: 741px) {
+  main:has(.art) {
+    grid-template-columns: minmax(0, 26rem) minmax(22rem, 26rem);
+    align-items: center;
+  }
+  .art {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    aspect-ratio: 1;
+  }
+}

@@ -1,3 +1,17 @@
 {
-  "/api/**": { "target": "http://127.0.0.1:8080" }
+  "/api/**": {
+    "target": "http://127.0.0.1:8080"
+  },
+  "/favicon.ico": {
+    "target": "http://127.0.0.1:8080"
+  },
+  "/favicon.png": {
+    "target": "http://127.0.0.1:8080"
+  },
+  "/apple-touch-icon.png": {
+    "target": "http://127.0.0.1:8080"
+  },
+  "/branding/**": {
+    "target": "http://127.0.0.1:8080"
+  }
 }

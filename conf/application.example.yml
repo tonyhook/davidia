@@ -16,6 +16,7 @@ spring:
       password: ${DAVIDIA_REDIS_PASSWORD:}
 
 davidia:
+  global-host: ${DAVIDIA_GLOBAL_HOST:localhost}
   bootstrap:
     # Only used when initializing admin. If omitted, the generated password is saved to ./conf/initial_admin_password.
     admin-password: ${DAVIDIA_INITIAL_ADMIN_PASSWORD:}

@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -66,6 +67,32 @@ class UserRepository {
         jdbc.sql("UPDATE iam_user SET password_hash = ? WHERE id = ?")
                 .param(passwordHash)
                 .param(id)
+                .update();
+    }
+
+    boolean isPrimaryNamespace(long namespaceId) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM iam_namespace WHERE id = ? AND is_primary)
+                """)
+                .param(namespaceId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    long insertAccount(long namespaceId, String username, String passwordHash) {
+        var keys = new GeneratedKeyHolder();
+        jdbc.sql("INSERT INTO iam_user(namespace_id, username, password_hash) VALUES (?,?,?)")
+                .param(namespaceId)
+                .param(username)
+                .param(passwordHash)
+                .update(keys, "id");
+        return keys.getKey().longValue();
+    }
+
+    void grantRole(long userId, PlatformRole role) {
+        jdbc.sql("INSERT INTO platform_role_grant(user_id, role_code) VALUES (?, ?)")
+                .param(userId)
+                .param(role.name())
                 .update();
     }
 
