@@ -34,3 +34,4 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) — Module boundaries, account and tenant models, permissions, API contracts, and plugin integration across the backend and frontend.
+- [Business domain accounts and account deletion](docs/IDENTITY.md) — Account boundaries, sign-in identities, and the account lifecycle.
