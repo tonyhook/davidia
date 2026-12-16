@@ -100,9 +100,28 @@ function setup(value = null) {
 const profile = (username) => ({
   userId: 1,
   username,
+  bizId: null,
+  entryName: 'Davidia',
   platformRoles: ['GLOBAL_ADMIN'],
 });
 const failure = (status) => new HttpErrorResponse({ status });
+
+test('the entry determines which platform role can open its administration menu', async () => {
+  for (const [bizId, platformRoles, expected] of [
+    [null, ['GLOBAL_ADMIN', 'BIZ_ADMIN'], 'GLOBAL_ADMIN'],
+    [7, ['GLOBAL_ADMIN', 'BIZ_ADMIN'], 'BIZ_ADMIN'],
+    [7, ['GLOBAL_ADMIN'], null],
+    [null, ['BIZ_ADMIN'], null],
+    [7, [], null],
+  ]) {
+    const { service, take } = setup('A');
+    const restore = service.restore();
+    take('me', 'A').next({ ...profile('A'), bizId, platformRoles });
+    await restore;
+    assert.deepEqual(service.user().platformRoles, platformRoles);
+    assert.equal(service.adminRole(), expected);
+  }
+});
 
 test('rejects missing or malformed platform roles', async () => {
   for (const platformRoles of [undefined, true, ['UNKNOWN_ROLE']]) {

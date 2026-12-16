@@ -21,13 +21,20 @@
         <dt>{{ text()['account.profile.fields.userId'] }}</dt>
         <dd>{{ current.userId }}</dd>
         <dt>{{ text()['account.profile.fields.role'] }}</dt>
-        <dd>
-          {{
-            current.platformRoles.includes('GLOBAL_ADMIN')
-              ? text()['account.roles.globalAdmin']
-              : text()['account.roles.user']
-          }}
-        </dd>
+        @for (role of current.platformRoles; track role) {
+          <dd>
+            @switch (role) {
+              @case ('GLOBAL_ADMIN') {
+                {{ text()['account.roles.globalAdmin'] }}
+              }
+              @case ('BIZ_ADMIN') {
+                {{ text()['account.roles.bizAdmin'] }}
+              }
+            }
+          </dd>
+        } @empty {
+          <dd>{{ text()['account.roles.user'] }}</dd>
+        }
       </dl>
       <button matButton="outlined" (click)="switching.set(false); auth.logout()">
         {{ text()['auth.session.actions.signOut'] }}

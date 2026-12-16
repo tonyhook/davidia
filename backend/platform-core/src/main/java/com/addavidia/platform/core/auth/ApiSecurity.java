@@ -1,26 +1,33 @@
 package com.addavidia.platform.core.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.session.web.http.HttpSessionIdResolver;
 
+@EnableMethodSecurity
 @Configuration(proxyBeanMethods = false)
 class ApiSecurity {
     private static final String LOGIN_PATH = "/api/login";
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, EntryAccess access) throws Exception {
+        var api = PathPatternRequestMatcher.pathPattern("/api/**");
         return http
                 // Sessions are accepted only from an explicit Authorization header.
                 .csrf(csrf -> csrf.disable())
                 .requestCache(cache -> cache.disable())
-                .authorizeHttpRequests(routes -> routes.requestMatchers("/api", "/api/**")
+                .addFilterBefore(new EntryRoleFilter(api, access), AuthorizationFilter.class)
+                .authorizeHttpRequests(routes -> routes.requestMatchers(api)
                         .authenticated()
                         .requestMatchers(HttpMethod.GET, "/**")
                         .permitAll()
@@ -50,8 +57,9 @@ class ApiSecurity {
     @Bean
     AccountAuthenticationProvider authenticationProvider(
             EntryAccess access,
+            HttpServletRequest request,
             PasswordEncoder encoder) {
-        return new AccountAuthenticationProvider(access, encoder);
+        return new AccountAuthenticationProvider(access, request, encoder);
     }
 
     @Bean

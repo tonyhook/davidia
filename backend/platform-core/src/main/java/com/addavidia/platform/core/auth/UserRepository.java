@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -17,32 +18,86 @@ class UserRepository {
         this.jdbc = jdbc;
     }
 
-    Optional<Credentials> findGlobalCredentials(String username) {
+    Optional<Credentials> findCredentials(long namespaceId, String username) {
         return jdbc.sql("""
                 SELECT u.id, u.username, u.password_hash, n.biz_id,
                        u.session_version, g.role_code
                 FROM iam_user u
                 JOIN iam_namespace n ON n.id = u.namespace_id
+                LEFT JOIN biz_domain b ON b.id = n.biz_id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
-                WHERE n.biz_id IS NULL
+                    AND (n.is_primary OR g.role_code <> ?)
+                WHERE n.id = ?
                   AND u.enabled AND u.username = ?
                   AND u.password_hash IS NOT NULL
+                  AND (n.biz_id IS NULL OR b.enabled)
                 """)
+                .param(PlatformRole.BIZ_ADMIN.name())
+                .param(namespaceId)
                 .param(username)
                 .query(UserRepository::credentials);
     }
 
-    Optional<CurrentUserProfile> findGlobalProfile(long userId, long sessionVersion) {
+    Optional<Set<PlatformRole>> findCoreRoles(long userId, long sessionVersion) {
         return jdbc.sql("""
-                SELECT u.id, u.username, g.role_code
+                SELECT g.role_code
                 FROM iam_user u
                 JOIN iam_namespace n ON n.id = u.namespace_id
+                JOIN platform_entry e ON e.namespace_id = n.id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
+                  AND g.role_code = 'GLOBAL_ADMIN'
                 WHERE u.id = ? AND u.enabled AND u.session_version = ?
-                  AND n.biz_id IS NULL
+                  AND n.biz_id IS NULL AND e.host IS NULL
                 """)
                 .param(userId)
                 .param(sessionVersion)
+                .query(UserRepository::entryRoles);
+    }
+
+    Optional<Set<PlatformRole>> findBusinessRoles(
+            long userId,
+            long bizId,
+            long sessionVersion,
+            String host) {
+        return jdbc.sql("""
+                SELECT g.role_code
+                FROM iam_user u
+                JOIN iam_namespace n ON n.id = u.namespace_id
+                JOIN platform_entry e ON e.namespace_id = n.id
+                JOIN biz_domain b ON b.id = n.biz_id
+                LEFT JOIN platform_role_grant g ON g.user_id = u.id
+                    AND (n.is_primary OR g.role_code <> ?)
+                WHERE u.id = ? AND b.id = ? AND b.enabled
+                  AND e.host = ? AND u.enabled AND u.session_version = ?
+                """)
+                .param(PlatformRole.BIZ_ADMIN.name())
+                .param(userId)
+                .param(bizId)
+                .param(host)
+                .param(sessionVersion)
+                .query(UserRepository::entryRoles);
+    }
+
+    Optional<CurrentUserProfile> findProfile(
+            long userId,
+            long namespaceId,
+            long sessionVersion) {
+        return jdbc.sql("""
+                SELECT u.id, u.username, n.biz_id, g.role_code,
+                       COALESCE(b.name, 'Davidia') AS entry_name
+                FROM iam_user u
+                JOIN iam_namespace n ON n.id = u.namespace_id
+                LEFT JOIN biz_domain b ON b.id = n.biz_id
+                LEFT JOIN platform_role_grant g ON g.user_id = u.id
+                    AND (n.is_primary OR g.role_code <> ?)
+                WHERE u.id = ?
+                  AND u.enabled AND u.session_version = ? AND u.namespace_id = ?
+                  AND (n.biz_id IS NULL OR b.enabled)
+                """)
+                .param(PlatformRole.BIZ_ADMIN.name())
+                .param(userId)
+                .param(sessionVersion)
+                .param(namespaceId)
                 .query(UserRepository::profile);
     }
 
@@ -105,9 +160,13 @@ class UserRepository {
         String username = rows.getString("username");
         String hash = rows.getString("password_hash");
         Long bizId = rows.getObject("biz_id", Long.class);
-        long version = rows.getLong("session_version");
-        return Optional
-                .of(new Credentials(userId, username, hash, bizId, version, roles(rows)));
+        return Optional.of(new Credentials(
+                userId,
+                username,
+                hash,
+                bizId,
+                rows.getLong("session_version"),
+                roles(rows)));
     }
 
     private static Optional<CurrentUserProfile> profile(ResultSet rows) throws SQLException {
@@ -117,7 +176,14 @@ class UserRepository {
 
         long userId = rows.getLong("id");
         String username = rows.getString("username");
-        return Optional.of(new CurrentUserProfile(userId, username, roles(rows)));
+        Long bizId = rows.getObject("biz_id", Long.class);
+        String entryName = rows.getString("entry_name");
+        return Optional
+                .of(new CurrentUserProfile(userId, username, bizId, entryName, roles(rows)));
+    }
+
+    private static Optional<Set<PlatformRole>> entryRoles(ResultSet rows) throws SQLException {
+        return rows.next() ? Optional.of(roles(rows)) : Optional.empty();
     }
 
     private static EnumSet<PlatformRole> roles(ResultSet rows) throws SQLException {

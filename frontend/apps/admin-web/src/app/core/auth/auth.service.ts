@@ -26,12 +26,14 @@ function throwRequestError(error: unknown, key: AccountErrorKey): never {
   throw error;
 }
 
-const platformRoles = ['GLOBAL_ADMIN'] as const;
+const platformRoles = ['GLOBAL_ADMIN', 'BIZ_ADMIN'] as const;
 type PlatformRole = (typeof platformRoles)[number];
 
 interface CurrentUserProfile {
   userId: number;
   username: string;
+  bizId: number | null;
+  entryName: string;
   platformRoles: readonly PlatformRole[];
 }
 
@@ -64,6 +66,14 @@ export class AuthService {
 
   readonly authorization = computed(() => this.session()?.token ?? null);
   readonly user = computed(() => this.session()?.user ?? null);
+  readonly adminRole = computed(() => {
+    const user = this.user();
+    if (!user) {
+      return null;
+    }
+    const required = user.bizId === null ? 'GLOBAL_ADMIN' : 'BIZ_ADMIN';
+    return user.platformRoles.includes(required) ? required : null;
+  });
   readonly busy = computed(() => this.operation() !== 'idle');
   readonly error = this.failure.asReadonly();
 
@@ -248,6 +258,8 @@ export class AuthService {
         !user ||
         typeof user.username !== 'string' ||
         typeof user.userId !== 'number' ||
+        (user.bizId !== null && typeof user.bizId !== 'number') ||
+        typeof user.entryName !== 'string' ||
         !Array.isArray(user.platformRoles) ||
         !user.platformRoles.every((role) => platformRoles.includes(role))
       ) {
