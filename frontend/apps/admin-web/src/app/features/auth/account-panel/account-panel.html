@@ -1,15 +1,18 @@
 <mat-card
-  appearance="outlined"
+  [appearance]="auth.user() ? 'outlined' : 'filled'"
+  [class.sign-in]="!auth.user()"
   role="region"
   [attr.aria-busy]="auth.busy()"
-  aria-labelledby="heading"
+  [attr.aria-label]="
+    auth.user() ? text()['account.profile.heading'] : text()['auth.login.actions.submit']
+  "
 >
-  <mat-card-header>
-    <mat-card-subtitle>{{ shellText()['shell.header.productName'] }}</mat-card-subtitle>
-    <h1 mat-card-title id="heading">
-      {{ auth.user() ? text()['account.profile.heading'] : text()['auth.login.heading'] }}
-    </h1>
-  </mat-card-header>
+  @if (auth.user()) {
+    <mat-card-header>
+      <mat-card-subtitle>{{ shellText()['shell.header.productName'] }}</mat-card-subtitle>
+      <h1 mat-card-title id="heading">{{ text()['account.profile.heading'] }}</h1>
+    </mat-card-header>
+  }
   <mat-card-content>
     @if (auth.user(); as current) {
       <dl>
@@ -37,22 +40,45 @@
     }
     @if (!auth.user() || switching()) {
       <form novalidate (submit)="login($event, username.value, password.value)">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field
+          [hideRequiredMarker]="!auth.user()"
+          appearance="outline"
+          subscriptSizing="dynamic"
+        >
           <mat-label>{{ text()['auth.login.fields.username'] }}</mat-label>
           <input matInput #username name="username" autocomplete="username" required />
         </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field
+          [hideRequiredMarker]="!auth.user()"
+          appearance="outline"
+          subscriptSizing="dynamic"
+        >
           <mat-label>{{ text()['auth.login.fields.password'] }}</mat-label>
           <input
             matInput
             #password
             name="password"
-            type="password"
+            [type]="reveal() ? 'text' : 'password'"
             autocomplete="current-password"
             required
           />
+          @if (!auth.user()) {
+            <button
+              matIconButton
+              matSuffix
+              type="button"
+              [attr.aria-label]="
+                reveal()
+                  ? text()['auth.login.actions.hidePassword']
+                  : text()['auth.login.actions.showPassword']
+              "
+              (click)="reveal.set(!reveal())"
+            >
+              <mat-icon>{{ reveal() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          }
         </mat-form-field>
-        <button matButton="filled" type="submit">
+        <button matButton="filled" [disabled]="auth.busy()" type="submit">
           {{ text()['auth.login.actions.submit'] }}
         </button>
         @if (auth.busy() || switching()) {

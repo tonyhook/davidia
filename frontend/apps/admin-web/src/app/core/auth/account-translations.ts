@@ -2,7 +2,8 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const accountTranslations = defineTranslations({
   en: {
-    'auth.login.heading': 'Administrator sign-in',
+    'auth.login.actions.showPassword': 'Show password',
+    'auth.login.actions.hidePassword': 'Hide password',
     'auth.login.fields.username': 'Username',
     'auth.login.fields.password': 'Password',
     'auth.login.actions.submit': 'Sign in',
@@ -23,7 +24,8 @@ export const accountTranslations = defineTranslations({
     'account.profile.errors.loadFailed': 'Could not load your account. Please try again.',
   },
   'zh-CN': {
-    'auth.login.heading': '管理员登录',
+    'auth.login.actions.showPassword': '显示密码',
+    'auth.login.actions.hidePassword': '隐藏密码',
     'auth.login.fields.username': '账号',
     'auth.login.fields.password': '密码',
     'auth.login.actions.submit': '登录',

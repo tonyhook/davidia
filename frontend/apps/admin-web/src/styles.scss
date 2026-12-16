@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@import 'material-icons/iconfont/filled.css';
 
 $font-family:
   Roboto, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans CJK SC',
@@ -18,7 +19,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface);
+  background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
 }

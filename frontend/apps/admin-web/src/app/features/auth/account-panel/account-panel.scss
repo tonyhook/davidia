@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 mat-card {
   gap: 1rem;
 }
@@ -10,4 +12,32 @@ form {
 
 .error-message {
   color: var(--mat-sys-error);
+}
+
+.sign-in {
+  @include mat.card-overrides(
+    (
+      filled-container-color: transparent,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 12px,
+    )
+  );
+  padding: clamp(1rem, 3vw, 2.5rem);
+  gap: 2rem;
+  form,
+  mat-card-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  button[type='submit'] {
+    min-height: 48px;
+    margin-top: 0.25rem;
+  }
+  @media (max-width: 740px) {
+    padding: 0.5rem;
+    gap: 1.5rem;
+  }
 }

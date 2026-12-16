@@ -1,10 +1,19 @@
-<main>
-  <app-preferences />
-  @if (!auth.user() && showArt()) {
-    <img class="art" src="/branding/login.jpg" alt="" (error)="showArt.set(false)" />
-  }
-  <app-account-panel />
-  @if (auth.user()) {
+@if (auth.user()) {
+  <main class="workspace">
+    <app-preferences />
+    <app-account-panel />
     <router-outlet />
-  }
-</main>
+  </main>
+} @else {
+  <div class="login">
+    <mat-toolbar class="login-toolbar">
+      <app-preference-actions />
+    </mat-toolbar>
+    <main [class.with-art]="showArt()">
+      @if (showArt()) {
+        <img class="art" src="/branding/login.jpg" alt="" (error)="showArt.set(false)" />
+      }
+      <app-account-panel />
+    </main>
+  </div>
+}
