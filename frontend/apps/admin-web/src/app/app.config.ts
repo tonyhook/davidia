@@ -12,18 +12,24 @@ import { activeLanguage, type PluginResource, type PluginResourceMap } from '@da
 
 import { accountTranslations } from '@core/auth/account-translations';
 import { authInterceptor } from '@core/auth/auth.interceptor';
-import { AuthService } from '@core/auth/auth.service';
+import { AuthService, type PlatformRole } from '@core/auth/auth.service';
 import { provideRequestErrors } from '@core/http/request-errors';
 import { timeoutInterceptor } from '@core/http/timeout.interceptor';
 import { LanguagePreference } from '@core/i18n/language-preference';
 import { providePluginTranslations } from '@core/i18n/plugin-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
-import { Navigation } from '@core/navigation/navigation';
+import { Navigation, provideAdminMenu } from '@core/navigation/navigation';
 import { admitPlugins } from '@core/plugins/registry';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
+import { BusinessDomains } from '@features/business-domains/business-domains';
+import { businessDomainTranslations } from '@features/business-domains/translations';
 
 function requireLogin() {
   return !!inject(AuthService).user() || inject(Router).parseUrl('/');
+}
+
+function requireAdmin(role: PlatformRole) {
+  return () => inject(AuthService).adminRole() === role || inject(Router).parseUrl('/account');
 }
 
 function providePluginRoutes(slug: string, children: Routes): Provider {
@@ -73,6 +79,14 @@ export const appConfig: ApplicationConfig = {
     ...pluginProviders,
     providePluginTranslations('core', shellTranslations),
     providePluginTranslations('core', accountTranslations),
+    providePluginTranslations('core', businessDomainTranslations),
+    provideAdminMenu({
+      id: 'domains',
+      role: 'GLOBAL_ADMIN',
+      path: '/domains',
+      icon: 'domain',
+      label: (language) => businessDomainTranslations.messages[language].domains,
+    }),
     provideRequestErrors(),
     // Angular matches routes in registration order. Keep the wildcard last.
     provideRouter([
@@ -80,6 +94,11 @@ export const appConfig: ApplicationConfig = {
         path: '',
         pathMatch: 'full',
         redirectTo: () => inject(Navigation).home(),
+      },
+      {
+        path: 'domains',
+        component: BusinessDomains,
+        canMatch: [requireAdmin('GLOBAL_ADMIN')],
       },
       {
         path: 'account',

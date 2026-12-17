@@ -57,3 +57,16 @@ test('Core distinguishes timeouts, network failures and other errors without a b
   assert.equal(errors.text()[timeout], '请求超时，请重试');
   injector.destroy();
 });
+
+test('stale edits prompt a refresh without changing duplicate error messages', async () => {
+  for (const feature of ['business-domains']) {
+    const { failure } = await import(`../apps/admin-web/src/app/features/${feature}/records.ts`);
+    assert.equal(
+      failure(new HttpErrorResponse({ status: 409, error: { code: 'staleVersion' } })),
+      'changed',
+    );
+    if (feature === 'business-domains') {
+      assert.equal(failure(new HttpErrorResponse({ status: 409 })), 'duplicate');
+    }
+  }
+});

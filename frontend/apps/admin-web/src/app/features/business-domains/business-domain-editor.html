@@ -1,0 +1,112 @@
+@let t = text();
+<h2 mat-dialog-title>{{ item === 'new' ? t.newDomain : t.editDomain }}</h2>
+<form class="editor-form" #form="ngForm" (ngSubmit)="save(form)">
+  <mat-dialog-content>
+    <div class="fields">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t.name }}</mat-label><input
+          matInput
+          name="name"
+          pattern=".*\S.*"
+          required
+          maxlength="128"
+          [ngModel]="item === 'new' ? '' : item.name"
+        />
+        <mat-error>{{ t.required }}</mat-error>
+      </mat-form-field>
+      @if (item === 'new') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t.code }}</mat-label><input
+            matInput
+            ngModel
+            name="code"
+            required
+            pattern="[a-z][a-z0-9\-]{0,47}"
+            placeholder="booking"
+          />
+          <mat-error>{{ t.codeHint }}</mat-error>
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t.host }}</mat-label><input
+          matInput
+          name="host"
+          pattern="[a-zA-Z0-9.\-]+"
+          required
+          maxlength="253"
+          placeholder="booking.example.com"
+          [ngModel]="item === 'new' ? '' : item.host"
+        />
+        <mat-error>{{ t.hostHint }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t.description }}</mat-label><textarea
+          matInput
+          name="description"
+          maxlength="512"
+          [ngModel]="item === 'new' ? '' : item.description"
+        ></textarea>
+      </mat-form-field>
+      @if (item === 'new') {
+        <mat-divider />
+        <h3>{{ t.administrator }}</h3>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t.username }}</mat-label><input
+            matInput
+            ngModel
+            name="username"
+            required
+            autocomplete="off"
+            pattern="[a-zA-Z0-9_.\-]{1,64}"
+          />
+          <mat-error>{{ t.userHint }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t.password }}</mat-label><input
+            matInput
+            ngModel
+            name="password"
+            pattern=".*\S.*"
+            required
+            type="password"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="128"
+          />
+          <mat-error>{{ t.password }}</mat-error>
+        </mat-form-field>
+      }
+
+      @if (item !== 'new') {
+        <div class="toggle-row">
+          <mat-slide-toggle [checked]="enabled()" (change)="enabled.set($event.checked)">{{
+            enabled() ? t.enabled : t.disabled
+          }}</mat-slide-toggle>
+          <button
+            matIconButton
+            class="help-button"
+            type="button"
+            [attr.aria-label]="t.sessionHelp"
+            [matTooltip]="t.warning"
+            #help="matTooltip"
+            (click)="help.show()"
+          >
+            <mat-icon>help_outline</mat-icon>
+          </button>
+        </div>
+      }
+      @if (error(); as key) {
+        <p role="alert">{{ t[key] }}</p>
+      }
+    </div>
+  </mat-dialog-content>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-dialog-actions align="end">
+    <button matButton mat-dialog-close type="button" [disabled]="busy()">{{ t.cancel }}</button>
+    <button matButton="filled" type="submit" [disabled]="busy()">
+      {{ item === 'new' ? t.create : t.save }}
+    </button>
+  </mat-dialog-actions>
+</form>

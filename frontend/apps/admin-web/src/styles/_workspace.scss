@@ -1,0 +1,191 @@
+@use '@angular/material' as mat;
+
+$-desktop: 960px;
+
+@mixin theme {
+  @include -typography;
+  @include -density;
+  @include -form-fields;
+  @include -editor-dialogs;
+  @include -tables;
+  @include -pagination;
+  @include -slide-toggles;
+  @include -help-buttons;
+}
+
+// Keep desktop headings and navigation in proportion to the table text.
+@mixin -typography {
+  @media (min-width: $-desktop) {
+    @include mat.theme-overrides(
+      (
+        body-large-size: var(--mat-sys-body-medium-size),
+      )
+    );
+    h1 {
+      font: var(--mat-sys-title-large);
+      margin-bottom: 1rem;
+    }
+  }
+}
+
+// Fit more records on desktop while preserving touch spacing on small screens.
+@mixin -density {
+  @media (min-width: $-desktop) {
+    @include mat.theme(
+      (
+        density: -2,
+      )
+    );
+  }
+}
+
+// Align input and select text and keep idle outlines quieter than focus indicators.
+@mixin -form-fields {
+  @media (min-width: $-desktop) {
+    @include mat.form-field-overrides(
+      (
+        container-height: 40px,
+        container-text-line-height: var(--mat-sys-body-medium-line-height),
+        container-vertical-padding: 10px,
+        outlined-outline-color: var(--mat-sys-outline-variant),
+        outlined-hover-outline-color: var(--mat-sys-outline),
+      )
+    );
+    @include mat.select-overrides(
+      (
+        trigger-text-line-height: var(--mat-sys-body-medium-line-height),
+      )
+    );
+  }
+}
+
+// Keep dialog spacing consistent whether a switch has a help button or stands alone.
+@mixin -editor-dialogs {
+  .editor-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    .fields {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      padding-top: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 40px;
+    }
+
+    [role='alert'] {
+      margin: 0;
+    }
+
+    @media (min-width: $-desktop) {
+      .fields {
+        gap: 1rem;
+      }
+      .toggle-row {
+        min-height: 32px;
+      }
+    }
+  }
+}
+
+// Distinguish headers and hovered rows without adding borders.
+@mixin -tables {
+  @include mat.table-overrides(
+    (
+      background-color: var(--mat-sys-surface),
+      header-headline-color: var(--mat-sys-on-surface-variant),
+    )
+  );
+  tr[mat-header-row] {
+    background: var(--mat-sys-surface-container);
+  }
+  td[mat-cell] {
+    padding-block: 0.625rem;
+    overflow-wrap: anywhere;
+  }
+  tr[mat-row]:hover {
+    background: var(--mat-sys-surface-container-low);
+  }
+  @media (max-width: 740px) {
+    td[mat-cell],
+    th[mat-header-cell] {
+      padding-inline: 0.5rem;
+    }
+  }
+  @media (min-width: $-desktop) {
+    td[mat-cell] {
+      padding-block: 0.25rem;
+    }
+  }
+}
+
+// Keep page size selection visually secondary to the search and filter controls.
+@mixin -pagination {
+  @include mat.paginator-overrides(
+    (
+      container-background-color: var(--mat-sys-surface),
+    )
+  );
+  @media (min-width: $-desktop) {
+    mat-paginator {
+      @include mat.paginator-overrides(
+        (
+          form-field-container-height: 32px,
+          form-field-container-vertical-padding: 6px,
+        )
+      );
+      @include mat.form-field-overrides(
+        (
+          outlined-outline-color: transparent,
+        )
+      );
+    }
+  }
+}
+
+// Scale the track and handle together to match the label line height.
+@mixin -slide-toggles {
+  @media (min-width: $-desktop) {
+    mat-slide-toggle {
+      @include mat.slide-toggle-overrides(
+        (
+          track-width: 36px,
+          track-height: 20px,
+          with-icon-handle-size: 16px,
+          selected-with-icon-handle-horizontal-margin: 0 18px,
+          unselected-with-icon-handle-horizontal-margin: 0 2px,
+          selected-icon-size: 12px,
+          unselected-icon-size: 12px,
+          pressed-handle-size: 18px,
+          selected-pressed-handle-horizontal-margin: 0 17px,
+          unselected-pressed-handle-horizontal-margin: 0 1px,
+        )
+      );
+    }
+  }
+}
+
+// Keep the icon secondary to its label while retaining the button target.
+@mixin -help-buttons {
+  @media (min-width: $-desktop) {
+    .help-button {
+      @include mat.icon-button-overrides(
+        (
+          icon-size: 16px,
+        )
+      );
+      mat-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+      }
+    }
+  }
+}

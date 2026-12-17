@@ -1,0 +1,119 @@
+@use '@angular/material' as mat;
+header,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+h1 {
+  margin: 0;
+}
+mat-card {
+  overflow: hidden;
+}
+.tools {
+  padding: 1.5rem;
+}
+.search {
+  flex: 1;
+  max-width: 30rem;
+}
+.status {
+  width: 11rem;
+}
+.tools > button {
+  margin-left: auto;
+}
+.mat-column-enabled {
+  width: 7rem;
+}
+.mat-column-actions {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center;
+}
+strong {
+  font: var(--mat-sys-title-small);
+}
+small {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+mat-chip.active {
+  @include mat.chips-overrides(
+    (
+      elevated-container-color: var(--mat-sys-secondary-container),
+      label-text-color: var(--mat-sys-on-secondary-container),
+      outline-color: transparent,
+    )
+  );
+}
+.active mat-icon {
+  color: var(--mat-sys-primary);
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 4rem 1rem;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+}
+.empty mat-icon {
+  height: 48px;
+  width: 48px;
+  font-size: 48px;
+  color: var(--mat-sys-primary);
+}
+h2 {
+  margin: 0.5rem 0 0;
+  font: var(--mat-sys-title-medium);
+}
+[role='alert'] {
+  margin: 0 1.5rem 1rem;
+}
+@media (max-width: 740px) {
+  .tools {
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .search {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .status {
+    flex: 1;
+  }
+  .mat-column-enabled,
+  .mat-column-actions {
+    width: 1%;
+  }
+  .mat-column-enabled,
+  .mat-column-actions {
+    white-space: nowrap;
+  }
+  h1 {
+    font: var(--mat-sys-headline-small);
+  }
+}
+
+@media (max-width: 540px) {
+  td.mat-column-actions {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 960px) {
+  header {
+    margin-bottom: 1rem;
+  }
+  .tools {
+    padding: 1rem;
+  }
+}

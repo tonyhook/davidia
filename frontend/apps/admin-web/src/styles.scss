@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'styles/workspace';
 @import 'material-icons/iconfont/filled.css';
 
 $font-family:
@@ -29,4 +30,9 @@ h1 {
 }
 [role='alert'] {
   color: var(--mat-sys-error);
+}
+
+// Include dialogs and menus mounted outside the workspace.
+:where(body:has(.workspace)) {
+  @include workspace.theme;
 }
