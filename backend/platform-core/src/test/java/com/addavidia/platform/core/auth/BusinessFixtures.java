@@ -65,6 +65,29 @@ public final class BusinessFixtures {
                 )
                 """).update();
 
+        jdbc.sql(
+                """
+                        CREATE TABLE tenant_info(
+                            id BIGINT AUTO_INCREMENT PRIMARY KEY, namespace_id BIGINT NOT NULL REFERENCES iam_namespace(id),
+                            UNIQUE(namespace_id, id),
+                            name VARCHAR, enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                            version BIGINT NOT NULL DEFAULT 0)
+                        """)
+                .update();
+        jdbc.sql(
+                """
+                        CREATE TABLE tenant_member(
+                            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                            tenant_id BIGINT NOT NULL REFERENCES tenant_info(id),
+                            user_id BIGINT NOT NULL REFERENCES iam_user(id),
+                            namespace_id BIGINT NOT NULL,
+                            enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                            FOREIGN KEY (namespace_id, tenant_id) REFERENCES tenant_info(namespace_id, id),
+                            FOREIGN KEY (namespace_id, user_id) REFERENCES iam_user(namespace_id, id),
+                            UNIQUE (tenant_id, user_id))
+                        """)
+                .update();
+
         EntryFixtures.createEntries(jdbc);
         access = new EntryAccess(
                 new UserRepository(jdbc),
