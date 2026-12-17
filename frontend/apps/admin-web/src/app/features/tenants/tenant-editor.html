@@ -1,0 +1,51 @@
+@let t = text();
+<h2 mat-dialog-title>{{ item === 'new' ? t.newTenant : t.editTenant }}</h2>
+<form class="editor-form" #form="ngForm" (ngSubmit)="save(form)">
+  <mat-dialog-content>
+    <div class="fields">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t.name }}</mat-label><input
+          matInput
+          name="name"
+          pattern=".*\S.*"
+          required
+          maxlength="128"
+          [ngModel]="item === 'new' ? '' : item.name"
+        />
+        <mat-error>{{ t.required }}</mat-error>
+      </mat-form-field>
+      @if (item === 'new' && entries.length > 1) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t.entry }}</mat-label>
+          <mat-select name="namespaceId" ngModel required>
+            @for (entry of entries; track entry.namespaceId) {
+              <mat-option [value]="entry.namespaceId">
+                {{ entry.host }}{{ entry.primaryEntry ? ' · ' + t.primary : '' }}
+              </mat-option>
+            }
+          </mat-select>
+          <mat-error>{{ t.selectEntry }}</mat-error>
+        </mat-form-field>
+      }
+      @if (item !== 'new') {
+        <div class="toggle-row">
+          <mat-slide-toggle [checked]="enabled()" (change)="enabled.set($event.checked)">{{
+            enabled() ? t.enabled : t.disabled
+          }}</mat-slide-toggle>
+        </div>
+      }
+      @if (error(); as key) {
+        <p role="alert">{{ t[key] }}</p>
+      }
+    </div>
+  </mat-dialog-content>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-dialog-actions align="end">
+    <button matButton mat-dialog-close type="button" [disabled]="busy()">{{ t.cancel }}</button>
+    <button matButton="filled" type="submit" [disabled]="busy()">
+      {{ item === 'new' ? t.create : t.save }}
+    </button>
+  </mat-dialog-actions>
+</form>

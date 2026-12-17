@@ -59,7 +59,7 @@ test('Core distinguishes timeouts, network failures and other errors without a b
 });
 
 test('stale edits prompt a refresh without changing duplicate error messages', async () => {
-  for (const feature of ['business-domains']) {
+  for (const feature of ['tenants', 'business-domains']) {
     const { failure } = await import(`../apps/admin-web/src/app/features/${feature}/records.ts`);
     assert.equal(
       failure(new HttpErrorResponse({ status: 409, error: { code: 'staleVersion' } })),

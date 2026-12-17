@@ -23,6 +23,8 @@ import { admitPlugins } from '@core/plugins/registry';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { BusinessDomains } from '@features/business-domains/business-domains';
 import { businessDomainTranslations } from '@features/business-domains/translations';
+import { Tenants } from '@features/tenants/tenants';
+import { tenantTranslations } from '@features/tenants/translations';
 
 function requireLogin() {
   return !!inject(AuthService).user() || inject(Router).parseUrl('/');
@@ -87,6 +89,14 @@ export const appConfig: ApplicationConfig = {
       icon: 'domain',
       label: (language) => businessDomainTranslations.messages[language].domains,
     }),
+    providePluginTranslations('core', tenantTranslations),
+    provideAdminMenu({
+      id: 'tenants',
+      role: 'BIZ_ADMIN',
+      path: '/tenants',
+      icon: 'storefront',
+      label: (language) => tenantTranslations.messages[language].tenants,
+    }),
     provideRequestErrors(),
     // Angular matches routes in registration order. Keep the wildcard last.
     provideRouter([
@@ -99,6 +109,11 @@ export const appConfig: ApplicationConfig = {
         path: 'domains',
         component: BusinessDomains,
         canMatch: [requireAdmin('GLOBAL_ADMIN')],
+      },
+      {
+        path: 'tenants',
+        component: Tenants,
+        canMatch: [requireAdmin('BIZ_ADMIN')],
       },
       {
         path: 'account',
