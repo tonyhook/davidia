@@ -1,9 +1,8 @@
 import { Component, effect, inject, Injectable } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { injectTranslations } from '@davidia/plugin-api';
@@ -11,6 +10,34 @@ import { injectTranslations } from '@davidia/plugin-api';
 import { LanguagePreference } from '@core/i18n/language-preference';
 import { shellTranslations } from '@core/i18n/shell-translations';
 import { preference } from '@core/preferences/preference';
+
+const languages = [
+  { value: 'system' },
+  {
+    value: 'zh-CN',
+    name: '简体中文',
+  },
+  {
+    value: 'en',
+    name: 'English',
+  },
+] as const;
+
+const appearanceOptions = {
+  system: {
+    icon: 'brightness_auto',
+    label: 'shell.header.systemDefault',
+  },
+  light: {
+    icon: 'light_mode',
+    label: 'shell.header.light',
+  },
+  dark: {
+    icon: 'dark_mode',
+    label: 'shell.header.dark',
+  },
+} as const;
+const modes = ['system', 'light', 'dark'] as const;
 
 @Injectable({ providedIn: 'root' })
 export class Appearance {
@@ -25,11 +52,14 @@ export class Appearance {
 
 @Component({
   selector: 'app-preferences',
-  imports: [MatFormFieldModule, MatSelectModule],
+  imports: [MatButtonToggleModule, MatIconModule],
   templateUrl: './preferences.html',
   styleUrl: './preferences.scss',
 })
 export class Preferences {
+  readonly languages = languages;
+  readonly modes = modes;
+  readonly options = appearanceOptions;
   readonly language = inject(LanguagePreference).preference;
   readonly text = injectTranslations(shellTranslations);
   readonly appearance = inject(Appearance).preference;
@@ -53,11 +83,7 @@ export class PreferenceActions {
   readonly language = inject(LanguagePreference).preference;
   readonly appearance = inject(Appearance).preference;
   readonly text = injectTranslations(shellTranslations);
-  readonly icons = {
-    system: 'brightness_auto',
-    light: 'light_mode',
-    dark: 'dark_mode',
-  };
-  readonly modes = ['system', 'light', 'dark'] as const;
-  readonly languages = ['system', 'zh-CN', 'en'] as const;
+  readonly languages = languages;
+  readonly modes = modes;
+  readonly options = appearanceOptions;
 }

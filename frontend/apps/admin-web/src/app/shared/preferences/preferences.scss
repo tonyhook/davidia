@@ -1,5 +1,36 @@
-:host {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
-  gap: 1rem;
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 1.5rem;
+  font: var(--mat-sys-body-large);
+  > mat-icon {
+    color: var(--mat-sys-on-surface-variant);
+  }
+  > span {
+    flex: 1;
+  }
+}
+.row + .row {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+mat-button-toggle-group {
+  width: 21rem;
+}
+mat-button-toggle {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.selected {
+  font-weight: 600;
+}
+@media (max-width: 660px) {
+  .row {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-block: 1.25rem;
+  }
+  mat-button-toggle-group {
+    width: 100%;
+  }
 }

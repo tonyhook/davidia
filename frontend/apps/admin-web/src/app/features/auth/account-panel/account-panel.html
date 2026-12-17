@@ -1,102 +1,90 @@
-<mat-card
-  [appearance]="auth.user() ? 'outlined' : 'filled'"
-  [class.sign-in]="!auth.user()"
-  role="region"
-  [attr.aria-busy]="auth.busy()"
-  [attr.aria-label]="
-    auth.user() ? text()['account.profile.heading'] : text()['auth.login.actions.submit']
-  "
->
-  @if (auth.user()) {
-    <mat-card-header>
-      <mat-card-subtitle>{{ shellText()['shell.header.productName'] }}</mat-card-subtitle>
-      <h1 mat-card-title id="heading">{{ text()['account.profile.heading'] }}</h1>
-    </mat-card-header>
-  }
-  <mat-card-content>
-    @if (auth.user(); as current) {
-      <dl>
-        <dt>{{ text()['account.profile.fields.username'] }}</dt>
-        <dd>{{ current.username }}</dd>
-        <dt>{{ text()['account.profile.fields.userId'] }}</dt>
-        <dd>{{ current.userId }}</dd>
-        <dt>{{ text()['account.profile.fields.role'] }}</dt>
-        @for (role of current.platformRoles; track role) {
-          <dd>
-            @switch (role) {
-              @case ('GLOBAL_ADMIN') {
-                {{ text()['account.roles.globalAdmin'] }}
-              }
-              @case ('BIZ_ADMIN') {
-                {{ text()['account.roles.bizAdmin'] }}
-              }
-            }
-          </dd>
-        } @empty {
-          <dd>{{ text()['account.roles.user'] }}</dd>
-        }
-      </dl>
-      <button matButton="outlined" (click)="switching.set(false); auth.logout()">
-        {{ text()['auth.session.actions.signOut'] }}
-      </button>
-      @if (!switching()) {
-        <button matButton (click)="switching.set(true)">
-          {{ text()['auth.login.actions.switch'] }}
+@let t = text();
+@if (auth.user(); as current) {
+  <div class="personal">
+    <h1>{{ t['account.profile.heading'] }}</h1>
+    <section class="panel" [attr.aria-label]="t['account.profile.fields.username']">
+      <div class="identity">
+        <span class="avatar" aria-hidden="true">{{
+          current.username.charAt(0).toUpperCase()
+        }}</span>
+        <div class="details">
+          <h2>{{ current.username }}</h2>
+          <div class="metadata">
+            <span role="group" [attr.aria-label]="t['account.profile.fields.role']">{{
+              roles()
+            }}</span>
+            <span>{{ t['account.profile.fields.userId'] }} {{ current.userId }}</span>
+          </div>
+        </div>
+        <button
+          matButton
+          [attr.aria-expanded]="switching()"
+          (click)="switching() ? cancel() : switching.set(true)"
+        >
+          {{ t['auth.login.actions.switch'] }}
         </button>
+      </div>
+      @if (switching()) {
+        <ng-container [ngTemplateOutlet]="credentials" />
       }
+    </section>
+    <h2 class="section-title">{{ shellText()['shell.preferences'] }}</h2>
+    <app-preferences class="panel" />
+  </div>
+} @else {
+  <mat-card
+    appearance="filled"
+    class="sign-in"
+    role="region"
+    [attr.aria-busy]="auth.busy()"
+    [attr.aria-label]="t['auth.login.actions.submit']"
+  >
+    <mat-card-content>
+      <ng-container [ngTemplateOutlet]="credentials" />
+    </mat-card-content>
+  </mat-card>
+}
+
+<ng-template #credentials>
+  <form novalidate (submit)="login($event, username.value, password.value)">
+    <mat-form-field hideRequiredMarker appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ t['auth.login.fields.username'] }}</mat-label>
+      <input matInput #username name="username" autocomplete="username" required />
+    </mat-form-field>
+    <mat-form-field hideRequiredMarker appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ t['auth.login.fields.password'] }}</mat-label>
+      <input
+        matInput
+        #password
+        name="password"
+        [type]="reveal() ? 'text' : 'password'"
+        autocomplete="current-password"
+        required
+      />
+      <button
+        matIconButton
+        matSuffix
+        type="button"
+        [attr.aria-label]="
+          reveal() ? t['auth.login.actions.hidePassword'] : t['auth.login.actions.showPassword']
+        "
+        (click)="reveal.set(!reveal())"
+      >
+        <mat-icon>{{ reveal() ? 'visibility_off' : 'visibility' }}</mat-icon>
+      </button>
+    </mat-form-field>
+    <button matButton="filled" [disabled]="auth.busy()" type="submit">
+      {{ t['auth.login.actions.submit'] }}
+    </button>
+    @if (auth.busy() || switching()) {
+      <button matButton type="button" (click)="cancel()">
+        {{ t['auth.login.actions.cancel'] }}
+      </button>
     }
-    @if (!auth.user() || switching()) {
-      <form novalidate (submit)="login($event, username.value, password.value)">
-        <mat-form-field
-          [hideRequiredMarker]="!auth.user()"
-          appearance="outline"
-          subscriptSizing="dynamic"
-        >
-          <mat-label>{{ text()['auth.login.fields.username'] }}</mat-label>
-          <input matInput #username name="username" autocomplete="username" required />
-        </mat-form-field>
-        <mat-form-field
-          [hideRequiredMarker]="!auth.user()"
-          appearance="outline"
-          subscriptSizing="dynamic"
-        >
-          <mat-label>{{ text()['auth.login.fields.password'] }}</mat-label>
-          <input
-            matInput
-            #password
-            name="password"
-            [type]="reveal() ? 'text' : 'password'"
-            autocomplete="current-password"
-            required
-          />
-          @if (!auth.user()) {
-            <button
-              matIconButton
-              matSuffix
-              type="button"
-              [attr.aria-label]="
-                reveal()
-                  ? text()['auth.login.actions.hidePassword']
-                  : text()['auth.login.actions.showPassword']
-              "
-              (click)="reveal.set(!reveal())"
-            >
-              <mat-icon>{{ reveal() ? 'visibility_off' : 'visibility' }}</mat-icon>
-            </button>
-          }
-        </mat-form-field>
-        <button matButton="filled" [disabled]="auth.busy()" type="submit">
-          {{ text()['auth.login.actions.submit'] }}
-        </button>
-        @if (auth.busy() || switching()) {
-          <button matButton type="button" (click)="auth.cancelLogin(); switching.set(false)">
-            {{ text()['auth.login.actions.cancel'] }}
-          </button>
-        }
-      </form>
+  </form>
+  @if (auth.error(); as key) {
+    @if (!auth.user() || key !== 'auth.session.errors.signOutFailed') {
+      <p role="alert">{{ t[key] }}</p>
     }
-    @if (auth.error(); as key) {
-      <p class="error-message" role="alert">{{ text()[key] }}</p>
-    }
-  </mat-card-content>
-</mat-card>
+  }
+</ng-template>

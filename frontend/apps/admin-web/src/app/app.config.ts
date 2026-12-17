@@ -19,6 +19,7 @@ import { LanguagePreference } from '@core/i18n/language-preference';
 import { providePluginTranslations } from '@core/i18n/plugin-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
 import { admitPlugins } from '@core/plugins/registry';
+import { AccountPanel } from '@features/auth/account-panel/account-panel';
 
 function requireLogin() {
   return !!inject(AuthService).user() || inject(Router).parseUrl('/');
@@ -77,7 +78,16 @@ export const appConfig: ApplicationConfig = {
       {
         path: '',
         pathMatch: 'full',
-        children: [],
+        redirectTo: 'account',
+      },
+      {
+        path: 'account',
+        component: AccountPanel,
+      },
+      {
+        path: 'preferences',
+        pathMatch: 'full',
+        redirectTo: 'account',
       },
       {
         path: '**',

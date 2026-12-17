@@ -23,3 +23,10 @@ body {
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
 }
+h1 {
+  font: var(--mat-sys-headline-medium);
+  margin: 0 0 1.5rem;
+}
+[role='alert'] {
+  color: var(--mat-sys-error);
+}

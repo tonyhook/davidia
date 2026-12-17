@@ -8,21 +8,19 @@
   <mat-icon>translate</mat-icon>
 </button>
 <mat-menu #languagesMenu="matMenu" xPosition="before">
-  @for (locale of languages; track locale) {
+  @for (locale of languages; track locale.value) {
     <button
       mat-menu-item
       role="menuitemradio"
-      [attr.aria-checked]="language.value() === locale"
-      (click)="language.select(locale)"
+      [attr.aria-checked]="language.value() === locale.value"
+      (click)="language.select(locale.value)"
     >
-      <mat-icon [class.unselected]="language.value() !== locale">check</mat-icon>
-      <span [attr.lang]="locale === 'system' ? null : locale">{{
-        locale === 'system'
-          ? t['shell.header.systemDefault']
-          : locale === 'en'
-            ? 'English'
-            : '简体中文'
-      }}</span>
+      <mat-icon [class.unselected]="language.value() !== locale.value">check</mat-icon>
+      @if (locale.value === 'system') {
+        {{ t['shell.header.systemDefault'] }}
+      } @else {
+        <span [lang]="locale.value">{{ locale.name }}</span>
+      }
     </button>
   }
 </mat-menu>
@@ -32,7 +30,7 @@
   [matTooltip]="t['shell.header.appearance']"
   [attr.aria-label]="t['shell.header.appearance']"
 >
-  <mat-icon>{{ icons[appearance.value()] }}</mat-icon>
+  <mat-icon>{{ options[appearance.value()].icon }}</mat-icon>
 </button>
 <mat-menu #appearanceMenu="matMenu" xPosition="before">
   @for (mode of modes; track mode) {
@@ -42,14 +40,8 @@
       [attr.aria-checked]="appearance.value() === mode"
       (click)="appearance.select(mode)"
     >
-      <mat-icon>{{ appearance.value() === mode ? 'check' : icons[mode] }}</mat-icon>
-      {{
-        mode === 'system'
-          ? t['shell.header.systemDefault']
-          : mode === 'light'
-            ? t['shell.header.light']
-            : t['shell.header.dark']
-      }}
+      <mat-icon>{{ appearance.value() === mode ? 'check' : options[mode].icon }}</mat-icon>
+      {{ t[options[mode].label] }}
     </button>
   }
 </mat-menu>

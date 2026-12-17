@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -10,10 +11,19 @@ import { injectTranslations, requestErrors } from '@davidia/plugin-api';
 import { accountTranslations } from '@core/auth/account-translations';
 import { AuthService } from '@core/auth/auth.service';
 import { shellTranslations } from '@core/i18n/shell-translations';
+import { Preferences } from '@shared/preferences/preferences';
 
 @Component({
   selector: 'app-account-panel',
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    NgTemplateOutlet,
+    Preferences,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   templateUrl: './account-panel.html',
   styleUrl: './account-panel.scss',
 })
@@ -32,8 +42,28 @@ export class AccountPanel {
     ...this.requestText(),
   }));
 
+  readonly roles = computed(() => {
+    const text = this.accountText();
+    const names = {
+      GLOBAL_ADMIN: text['account.roles.globalAdmin'],
+      BIZ_ADMIN: text['account.roles.bizAdmin'],
+    };
+    return (
+      this.auth
+        .user()
+        ?.platformRoles.map((role) => names[role])
+        .join(' · ') || text['account.roles.user']
+    );
+  });
+
   login(event: SubmitEvent, username: string, password: string) {
     event.preventDefault();
     void this.auth.login(username, password);
+  }
+
+  cancel() {
+    this.auth.cancelLogin();
+    this.switching.set(false);
+    this.reveal.set(false);
   }
 }

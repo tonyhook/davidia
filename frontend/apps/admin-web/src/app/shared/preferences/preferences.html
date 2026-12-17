@@ -1,16 +1,37 @@
-<mat-form-field appearance="outline" subscriptSizing="dynamic">
-  <mat-label>{{ text()['shell.header.language'] }}</mat-label>
-  <mat-select [value]="language.value()" (selectionChange)="language.select($event.value)">
-    <mat-option value="system">{{ text()['shell.header.systemDefault'] }}</mat-option>
-    <mat-option value="en" lang="en">English</mat-option>
-    <mat-option value="zh-CN" lang="zh-CN">简体中文</mat-option>
-  </mat-select>
-</mat-form-field>
-<mat-form-field appearance="outline" subscriptSizing="dynamic">
-  <mat-label>{{ text()['shell.header.appearance'] }}</mat-label>
-  <mat-select [value]="appearance.value()" (selectionChange)="appearance.select($event.value)">
-    <mat-option value="system">{{ text()['shell.header.systemDefault'] }}</mat-option>
-    <mat-option value="light">{{ text()['shell.header.light'] }}</mat-option>
-    <mat-option value="dark">{{ text()['shell.header.dark'] }}</mat-option>
-  </mat-select>
-</mat-form-field>
+@let t = text();
+<div class="row">
+  <mat-icon>translate</mat-icon>
+  <span>{{ t['shell.header.language'] }}</span>
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    [attr.aria-label]="t['shell.header.language']"
+    [value]="language.value()"
+    (change)="language.select($event.value)"
+  >
+    @for (locale of languages; track locale.value) {
+      <mat-button-toggle #choice [value]="locale.value" [class.selected]="choice.checked">
+        @if (locale.value === 'system') {
+          {{ t['shell.header.systemDefault'] }}
+        } @else {
+          <span [lang]="locale.value">{{ locale.name }}</span>
+        }
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>
+<div class="row">
+  <mat-icon>contrast</mat-icon>
+  <span>{{ t['shell.header.appearance'] }}</span>
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    [attr.aria-label]="t['shell.header.appearance']"
+    [value]="appearance.value()"
+    (change)="appearance.select($event.value)"
+  >
+    @for (mode of modes; track mode) {
+      <mat-button-toggle #choice [value]="mode" [class.selected]="choice.checked">
+        {{ t[options[mode].label] }}
+      </mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+</div>

@@ -1,19 +1,109 @@
 @use '@angular/material' as mat;
 
-mat-card {
-  gap: 1rem;
+.personal {
+  max-width: 47.5rem;
+  margin: clamp(1rem, 5vh, 4rem) auto;
 }
-
-mat-card-content,
-form {
+h1 {
+  margin-bottom: 1.5rem;
+}
+.panel {
+  display: block;
+  background: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container));
+  border-radius: var(--mat-sys-corner-extra-large);
+  padding-inline: clamp(1rem, 3vw, 1.75rem);
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 1.75rem;
+}
+.avatar {
   display: grid;
-  gap: 1rem;
+  place-items: center;
+  width: 4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-headline-medium);
 }
-
-.error-message {
-  color: var(--mat-sys-error);
+.details {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  h2 {
+    margin: 0 0 0.375rem;
+    font: var(--mat-sys-title-large);
+  }
 }
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+.section-title {
+  margin: 2rem 0 0.75rem 0.25rem;
+  font: var(--mat-sys-title-medium);
+}
+form,
+mat-card-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.panel form {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 1rem 0.5rem;
+  padding-bottom: 1.5rem;
 
+  mat-form-field {
+    grid-column: 1 / -1;
+  }
+  button[type='submit'] {
+    grid-column: 2;
+  }
+}
+@media (min-width: 660px) {
+  .panel form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+
+    mat-form-field {
+      grid-column: auto;
+    }
+    button[type='submit'] {
+      grid-column: 1;
+      justify-self: end;
+    }
+    button[type='button'] {
+      justify-self: start;
+    }
+  }
+}
+.panel [role='alert'] {
+  margin: 0;
+  padding-bottom: 1.5rem;
+}
+@media (max-width: 540px) {
+  .identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 1.25rem 0.75rem;
+    button {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+  }
+  .avatar {
+    align-self: start;
+    width: 3rem;
+  }
+}
 .sign-in {
   @include mat.card-overrides(
     (
@@ -27,11 +117,6 @@ form {
   );
   padding: clamp(1rem, 3vw, 2.5rem);
   gap: 2rem;
-  form,
-  mat-card-content {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-  }
   button[type='submit'] {
     min-height: 48px;
     margin-top: 0.25rem;

@@ -1,12 +1,37 @@
-.workspace {
-  min-height: 100svh;
-  display: grid;
-  grid-template-columns: minmax(0, 26rem);
-  place-content: center;
-  gap: 1rem;
-  margin-inline: 1rem;
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
+mat-toolbar {
+  gap: 0.75rem;
+  background: var(--mat-sys-surface-container-low);
+  padding-inline: clamp(1rem, 3vw, 3rem);
 
+  img {
+    border-radius: var(--mat-sys-corner-small);
+  }
+}
+.brand,
+.account {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.brand {
+  flex: 1;
+  font: var(--mat-sys-title-large);
+}
+.account {
+  display: block;
+  max-width: min(32vw, 16rem);
+  color: var(--mat-sys-on-surface);
+}
+main {
+  max-width: 90rem;
+  margin: auto;
+  padding: 1rem clamp(1rem, 3vw, 2.5rem) 2.5rem;
+}
 .login {
   min-height: 100dvh;
   display: grid;
@@ -14,13 +39,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .login-toolbar {
-  gap: 0.75rem;
-  background: var(--mat-sys-surface-container-low);
   justify-content: flex-end;
   color: var(--mat-sys-on-surface-variant);
 }
 .login main {
-  margin: auto;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -56,7 +78,10 @@
 }
 @media (max-width: 520px) {
   mat-toolbar {
-    padding-inline: 4px;
-    gap: 4px;
+    gap: 0.5rem;
+    padding-right: 0.25rem;
+  }
+  .brand {
+    font: var(--mat-sys-title-medium);
   }
 }

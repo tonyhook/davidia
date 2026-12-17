@@ -1,7 +1,32 @@
-@if (auth.user()) {
-  <main class="workspace">
-    <app-preferences />
-    <app-account-panel />
+@let a = account();
+@if (auth.user(); as user) {
+  <header>
+    <mat-toolbar>
+      <img src="/favicon.png" width="34" height="34" alt="" (error)="icon.hidden = true" #icon />
+      <span class="brand">{{ user.entryName || text()['shell.header.productName'] }}</span>
+      <button
+        matButton
+        [matMenuTriggerFor]="menu"
+        [attr.aria-label]="a['account.profile.heading'] + ' · ' + user.username"
+      >
+        <span class="account">{{ user.username }}</span>
+        <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu">
+        <a mat-menu-item routerLink="/account">
+          <mat-icon>manage_accounts</mat-icon>{{ a['account.profile.heading'] }}
+        </a>
+        <mat-divider />
+        <button mat-menu-item [disabled]="auth.busy()" (click)="auth.logout()">
+          <mat-icon>logout</mat-icon>{{ a['auth.session.actions.signOut'] }}
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+  </header>
+  <main>
+    @if (auth.error() === 'auth.session.errors.signOutFailed') {
+      <p role="alert">{{ a['auth.session.errors.signOutFailed'] }}</p>
+    }
     <router-outlet />
   </main>
 } @else {
