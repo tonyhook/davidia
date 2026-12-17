@@ -2,8 +2,10 @@ package com.addavidia.platform.core.branding;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -12,14 +14,22 @@ import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
-import javax.imageio.ImageIO;
-
-import com.addavidia.platform.core.entry.EntryFixtures;
+import com.addavidia.platform.core.auth.BusinessFixtures;
 import com.addavidia.platform.core.branding.Artwork.Asset;
+import com.addavidia.platform.core.branding.Artwork.Kind;
+import com.addavidia.platform.core.entry.EntryFixtures;
+import javax.imageio.ImageIO;
+import com.addavidia.platform.core.error.ResourceConflictException;
+import com.addavidia.platform.core.error.ResourceNotFoundException;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -28,12 +38,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.request.ServletWebRequest;
 
 class BrandingTest {
+    @Configuration(proxyBeanMethods = false)
+    @EnableMethodSecurity
+    static class Security {
+    }
+
     private JdbcClient jdbc;
+    private TransactionTemplate tx;
     private BrandingController controller;
 
     @BeforeEach
@@ -41,13 +62,15 @@ class BrandingTest {
         var db = new JdbcDataSource();
         db.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         jdbc = JdbcClient.create(db);
+        tx = new TransactionTemplate(new JdbcTransactionManager(db));
 
         jdbc.sql(
                 "CREATE TABLE biz_domain(id BIGINT PRIMARY KEY,enabled BOOLEAN,name VARCHAR,description VARCHAR)")
                 .update();
         EntryFixtures.seedEntries(jdbc, "ost.test", "bagua.test");
         new ResourceDatabasePopulator(
-                new ClassPathResource("db/migration/core/V2__entry_visual_asset.sql"))
+                new ClassPathResource("db/migration/core/V2__entry_visual_asset.sql"),
+                new ClassPathResource("db/migration/core/V5__business_visual_job.sql"))
                 .execute(db);
         jdbc.sql("""
                 INSERT INTO biz_domain VALUES
@@ -245,6 +268,89 @@ class BrandingTest {
         assertThrows(IOException.class, () -> Artwork.prepare(new byte[1], new byte[0]));
     }
 
+    @Test
+    void brandingAdministrationRequiresTheCoreEntryEvenWithBothRoles() {
+        var accounts = new BusinessFixtures();
+        try (var context = new AnnotationConfigApplicationContext()) {
+            var jobs = new BrandingJobs(
+                    new BrandingJobRepository(jdbc),
+                    tx,
+                    new GeminiGenerator("", ""));
+            context.registerBean(BrandingJobs.class, () -> jobs);
+            context.register(Security.class, BrandingAdminController.class);
+            context.refresh();
+            var api = context.getBean(BrandingAdminController.class);
+
+            accounts.global();
+            assertEquals(BrandingJob.State.EMPTY, api.status(1).state());
+
+            accounts.businessAdminWithGlobalRole();
+            assertThrows(AccessDeniedException.class, () -> api.status(1));
+            assertThrows(AccessDeniedException.class, () -> api.preview(1));
+            assertThrows(AccessDeniedException.class, () -> api.generate(1));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void failedGenerationCanRetryButConcurrentAndPublishedOnesCannot() throws Exception {
+        var attempts = new AtomicInteger();
+        var release = new CountDownLatch(1);
+        var jobs = new BrandingJobs(new BrandingJobRepository(jdbc), tx, new VisualGenerator() {
+            public boolean enabled() {
+                return true;
+            }
+            public Map<Kind, Asset> generate(String description) throws Exception {
+                if (attempts.incrementAndGet() == 1) {
+                    return Map.of(Kind.PNG, new Asset(new byte[]{1}));
+                }
+                if (!release.await(5, TimeUnit.SECONDS)) {
+                    throw new IOException();
+                }
+                return Artwork.prepare(
+                        new ClassPathResource("branding/illustration.jpg")
+                                .getContentAsByteArray(),
+                        new ClassPathResource("branding/icon.png").getContentAsByteArray());
+            }
+        });
+
+        var fallback = get("ost.test", "/branding/login.jpg", null);
+        assertEquals(HttpStatus.OK, fallback.getStatusCode());
+        assertEquals(BrandingJob.State.EMPTY, jobs.status(1).state());
+        assertTrue(jobs.status(1).canGenerate());
+        assertThrows(ResourceNotFoundException.class, () -> jobs.preview(1));
+        assertFalse(jobs.status(2).canGenerate());
+
+        jobs.start(1);
+        await(jobs, BrandingJob.State.FAILED);
+        assertEquals(0,
+                jdbc.sql("SELECT COUNT(*) FROM entry_visual_asset WHERE entry_id=2")
+                        .query(Integer.class)
+                        .single());
+
+        jobs.start(1);
+        assertThrows(ResourceConflictException.class, () -> jobs.start(1));
+        release.countDown();
+        await(jobs, BrandingJob.State.READY);
+
+        var preview = jobs.preview(1);
+        assertTrue(preview.illustration().length > 0);
+        assertTrue(preview.icon().length > 0);
+        assertEquals(Kind.values().length,
+                jdbc.sql("SELECT COUNT(*) FROM entry_visual_asset WHERE entry_id=2")
+                        .query(Integer.class)
+                        .single());
+
+        jdbc.sql("UPDATE biz_domain SET description='changed' WHERE id=1").update();
+        assertThrows(ResourceConflictException.class, () -> jobs.start(1));
+        assertEquals(2, attempts.get());
+
+        var published = get("ost.test", "/branding/login.jpg", null);
+        assertArrayEquals(preview.illustration(), published.getBody());
+        assertPublicDayCache(published);
+    }
+
     private ResponseEntity<byte[]> get(String host, String path, String validator) {
         var request = new MockHttpServletRequest(HttpMethod.GET.name(), path);
         request.setServerName(host);
@@ -259,5 +365,15 @@ class BrandingTest {
     private static void assertPublicDayCache(ResponseEntity<?> response) {
         var directives = response.getHeaders().getCacheControl().split(", *");
         assertEquals(Set.of("public", "max-age=86400"), Set.of(directives));
+    }
+
+    private static void await(BrandingJobs jobs, BrandingJob.State expected)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (jobs.status(1).state() == BrandingJob.State.RUNNING
+                && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+        assertEquals(expected, jobs.status(1).state());
     }
 }

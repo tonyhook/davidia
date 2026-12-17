@@ -4,11 +4,13 @@ import java.util.List;
 
 import com.addavidia.platform.core.biz.BusinessDomain.Create;
 import com.addavidia.platform.core.biz.BusinessDomain.Edit;
+import com.addavidia.platform.core.branding.BrandingRequested;
 import com.addavidia.platform.core.entry.EntryRepository;
 import com.addavidia.platform.core.entry.EntryResolver;
 import com.addavidia.platform.core.error.InvalidInputException;
 import com.addavidia.platform.core.error.StaleVersionException;
 import com.addavidia.platform.core.error.ResourceNotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,16 +24,19 @@ class BusinessDomainService {
     private final EntryRepository entries;
     private final BusinessBootstrap bootstrap;
     private final EntryResolver resolver;
+    private final ApplicationEventPublisher events;
 
     BusinessDomainService(
             BusinessDomainRepository domains,
             EntryRepository entries,
             BusinessBootstrap bootstrap,
-            EntryResolver resolver) {
+            EntryResolver resolver,
+            ApplicationEventPublisher events) {
         this.domains = domains;
         this.entries = entries;
         this.bootstrap = bootstrap;
         this.resolver = resolver;
+        this.events = events;
     }
 
     List<BusinessDomain> list() {
@@ -50,6 +55,8 @@ class BusinessDomainService {
         long id = domains
                 .insert(input.code(), name(input.name()), description(input.description()));
         bootstrap.create(id, host, input.username(), input.password());
+
+        events.publishEvent(new BrandingRequested(id));
         return get(id);
     }
 

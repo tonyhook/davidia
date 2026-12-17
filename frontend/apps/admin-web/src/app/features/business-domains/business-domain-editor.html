@@ -46,6 +46,9 @@
           maxlength="512"
           [ngModel]="item === 'new' ? '' : item.description"
         ></textarea>
+        @if (item === 'new') {
+          <mat-hint>{{ t.notice }}</mat-hint>
+        }
       </mat-form-field>
       @if (item === 'new') {
         <mat-divider />

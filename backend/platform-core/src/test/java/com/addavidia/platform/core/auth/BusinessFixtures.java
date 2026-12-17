@@ -158,6 +158,17 @@ public final class BusinessFixtures {
         return access.login(host, "admin").isPresent();
     }
 
+    public void businessAdminWithGlobalRole() {
+        long namespaceId = seedBusiness(1, "alpha", "business-test");
+        jdbc.sql("""
+                INSERT INTO platform_role_grant
+                SELECT id, 'GLOBAL_ADMIN' FROM iam_user WHERE namespace_id = ?
+                """)
+                .param(namespaceId)
+                .update();
+        SecurityContextHolder.getContext().setAuthentication(login("alpha.localhost"));
+    }
+
     public void global() {
         var session = UsernamePasswordAuthenticationToken.authenticated(
                 new AccountPrincipal(1, null, 0),

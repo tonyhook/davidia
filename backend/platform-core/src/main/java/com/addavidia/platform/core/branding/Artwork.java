@@ -20,7 +20,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 
 public final class Artwork {
-    private static final int MASTER_SIZE = 1024;
+    static final int MASTER_SIZE = 1024;
 
     public enum Kind {
         LOGIN(MediaType.IMAGE_JPEG),

@@ -2,6 +2,7 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const businessDomainTranslations = defineTranslations({
   en: {
+    notice: 'When enabled, Gemini receives this description on creation. Omit sensitive details.',
     required: 'Enter a name.',
     codeHint: 'Start with a lowercase letter. Use up to 48 lowercase letters, digits or hyphens.',
     hostHint: 'Enter a hostname without a scheme, port or path.',
@@ -50,6 +51,7 @@ export const businessDomainTranslations = defineTranslations({
     denied: 'Access unavailable. Sign in again at the correct address.',
   },
   'zh-CN': {
+    notice: '启用生成后，新建时会将描述发送给 Gemini，请勿填写敏感信息。',
     required: '请输入名称',
     codeHint: '以小写字母开头，限 48 位小写字母、数字或连字符',
     hostHint: '请输入域名，不含协议、端口或路径',
