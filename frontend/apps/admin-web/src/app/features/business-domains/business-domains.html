@@ -91,6 +91,15 @@
       <td mat-cell *matCellDef="let row">
         <button
           matIconButton
+          [matTooltip]="t.assets"
+          [attr.aria-label]="t.assets + ' ' + row.name"
+          (click)="branding(row)"
+          [disabled]="busy() || !!error()"
+        >
+          <mat-icon>image</mat-icon>
+        </button>
+        <button
+          matIconButton
           [matTooltip]="t.edit"
           [attr.aria-label]="t.edit + ' ' + row.name"
           (click)="open(row)"

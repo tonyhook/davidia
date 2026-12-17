@@ -21,6 +21,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { injectTranslations } from '@davidia/plugin-api';
 
+import { Branding } from './branding';
 import { BusinessDomainEditor, type BusinessDomainEditorData } from './business-domain-editor';
 import { failure, type BusinessDomain } from './records';
 import { businessDomainTranslations } from './translations';
@@ -122,6 +123,14 @@ export class BusinessDomains {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  branding(row: BusinessDomain) {
+    this.dialog.open(Branding, {
+      width: '30rem',
+      maxWidth: 'calc(100vw - 32px)',
+      data: row,
+    });
   }
 
   open(item: BusinessDomain | 'new') {

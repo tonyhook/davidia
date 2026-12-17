@@ -2,6 +2,16 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const businessDomainTranslations = defineTranslations({
   en: {
+    assets: 'Visual assets',
+    illustration: 'Sign-in illustration',
+    icon: 'App icon',
+    generating: 'Generating assets. You can close this dialog.',
+    generationFailed: 'Generation failed. No assets were published.',
+    notConfigured: 'Image generation is off. Configure the Gemini key on the server to enable it.',
+    needDescription: 'Enable the domain and save a business description first.',
+    send: 'Send this description to Gemini to generate and permanently save the illustration and icons. Charges may apply.',
+    close: 'Close',
+    generate: 'Generate assets',
     notice: 'When enabled, Gemini receives this description on creation. Omit sensitive details.',
     required: 'Enter a name.',
     codeHint: 'Start with a lowercase letter. Use up to 48 lowercase letters, digits or hyphens.',
@@ -51,6 +61,16 @@ export const businessDomainTranslations = defineTranslations({
     denied: 'Access unavailable. Sign in again at the correct address.',
   },
   'zh-CN': {
+    assets: '视觉资源',
+    illustration: '登录主题图',
+    icon: '业务图标',
+    generating: '正在生成，关闭此窗口不影响生成。',
+    generationFailed: '生成失败，未发布资源。',
+    notConfigured: '尚未启用图片生成。请在服务端配置 Gemini 密钥。',
+    needDescription: '请先启用业务域并保存业务描述。',
+    send: '将以上描述发送给 Gemini，生成并永久保存主题图和图标。此操作可能产生费用。',
+    close: '关闭',
+    generate: '生成资源',
     notice: '启用生成后，新建时会将描述发送给 Gemini，请勿填写敏感信息。',
     required: '请输入名称',
     codeHint: '以小写字母开头，限 48 位小写字母、数字或连字符',
