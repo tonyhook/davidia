@@ -1,7 +1,23 @@
-header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.workspace {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+mat-sidenav-container {
+  background: var(--mat-sys-surface-container-low);
+}
+mat-sidenav {
+  width: min(16rem, 85vw);
+  padding-inline: 0.75rem;
+}
+@media (min-width: 960px) {
+  mat-sidenav {
+    background: var(--mat-sys-surface-container-low);
+  }
+}
+.workspace mat-toolbar {
+  padding-left: 1rem;
 }
 mat-toolbar {
   gap: 0.75rem;
@@ -83,5 +99,21 @@ main {
   }
   .brand {
     font: var(--mat-sys-title-medium);
+  }
+}
+
+@media (min-width: 960px) {
+  .brand {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .workspace mat-toolbar {
+    gap: 0.25rem;
+    padding-left: 0.25rem;
+  }
+  .workspace .account {
+    max-width: 22vw;
   }
 }

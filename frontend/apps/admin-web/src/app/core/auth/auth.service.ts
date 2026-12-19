@@ -27,7 +27,7 @@ function throwRequestError(error: unknown, key: AccountErrorKey): never {
 }
 
 const platformRoles = ['GLOBAL_ADMIN', 'BIZ_ADMIN'] as const;
-type PlatformRole = (typeof platformRoles)[number];
+export type PlatformRole = (typeof platformRoles)[number];
 
 interface CurrentUserProfile {
   userId: number;

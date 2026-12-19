@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { Router } from '@angular/router';
 
 import { injectTranslations, requestErrors } from '@davidia/plugin-api';
 
@@ -28,6 +29,7 @@ import { Preferences } from '@shared/preferences/preferences';
   styleUrl: './account-panel.scss',
 })
 export class AccountPanel {
+  private readonly router = inject(Router);
   readonly shellText = injectTranslations(shellTranslations);
   readonly reveal = signal(false);
   readonly auth = inject(AuthService);
@@ -56,9 +58,13 @@ export class AccountPanel {
     );
   });
 
-  login(event: SubmitEvent, username: string, password: string) {
+  async login(event: SubmitEvent, username: string, password: string) {
     event.preventDefault();
-    void this.auth.login(username, password);
+    const switching = this.switching();
+    await this.auth.login(username, password);
+    if (!switching && this.auth.user()) {
+      await this.router.navigateByUrl('/', { replaceUrl: true });
+    }
   }
 
   cancel() {

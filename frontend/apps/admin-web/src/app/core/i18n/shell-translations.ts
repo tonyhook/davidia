@@ -2,6 +2,7 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const shellTranslations = defineTranslations({
   en: {
+    'shell.navigation': 'Navigation',
     'shell.preferences': 'Preferences',
     'shell.header.productName': 'Admin console',
     'shell.header.language': 'Language',
@@ -11,6 +12,7 @@ export const shellTranslations = defineTranslations({
     'shell.header.dark': 'Dark',
   },
   'zh-CN': {
+    'shell.navigation': '导航菜单',
     'shell.preferences': '偏好设置',
     'shell.header.productName': '管理后台',
     'shell.header.language': '语言',

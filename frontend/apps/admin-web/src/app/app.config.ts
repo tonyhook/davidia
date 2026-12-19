@@ -18,6 +18,7 @@ import { timeoutInterceptor } from '@core/http/timeout.interceptor';
 import { LanguagePreference } from '@core/i18n/language-preference';
 import { providePluginTranslations } from '@core/i18n/plugin-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
+import { Navigation } from '@core/navigation/navigation';
 import { admitPlugins } from '@core/plugins/registry';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 
@@ -78,7 +79,7 @@ export const appConfig: ApplicationConfig = {
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'account',
+        redirectTo: () => inject(Navigation).home(),
       },
       {
         path: 'account',
