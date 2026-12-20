@@ -13,6 +13,7 @@ final class PluginRegistry {
     private static final Pattern SLUG = Pattern.compile("[a-z][a-z0-9]*(?:-[a-z0-9]+)*");
     private static final Set<String> RESERVED = Set
             .of("core", "platform", "iam", "tenant", "flyway");
+    private static final int MAX_PERMISSION_KEY_LENGTH = 255;
     private static final Pattern PERMISSION = Pattern
             .compile("[a-z][a-z0-9-]*:[a-z][a-z0-9-]*");
 
@@ -82,6 +83,9 @@ final class PluginRegistry {
         }
 
         String key = slug + ":" + permission;
+        if (key.length() > MAX_PERMISSION_KEY_LENGTH) {
+            throw new IllegalArgumentException("Permission key too long for " + slug);
+        }
         if (keys.putIfAbsent(key, resource) != null) {
             throw new IllegalStateException("Duplicate permission: " + key);
         }

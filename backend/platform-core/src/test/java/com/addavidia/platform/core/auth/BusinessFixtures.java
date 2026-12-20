@@ -9,7 +9,9 @@ import com.addavidia.platform.core.entry.EntryResolver;
 import com.addavidia.platform.core.entry.NamespaceRepository;
 import org.h2.jdbcx.JdbcDataSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -92,6 +94,13 @@ public final class BusinessFixtures {
         access = new EntryAccess(
                 new UserRepository(jdbc),
                 EntryFixtures.resolver(jdbc, "localhost"));
+    }
+
+    void installTenantAuthorization() {
+        new ResourceDatabasePopulator(
+                new ClassPathResource("db/migration/core/V4__business_plugins.sql"),
+                new ClassPathResource("db/migration/core/V6__tenant_authorization.sql"))
+                .execute(db);
     }
 
     public Authentication login(String host) {

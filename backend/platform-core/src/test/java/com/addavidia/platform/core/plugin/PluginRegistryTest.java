@@ -45,6 +45,19 @@ class PluginRegistryTest {
     }
 
     @Test
+    void limitsTheFullPermissionKeyIncludingThePluginSlug() {
+        String prefix = "example:";
+        String key = "record:" + "a".repeat(255 - prefix.length() - "record:".length());
+        var registry = new PluginRegistry(
+                List.of(plugin("example", new PermissionResource(key, "Read", "查看"))));
+        assertTrue(registry.permissions().contains(prefix + key));
+
+        var oversized = new PermissionResource(key + "a", "Read", "查看");
+        assertThrows(IllegalArgumentException.class,
+                () -> new PluginRegistry(List.of(plugin("example", oversized))));
+    }
+
+    @Test
     void rejectsInvalidDescriptors() {
         String[] invalidSlugs = {"", "core", "platform", "A", "a_b", "-a", "a--b", "a-",
                 "a".repeat(33)};
