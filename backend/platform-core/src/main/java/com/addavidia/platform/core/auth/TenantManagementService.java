@@ -16,9 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 class TenantManagementService {
     private static final int MAX_NAME_LENGTH = 128;
     private final TenantRepository tenants;
+    private final AccountProvisioner accounts;
 
-    TenantManagementService(TenantRepository tenants) {
+    TenantManagementService(
+            TenantRepository tenants,
+            AccountProvisioner accounts) {
         this.tenants = tenants;
+        this.accounts = accounts;
     }
 
     List<TenantEntry> listEntries(long bizId) {
@@ -32,7 +36,10 @@ class TenantManagementService {
     @Transactional
     public Tenant create(long bizId, CreateTenant input) {
         long namespaceId = namespaceId(bizId, input.namespaceId());
-        return tenant(bizId, tenants.insert(namespaceId, name(input.name())));
+
+        long tenantId = tenants.insert(namespaceId, name(input.name()));
+        accounts.createTenantAdmin(namespaceId, tenantId, input.username(), input.password());
+        return tenant(bizId, tenantId);
     }
 
     @Transactional

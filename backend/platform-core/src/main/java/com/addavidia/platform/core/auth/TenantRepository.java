@@ -82,6 +82,28 @@ class TenantRepository {
         return keys.getKey().longValue();
     }
 
+    long insertMember(long namespaceId, long tenantId, long userId) {
+        var keys = new GeneratedKeyHolder();
+        jdbc.sql("""
+                INSERT INTO tenant_member (namespace_id, tenant_id, user_id) VALUES (?, ?, ?)
+                """)
+                .param(namespaceId)
+                .param(tenantId)
+                .param(userId)
+                .update(keys, "id");
+        return keys.getKey().longValue();
+    }
+
+    void grantRole(long memberId, TenantPlatformRole role) {
+        jdbc.sql("""
+                INSERT INTO tenant_platform_role_grant (member_id, role_code)
+                VALUES (?, ?)
+                """)
+                .param(memberId)
+                .param(role.name())
+                .update();
+    }
+
     boolean update(long bizId, long id, String name, boolean enabled, long version) {
         return jdbc
                 .sql("""

@@ -130,7 +130,7 @@ public final class BusinessFixtures {
         var entries = new EntryRepository(jdbc);
         long namespaceId = new NamespaceRepository(jdbc).insertPrimaryNamespace(bizId);
         entries.insertEntry(namespaceId, name + ".localhost");
-        new AccountProvisioner(new UserRepository(jdbc), encoder)
+        new AccountProvisioner(new UserRepository(jdbc), new TenantRepository(jdbc), encoder)
                 .createBusinessAdmin(namespaceId, "admin", password);
         return namespaceId;
     }
@@ -171,7 +171,8 @@ public final class BusinessFixtures {
         context.register(AccountProvisioner.class,
                 EntryRepository.class,
                 NamespaceRepository.class,
-                UserRepository.class);
+                UserRepository.class,
+                TenantRepository.class);
         context.registerBean(EntryResolver.class,
                 () -> EntryFixtures.resolver(jdbc, "localhost"));
         context.registerBean(JdbcClient.class, () -> jdbc);

@@ -18,16 +18,24 @@ public final class AccountProvisioner {
     private static final int MAX_PASSWORD_LENGTH = 128;
 
     private final UserRepository users;
+    private final TenantRepository tenants;
     private final PasswordEncoder encoder;
 
-    AccountProvisioner(UserRepository users, PasswordEncoder encoder) {
+    AccountProvisioner(
+            UserRepository users,
+            TenantRepository tenants,
+            PasswordEncoder encoder) {
         this.users = users;
+        this.tenants = tenants;
         this.encoder = encoder;
     }
 
     public static void seedBusinessAdmin(JdbcClient jdbc, long bizId, long namespaceId) {
         var encoder = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
-        var accounts = new AccountProvisioner(new UserRepository(jdbc), encoder);
+        var accounts = new AccountProvisioner(
+                new UserRepository(jdbc),
+                new TenantRepository(jdbc),
+                encoder);
 
         var password = InitialPassword.generate();
         accounts.createBusinessAdmin(namespaceId, "admin", password);
@@ -45,7 +53,13 @@ public final class AccountProvisioner {
         users.grantRole(userId, PlatformRole.BIZ_ADMIN);
     }
 
-    long createAccount(long namespaceId, String username, String password) {
+    void createTenantAdmin(long namespaceId, long tenantId, String username, String password) {
+        long userId = createAccount(namespaceId, username, password);
+        long memberId = tenants.insertMember(namespaceId, tenantId, userId);
+        tenants.grantRole(memberId, TenantPlatformRole.TENANT_ADMIN);
+    }
+
+    private long createAccount(long namespaceId, String username, String password) {
         if (username == null || !username.matches("[a-zA-Z0-9_.-]{1,64}")) {
             throw new InvalidInputException();
         }

@@ -14,6 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
@@ -36,11 +38,11 @@ class TenantManagementTest {
 
     @BeforeEach
     void setup() {
+        accounts.installTenantAuthorization();
         accounts.register(context);
         context.register(Security.class,
                 TenantManagementController.class,
-                TenantManagementService.class,
-                TenantRepository.class);
+                TenantManagementService.class);
         context.refresh();
 
         tenantApi = context.getBean(TenantManagementController.class);
@@ -62,7 +64,8 @@ class TenantManagementTest {
         var alpha = login("alpha.localhost");
         var alphaPrincipal = (AccountPrincipal) alpha.getPrincipal();
         assertTrue(tenantApi.tenants(alphaPrincipal).isEmpty());
-        var tenant = tenantApi.createTenant(new TenantManagement.CreateTenant("First", null),
+        var tenant = tenantApi.createTenant(
+                new TenantManagement.CreateTenant("First", null, "owner", "tenant-password"),
                 alphaPrincipal);
 
         var beta = (AccountPrincipal) login("beta.localhost").getPrincipal();
@@ -78,6 +81,76 @@ class TenantManagementTest {
     }
 
     @Test
+    void firstAdministratorHasMembershipWithoutBusinessPermissions() {
+        accounts.seedBusiness(1, "alpha", "business-test");
+        var principal = (AccountPrincipal) login("alpha.localhost").getPrincipal();
+        var input = new TenantManagement.CreateTenant(
+                "Studio",
+                null,
+                "owner",
+                "tenant-password");
+        var tenant = tenantApi.createTenant(input, principal);
+        var session = accounts.login("alpha.localhost", input.username(), input.password());
+        var owner = (AccountPrincipal) session.getPrincipal();
+        assertTrue(accounts.allowed(session, "alpha.localhost"));
+        assertTrue(accounts.access.profile(owner, "alpha.localhost")
+                .orElseThrow()
+                .platformRoles()
+                .isEmpty());
+
+        assertEquals("TENANT_ADMIN",
+                accounts.jdbc.sql("""
+                        SELECT g.role_code FROM tenant_platform_role_grant g
+                        JOIN tenant_member m ON m.id = g.member_id
+                        WHERE m.tenant_id = ? AND m.user_id = ?
+                        """)
+                        .params(tenant.id(), owner.userId())
+                        .query(String.class)
+                        .single());
+        assertEquals(0,
+                accounts.jdbc.sql("SELECT COUNT(*) FROM tenant_package_grant")
+                        .query(Integer.class)
+                        .single());
+        assertEquals(0,
+                accounts.jdbc.sql("SELECT COUNT(*) FROM tenant_role_grant")
+                        .query(Integer.class)
+                        .single());
+
+        assertThrows(DuplicateKeyException.class,
+                () -> tenantApi.createTenant(input, principal));
+        assertEquals(1, tenantApi.tenants(principal).size());
+    }
+
+    @Test
+    void failedAdministratorSetupRollsBackTenantAccountAndMembership() {
+        accounts.seedBusiness(1, "alpha", "business-test");
+        var principal = (AccountPrincipal) login("alpha.localhost").getPrincipal();
+        var invalid = new TenantManagement.CreateTenant("Studio", null, "owner", "short");
+        assertThrows(InvalidInputException.class,
+                () -> tenantApi.createTenant(invalid, principal));
+
+        accounts.jdbc.sql(
+                "ALTER TABLE tenant_platform_role_grant ADD CHECK (role_code <> 'TENANT_ADMIN')")
+                .update();
+        var input = new TenantManagement.CreateTenant(
+                "Studio",
+                null,
+                "owner",
+                "tenant-password");
+        assertThrows(DataIntegrityViolationException.class,
+                () -> tenantApi.createTenant(input, principal));
+        assertTrue(tenantApi.tenants(principal).isEmpty());
+        assertEquals(0,
+                accounts.jdbc.sql("SELECT COUNT(*) FROM tenant_member")
+                        .query(Integer.class)
+                        .single());
+        assertEquals(0,
+                accounts.jdbc.sql("SELECT COUNT(*) FROM iam_user WHERE username = 'owner'")
+                        .query(Integer.class)
+                        .single());
+    }
+
+    @Test
     void primaryAdministratorSelectsAnEntryOnlyWithinTheCurrentBusiness() {
         accounts.seedBusiness(1, "alpha", "business-test");
         long other = accounts.seedBusiness(2, "beta", "business-test");
@@ -89,15 +162,24 @@ class TenantManagementTest {
         assertEquals("sony.localhost", entries.getLast().host());
 
         assertThrows(InvalidInputException.class,
-                () -> tenantApi.createTenant(new TenantManagement.CreateTenant("Missing", null),
-                        principal));
+                () -> tenantApi.createTenant(new TenantManagement.CreateTenant(
+                        "Missing",
+                        null,
+                        "owner",
+                        "tenant-password"), principal));
         assertThrows(InvalidInputException.class,
-                () -> tenantApi.createTenant(
-                        new TenantManagement.CreateTenant("Outside", other),
-                        principal));
-        var tenant = tenantApi.createTenant(new TenantManagement.CreateTenant("Studio", sony),
+                () -> tenantApi.createTenant(new TenantManagement.CreateTenant(
+                        "Outside",
+                        other,
+                        "owner",
+                        "tenant-password"), principal));
+        var tenant = tenantApi.createTenant(
+                new TenantManagement.CreateTenant("Studio", sony, "owner", "tenant-password"),
                 principal);
         assertEquals("sony.localhost", tenant.host());
+        assertTrue(
+                accounts.login("sony.localhost", "owner", "tenant-password").isAuthenticated());
+        assertTrue(accounts.access.login("alpha.localhost", "owner").isEmpty());
         assertEquals(1, tenantApi.tenants(principal).size());
         var edited = tenantApi.editTenant(tenant.id(),
                 new TenantManagement.EditTenant("Sony", true, tenant.version()),
@@ -176,8 +258,11 @@ class TenantManagementTest {
         login("alpha.localhost");
         assertThrows(AccessDeniedException.class, () -> tenantApi.tenants(principal));
         assertThrows(AccessDeniedException.class,
-                () -> tenantApi.createTenant(new TenantManagement.CreateTenant("Other", null),
-                        principal));
+                () -> tenantApi.createTenant(new TenantManagement.CreateTenant(
+                        "Other",
+                        null,
+                        "owner",
+                        "tenant-password"), principal));
     }
 
     private Authentication login(String host) {

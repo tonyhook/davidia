@@ -11,7 +11,11 @@ final class TenantManagement {
     record TenantEntry(long namespaceId, String host, boolean primaryEntry) {
     }
 
-    record CreateTenant(String name, Long namespaceId) {
+    record CreateTenant(String name, Long namespaceId, String username, String password) {
+        @Override
+        public String toString() {
+            return "CreateTenant[namespaceId=" + namespaceId + "]";
+        }
     }
 
     record EditTenant(String name, Boolean enabled, Long version) {

@@ -17,14 +17,12 @@ export interface Tenant {
   version: number;
 }
 
-export function failure(error: unknown): 'invalid' | 'denied' | 'failed' | 'changed' {
+export function failure(error: unknown): 'invalid' | 'duplicate' | 'denied' | 'failed' | 'changed' {
   const status = error instanceof HttpErrorResponse ? error.status : undefined;
-  if (
-    status === HttpStatusCode.Conflict &&
-    error instanceof HttpErrorResponse &&
-    error.error?.code === 'staleVersion'
-  ) {
-    return 'changed';
+  if (status === HttpStatusCode.Conflict) {
+    return error instanceof HttpErrorResponse && error.error?.code === 'staleVersion'
+      ? 'changed'
+      : 'duplicate';
   }
   if (status === HttpStatusCode.BadRequest) {
     return 'invalid';

@@ -65,8 +65,6 @@ test('stale edits prompt a refresh without changing duplicate error messages', a
       failure(new HttpErrorResponse({ status: 409, error: { code: 'staleVersion' } })),
       'changed',
     );
-    if (feature === 'business-domains') {
-      assert.equal(failure(new HttpErrorResponse({ status: 409 })), 'duplicate');
-    }
+    assert.equal(failure(new HttpErrorResponse({ status: 409 })), 'duplicate');
   }
 });

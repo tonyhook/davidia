@@ -63,6 +63,8 @@ export class TenantEditor {
         this.item === 'new'
           ? this.http.post<Tenant>(tenantsPath, {
               ...body,
+              username: form.value.username,
+              password: form.value.password,
               namespaceId:
                 this.entries.length === 1 ? this.entries[0].namespaceId : form.value.namespaceId,
             })
