@@ -25,7 +25,10 @@ class PluginAssemblyTest {
             if (ClassUtils.isPresent("com.addavidia.platform.example.ExamplePlugin",
                     getClass().getClassLoader())) {
                 assertEquals(Set.of("example"), registry.installed().keySet());
-                assertEquals(Set.of("example:record:read"), registry.permissions());
+                assertEquals(Set.of("example:record:read",
+                        "example:record:create",
+                        "example:record:delete",
+                        "example:report:read"), registry.permissions());
             } else {
                 assertTrue(registry.installed().isEmpty());
                 assertTrue(registry.permissions().isEmpty());
