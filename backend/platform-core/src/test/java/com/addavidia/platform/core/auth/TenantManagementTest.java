@@ -1,6 +1,8 @@
 package com.addavidia.platform.core.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -107,6 +109,44 @@ class TenantManagementTest {
                         new TenantManagement.EditTenant("Old", false, tenant.version()),
                         principal));
         assertEquals(edited, tenantApi.tenants(principal).getFirst());
+    }
+
+    @Test
+    void refreshesBusinessAdministrationWithoutChangingTheLoginSession() throws Exception {
+        accounts.seedBusiness(1, "alpha", "business-test");
+        var original = login("alpha.localhost");
+        var admin = (AccountPrincipal) original.getPrincipal();
+        accounts.addMembership(1, admin.userId());
+        accounts.jdbc.sql("DELETE FROM platform_role_grant WHERE user_id = ?")
+                .param(admin.userId())
+                .update();
+
+        var member = login("alpha.localhost");
+        var filter = new EntryRoleFilter(ignored -> true, accounts.access);
+        var response = new MockHttpServletResponse();
+        assertThrows(AccessDeniedException.class, () -> tenantApi.tenants(admin));
+
+        accounts.jdbc.sql("INSERT INTO platform_role_grant VALUES (?, 'BIZ_ADMIN')")
+                .param(admin.userId())
+                .update();
+        filter.doFilter(request, response, (req, res) -> {
+            var current = SecurityContextHolder.getContext().getAuthentication();
+            assertTrue(current.getAuthorities().containsAll(member.getAuthorities()));
+            assertEquals(1, tenantApi.tenants(admin).size());
+        });
+        assertSame(member, SecurityContextHolder.getContext().getAuthentication());
+        assertFalse(member.getAuthorities().contains(PlatformRole.BIZ_ADMIN.authority()));
+
+        accounts.jdbc.sql("DELETE FROM platform_role_grant WHERE user_id = ?")
+                .param(admin.userId())
+                .update();
+        SecurityContextHolder.getContext().setAuthentication(original);
+        filter.doFilter(request, response, (req, res) -> {
+            var current = SecurityContextHolder.getContext().getAuthentication();
+            assertFalse(current.getAuthorities().contains(PlatformRole.BIZ_ADMIN.authority()));
+            assertThrows(AccessDeniedException.class, () -> tenantApi.tenants(admin));
+        });
+        assertTrue(original.getAuthorities().contains(PlatformRole.BIZ_ADMIN.authority()));
     }
 
     @Test
