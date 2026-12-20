@@ -12,6 +12,7 @@ import { injectTranslations, requestErrors } from '@davidia/plugin-api';
 import { accountTranslations } from '@core/auth/account-translations';
 import { AuthService } from '@core/auth/auth.service';
 import { shellTranslations } from '@core/i18n/shell-translations';
+import { TenantWorkspace } from '@core/navigation/tenant-workspace';
 import { Preferences } from '@shared/preferences/preferences';
 
 @Component({
@@ -29,6 +30,7 @@ import { Preferences } from '@shared/preferences/preferences';
   styleUrl: './account-panel.scss',
 })
 export class AccountPanel {
+  private readonly workspace = inject(TenantWorkspace);
   private readonly router = inject(Router);
   readonly shellText = injectTranslations(shellTranslations);
   readonly reveal = signal(false);
@@ -63,6 +65,7 @@ export class AccountPanel {
     const switching = this.switching();
     await this.auth.login(username, password);
     if (!switching && this.auth.user()) {
+      await this.workspace.open();
       await this.router.navigateByUrl('/', { replaceUrl: true });
     }
   }

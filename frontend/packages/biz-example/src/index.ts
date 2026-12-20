@@ -21,6 +21,7 @@ const example: BusinessPlugin = {
       value: [
         {
           path: 'records',
+          permission: 'record:read',
           loadComponent: () => import('./records/records').then((m) => m.Records),
         },
       ],

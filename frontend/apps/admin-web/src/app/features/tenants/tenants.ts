@@ -21,6 +21,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { injectTranslations } from '@davidia/plugin-api';
 
+import { TenantWorkspace } from '@core/navigation/tenant-workspace';
+
 import { failure, tenantsPath, type Tenant, type TenantEntry } from './records';
 import { TenantEditor, type TenantEditorData } from './tenant-editor';
 import { tenantTranslations } from './translations';
@@ -48,6 +50,7 @@ const notificationDurationMs = 3_000;
   styleUrl: './tenants.scss',
 })
 export class Tenants {
+  private readonly workspace = inject(TenantWorkspace);
   private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
   private readonly notices = inject(MatSnackBar);
@@ -143,6 +146,9 @@ export class Tenants {
           item === 'new'
             ? [...this.rows.data, result]
             : this.rows.data.map((row) => (row.id === result.id ? result : row));
+        if (item !== 'new' && item.enabled !== result.enabled) {
+          this.workspace.refresh(result.id, result.enabled);
+        }
         this.notices.open(
           (item === 'new' ? this.text().created : this.text().saved) + ' · ' + result.name,
           undefined,

@@ -9,7 +9,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { activeLanguage, injectTranslations } from '@davidia/plugin-api';
 
@@ -17,6 +17,7 @@ import { accountTranslations } from '@core/auth/account-translations';
 import { AuthService } from '@core/auth/auth.service';
 import { shellTranslations } from '@core/i18n/shell-translations';
 import { Navigation } from '@core/navigation/navigation';
+import { TenantWorkspace } from '@core/navigation/tenant-workspace';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { Appearance, PreferenceActions } from '@shared/preferences/preferences';
 
@@ -46,6 +47,8 @@ export class AdminApp {
   readonly auth = inject(AuthService);
   readonly text = injectTranslations(shellTranslations);
   readonly account = injectTranslations(accountTranslations);
+  readonly workspace = inject(TenantWorkspace);
+  readonly router = inject(Router);
   readonly navigation = inject(Navigation);
 
   constructor() {

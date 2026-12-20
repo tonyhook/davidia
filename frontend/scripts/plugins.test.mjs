@@ -55,3 +55,19 @@ test('deployment follows resolved business modules, not profile names or all ava
   assert.deepEqual(deploymentPlugins(tree, available), ['biz-example', 'biz-extra']);
   assert.throws(() => deploymentPlugins(tree, ['biz-example']), /@davidia\/biz-extra/);
 });
+
+test('plugin menu links must target their own route with the same permission', () => {
+  for (const [path, permission] of [
+    ['../tenants', 'record:read'],
+    ['records', 'report:read'],
+  ]) {
+    const plugin = {
+      ...example,
+      resources: [
+        example.resources[0],
+        { type: 'menu', value: [{ id: 'records', path, permission }] },
+      ],
+    };
+    assert.throws(() => admitPlugins([{ ...selected, plugin }]), /matching route/);
+  }
+});

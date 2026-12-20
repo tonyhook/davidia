@@ -21,7 +21,26 @@ export function admitPlugins(selected: readonly SelectedPlugin[]): BusinessPlugi
     if (packageName !== '@davidia/biz-' + slug) {
       throw new Error(`Plugin slug ${slug} does not match ${packageName}`);
     }
+    const pages = plugin.resources.flatMap((resource) =>
+      resource.type === 'routes' ? resource.value : [],
+    );
+    const menuIds = new Set<string>();
     for (const resource of plugin.resources) {
+      if (resource.type === 'menu') {
+        for (const item of resource.value) {
+          if (!item.id.trim() || item.id.includes(':') || menuIds.has(item.id)) {
+            throw new Error('Invalid or duplicate menu ID for ' + slug + ': ' + item.id);
+          }
+          if (
+            !/^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(item.path) ||
+            !pages.some((page) => page.path === item.path && page.permission === item.permission)
+          ) {
+            throw new Error('Missing matching route for ' + slug + ': ' + item.id);
+          }
+          menuIds.add(item.id);
+        }
+      }
+
       if (resource.type !== 'translations') {
         continue;
       }

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { assembleNavigation } from '../apps/admin-web/src/app/core/navigation/items.ts';
+import {
+  assembleNavigation,
+  workspaceNavigation,
+} from '../apps/admin-web/src/app/core/navigation/items.ts';
 
 const reports = {
   id: 'reports',
@@ -48,4 +51,25 @@ test('one owner cannot reuse an ID or claim a qualified ID', () => {
     () => assembleNavigation([{ owner: 'sales', items: [{ ...reports, id: 'core:reports' }] }]),
     /Invalid/,
   );
+});
+
+test('workspace orders plugins by the business and filters menus by tenant permissions', () => {
+  const menu = [
+    { ...reports, id: 'records', path: 'records', permission: 'record:read' },
+    { ...reports, id: 'report', path: 'report', permission: 'report:read' },
+  ];
+  const sources = [
+    { owner: 'example', items: menu },
+    { owner: 'other', items: menu },
+  ];
+  const allowed = ['other:report:read', 'example:report:read', 'example:record:read'];
+  assert.deepEqual(
+    workspaceNavigation(sources, allowed).map((item) => item.path),
+    ['/biz/other/report', '/biz/example/records', '/biz/example/report'],
+  );
+  assert.deepEqual(
+    workspaceNavigation(sources, ['example:record:read']).map((item) => item.id),
+    ['example:records'],
+  );
+  assert.deepEqual(workspaceNavigation(sources, []), []);
 });

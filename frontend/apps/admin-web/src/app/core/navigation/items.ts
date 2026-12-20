@@ -1,4 +1,4 @@
-import type { Language } from '@davidia/plugin-api';
+import type { Language, PluginMenu } from '@davidia/plugin-api';
 
 export interface NavigationItem {
   readonly id: string;
@@ -33,4 +33,31 @@ export function assembleNavigation<T extends NavigationItem>(
       };
     }),
   );
+}
+
+export function workspaceNavigation(
+  sources: readonly NavigationSource<PluginMenu>[],
+  permissions: readonly string[],
+) {
+  const allowed = new Set(permissions);
+  const owners = new Set(permissions.map((key) => key.split(':')[0]));
+  const visible: NavigationSource<PluginMenu>[] = [];
+  for (const owner of owners) {
+    for (const source of sources) {
+      if (source.owner !== owner) {
+        continue;
+      }
+      const items = source.items
+        .filter((item) => allowed.has(owner + ':' + item.permission))
+        .map((item) => ({
+          ...item,
+          path: '/biz/' + owner + '/' + item.path,
+        }));
+      visible.push({
+        owner,
+        items,
+      });
+    }
+  }
+  return assembleNavigation(visible);
 }

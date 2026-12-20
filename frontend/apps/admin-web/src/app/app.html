@@ -20,6 +20,31 @@
         }
         <img src="/favicon.png" width="34" height="34" alt="" (error)="icon.hidden = true" #icon />
         <span class="brand">{{ user.entryName || text()['shell.header.productName'] }}</span>
+        @if (
+          workspace.tenants().length > 1 &&
+          (router.url.startsWith('/biz/') || router.url === '/workspace')
+        ) {
+          <button
+            matButton
+            [matMenuTriggerFor]="tenants"
+            [disabled]="workspace.busy()"
+            [attr.aria-label]="text()['shell.tenant'] + ' · ' + workspace.current()?.name"
+          >
+            <span class="account">{{ workspace.current()?.name }}</span>
+            <mat-icon iconPositionEnd>unfold_more</mat-icon>
+          </button>
+          <mat-menu #tenants="matMenu">
+            @for (tenant of workspace.tenants(); track tenant.id) {
+              <button
+                mat-menu-item
+                [disabled]="tenant.id === workspace.current()?.id"
+                (click)="workspace.open(tenant.id)"
+              >
+                {{ tenant.name }}
+              </button>
+            }
+          </mat-menu>
+        }
         <button
           matButton
           [matMenuTriggerFor]="menu"
@@ -71,6 +96,12 @@
         <main>
           @if (auth.error() === 'auth.session.errors.signOutFailed') {
             <p role="alert">{{ a['auth.session.errors.signOutFailed'] }}</p>
+          }
+          @if (workspace.failed()) {
+            <p role="alert">
+              {{ text()['shell.workspace.errors.load'] }}
+              <button matButton (click)="workspace.retry()">{{ text()['shell.retry'] }}</button>
+            </p>
           }
           <router-outlet />
         </main>

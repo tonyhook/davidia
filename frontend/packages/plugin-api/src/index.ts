@@ -1,11 +1,32 @@
 import { inject, InjectionToken, type Signal } from '@angular/core';
-import type { Routes } from '@angular/router';
+import type { Route } from '@angular/router';
+
+import type { PluginApi } from './api';
 
 export const languages = ['en', 'zh-CN'] as const;
 export type Language = (typeof languages)[number];
 
+export interface TenantWorkspace {
+  readonly tenantId: number;
+  readonly permissions: readonly string[];
+}
+
+export const pluginApi = new InjectionToken<PluginApi>('Plugin API');
+
+export const activeWorkspace = new InjectionToken<TenantWorkspace>('Active tenant workspace');
+
+export interface PluginMenu {
+  readonly id: string;
+  readonly icon: string;
+  readonly label: (language: Language) => string;
+  readonly path: string;
+  readonly queryParams?: Readonly<Record<string, string>>;
+  readonly permission: string;
+}
+
 export interface PluginResourceMap {
-  routes: Routes;
+  routes: (Route & { permission: string })[];
+  menu: readonly PluginMenu[];
   translations: Translations;
 }
 

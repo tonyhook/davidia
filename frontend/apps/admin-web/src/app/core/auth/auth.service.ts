@@ -134,6 +134,26 @@ export class AuthService {
     this.begin(this.signingOut ? 'signingOut' : 'idle');
   }
 
+  rotate(token: string) {
+    const session = this.session();
+    if (session) {
+      this.token.save(token);
+      this.session.set({
+        ...session,
+        token,
+      });
+    }
+  }
+
+  expire(token: string) {
+    if (this.authorization() !== token) {
+      return;
+    }
+    this.token.clear();
+    this.session.set(null);
+    this.failure.set('auth.session.errors.expired');
+  }
+
   logout() {
     if (this.signingOut && !this.signingIn) {
       return this.signingOut;

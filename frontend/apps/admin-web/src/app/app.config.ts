@@ -8,7 +8,14 @@ import {
 import { provideRouter, Router, ROUTES, type Routes } from '@angular/router';
 
 import { plugins } from '@davidia/active-plugins';
-import { activeLanguage, type PluginResource, type PluginResourceMap } from '@davidia/plugin-api';
+import {
+  activeLanguage,
+  activeWorkspace,
+  pluginApi,
+  type PluginResource,
+  type PluginResourceMap,
+} from '@davidia/plugin-api';
+import { createPluginApi } from '@davidia/plugin-api/api';
 
 import { accountTranslations } from '@core/auth/account-translations';
 import { authInterceptor } from '@core/auth/auth.interceptor';
@@ -18,11 +25,13 @@ import { timeoutInterceptor } from '@core/http/timeout.interceptor';
 import { LanguagePreference } from '@core/i18n/language-preference';
 import { providePluginTranslations } from '@core/i18n/plugin-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
-import { Navigation, provideAdminMenu } from '@core/navigation/navigation';
+import { Navigation, provideAdminMenu, providePluginMenu } from '@core/navigation/navigation';
+import { TenantWorkspace } from '@core/navigation/tenant-workspace';
 import { admitPlugins } from '@core/plugins/registry';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { BusinessDomains } from '@features/business-domains/business-domains';
 import { businessDomainTranslations } from '@features/business-domains/translations';
+import { EmptyWorkspace } from '@features/empty-workspace';
 import { Tenants } from '@features/tenants/tenants';
 import { tenantTranslations } from '@features/tenants/translations';
 
@@ -34,11 +43,31 @@ function requireAdmin(role: PlatformRole) {
   return () => inject(AuthService).adminRole() === role || inject(Router).parseUrl('/account');
 }
 
-function providePluginRoutes(slug: string, children: Routes): Provider {
+function providePluginRoutes(slug: string, pages: PluginResourceMap['routes']): Provider {
   const routes: Routes = [
     {
       path: 'biz/' + slug,
-      children,
+      providers: [
+        {
+          provide: pluginApi,
+          useFactory: () =>
+            createPluginApi({
+              slug,
+              tenantId: inject(TenantWorkspace).active()?.tenantId,
+            }),
+        },
+      ],
+      children: pages.map(({ permission, ...page }) => ({
+        ...page,
+        canMatch: [
+          () =>
+            inject(TenantWorkspace)
+              .active()
+              ?.permissions.includes(slug + ':' + permission) ||
+            inject(Router).parseUrl('/workspace'),
+          ...(page.canMatch ?? []),
+        ],
+      })),
       canMatch: [requireLogin],
     },
   ];
@@ -53,6 +82,7 @@ const resourceProviders: {
   [K in keyof PluginResourceMap]: (slug: string, value: PluginResourceMap[K]) => Provider;
 } = {
   routes: providePluginRoutes,
+  menu: providePluginMenu,
   translations: providePluginTranslations,
 };
 
@@ -73,7 +103,21 @@ const pluginProviders = admitPlugins(plugins).flatMap(({ descriptor, resources }
 export const appConfig: ApplicationConfig = {
   providers: [
     provideHttpClient(withInterceptors([timeoutInterceptor, authInterceptor])),
-    provideAppInitializer(() => inject(AuthService).restore()),
+    provideAppInitializer(async () => {
+      const workspace = inject(TenantWorkspace);
+      await inject(AuthService).restore();
+      await workspace.open();
+    }),
+    {
+      provide: activeWorkspace,
+      useFactory: () => {
+        const workspace = inject(TenantWorkspace).active();
+        if (!workspace) {
+          throw new Error('No active tenant');
+        }
+        return workspace;
+      },
+    },
     {
       provide: activeLanguage,
       useFactory: () => inject(LanguagePreference).language,
@@ -104,6 +148,12 @@ export const appConfig: ApplicationConfig = {
         path: '',
         pathMatch: 'full',
         redirectTo: () => inject(Navigation).home(),
+      },
+      {
+        path: 'workspace',
+        pathMatch: 'full',
+        component: EmptyWorkspace,
+        canMatch: [requireLogin, () => inject(Navigation).matchWorkspace()],
       },
       {
         path: 'domains',

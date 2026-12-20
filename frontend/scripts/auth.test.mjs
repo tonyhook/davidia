@@ -17,12 +17,16 @@ import { requestErrors } from '../packages/plugin-api/src/index.ts';
 
 // Node strips types but cannot execute Angular decorators.
 const auth = new URL('../apps/admin-web/src/app/core/auth/', import.meta.url);
+const workspaceUrl = new URL('../navigation/tenant-workspace.ts', auth);
 const hooks = registerHooks({
   resolve(id, context, next) {
+    if (id === '@core/auth/auth.service') {
+      return next(new URL('auth.service.ts', auth).href, context);
+    }
     return next(['./session-token', './auth.service'].includes(id) ? id + '.ts' : id, context);
   },
   load(url, context, next) {
-    if (!url.startsWith(auth.href) || !url.endsWith('.ts')) {
+    if (url !== workspaceUrl.href && (!url.startsWith(auth.href) || !url.endsWith('.ts'))) {
       return next(url, context);
     }
     const source = ts.transpile(readFileSync(new URL(url), 'utf8'), {
@@ -36,6 +40,7 @@ const hooks = registerHooks({
 const { AuthService } = await import(new URL('auth.service.ts', auth));
 const { SessionToken } = await import(new URL('session-token.ts', auth));
 const { authInterceptor } = await import(new URL('auth.interceptor.ts', auth));
+const { TenantWorkspace } = await import(workspaceUrl);
 hooks.deregister();
 
 function setup(value = null) {
@@ -94,7 +99,8 @@ function setup(value = null) {
     take('login').next({ headers: new HttpHeaders({ Authorization: name }) });
     await settle();
   }
-  return { service, token, take, issue, pending, http, navigations };
+  const workspace = () => runInInjectionContext(injector, () => new TenantWorkspace());
+  return { service, token, take, issue, pending, http, navigations, workspace };
 }
 
 const profile = (username) => ({
@@ -339,4 +345,148 @@ test('login, profile and logout requests each use the authentication timeout', a
   assert.equal(pending[0].timeout, 8_000);
   take('logout', 'A').next(null);
   await logout;
+});
+
+const lake = { id: 1, name: 'Lake' };
+const valley = { id: 2, name: 'Valley' };
+
+async function openWorkspace(t) {
+  const storage = new Map();
+  const reload = t.mock.fn();
+  const browser = {
+    location: { reload },
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
+  };
+  for (const [key, value] of Object.entries(browser)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+    t.after(() => {
+      if (original) {
+        Object.defineProperty(globalThis, key, original);
+      } else {
+        delete globalThis[key];
+      }
+    });
+  }
+
+  const { service, take, workspace, token } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({ ...profile('A'), bizId: 7, platformRoles: [] });
+  await restore;
+
+  async function select(tenants, target) {
+    take('me/tenants', token.value).next(tenants);
+    await settle();
+    return take('me/workspace/' + target.id, token.value);
+  }
+  function snapshot(tenant, authorization) {
+    return {
+      headers: new HttpHeaders({ Authorization: authorization }),
+      body: { tenantId: tenant.id, permissions: tenant === lake ? ['example:record:create'] : [] },
+    };
+  }
+
+  const current = workspace();
+  const opening = current.open();
+  (await select([lake, valley], lake)).next(snapshot(lake, 'A'));
+  await opening;
+  assert.equal(current.current(), lake);
+  return { current, workspace, select, snapshot, reload, storage, token, service, take };
+}
+
+test('workspace retries the selected tenant and rotates the token before reloading', async (t) => {
+  const { current, select, snapshot, reload, storage, token } = await openWorkspace(t);
+  const switching = current.open(valley.id);
+  (await select([lake, valley], valley)).error(failure(503));
+  await switching;
+  assert.equal(current.failed(), true);
+  assert.equal(current.current(), lake);
+  assert.equal(storage.get('workspace.7.1'), '1');
+  assert.equal(reload.mock.callCount(), 0);
+
+  const retry = current.retry();
+  (await select([lake, valley], valley)).next(snapshot(valley, 'B'));
+  await retry;
+  assert.equal(current.failed(), false);
+  assert.equal(current.active(), null);
+  assert.equal(token.value, 'B');
+  assert.equal(storage.get('workspace.7.1'), '2');
+  assert.equal(reload.mock.callCount(), 1);
+});
+
+test('workspace discards the previous selection when membership changes during retry', async (t) => {
+  const { current, select, snapshot, reload } = await openWorkspace(t);
+  const switching = current.open(valley.id);
+  (await select([lake, valley], valley)).error(failure(503));
+  await switching;
+
+  const retry = current.retry();
+  (await select([valley], valley)).next(snapshot(valley, 'B'));
+  await retry;
+  assert.equal(current.active(), null);
+  assert.equal(reload.mock.callCount(), 1);
+});
+
+test('disabling the active tenant restores only the remaining workspace and permissions', async (t) => {
+  const { current, workspace, select, snapshot, reload } = await openWorkspace(t);
+  current.refresh(lake.id, false);
+  assert.equal(reload.mock.callCount(), 1);
+
+  const restored = workspace();
+  const opening = restored.open();
+  (await select([valley], valley)).next(snapshot(valley, 'B'));
+  await opening;
+  assert.equal(restored.current(), valley);
+  assert.deepEqual(restored.tenants(), [valley]);
+  assert.deepEqual(restored.active().permissions, []);
+  assert.equal(reload.mock.callCount(), 1);
+});
+
+test('a lost switch response followed by a 401 ends the expired session', async (t) => {
+  const { current, select, token, service, take } = await openWorkspace(t);
+  const switching = current.open(valley.id);
+  (await select([lake, valley], valley)).error(failure(0));
+  await switching;
+  assert.equal(current.failed(), true);
+
+  const retry = current.retry();
+  take('me/tenants', 'A').error(failure(401));
+  await retry;
+  assert.equal(token.value, null);
+  assert.equal(service.user(), null);
+  assert.equal(service.error(), 'auth.session.errors.expired');
+  assert.equal(current.active(), null);
+  assert.deepEqual(current.tenants(), []);
+  assert.equal(current.failed(), false);
+});
+
+test('a late workspace 401 cannot expire a replacement token', async (t) => {
+  const { current, select, service, token } = await openWorkspace(t);
+  const switching = current.open(valley.id);
+  const response = await select([lake, valley], valley);
+  service.rotate('B');
+  response.error(failure(401));
+  await switching;
+  assert.equal(token.value, 'B');
+  assert.equal(service.error(), null);
+  assert.equal(current.current(), lake);
+});
+
+test('refreshing the same tenant only reloads when its permissions change', async (t) => {
+  const { current, select, snapshot, reload } = await openWorkspace(t);
+  const unchanged = current.open();
+  (await select([lake, valley], lake)).next(snapshot(lake, 'A'));
+  await unchanged;
+  assert.equal(reload.mock.callCount(), 0);
+
+  const changed = current.open();
+  const response = snapshot(lake, 'A');
+  response.body.permissions = ['example:record:read'];
+  (await select([lake], lake)).next(response);
+  await changed;
+  assert.equal(reload.mock.callCount(), 1);
+  assert.equal(current.active(), null);
 });
