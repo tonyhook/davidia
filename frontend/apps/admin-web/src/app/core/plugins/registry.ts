@@ -1,25 +1,17 @@
 import type { BusinessPlugin, Translations } from '@davidia/plugin-api';
+import { validatePluginSlug } from '@davidia/plugin-api/api';
 
 export interface SelectedPlugin {
   readonly packageName: string;
   readonly plugin: BusinessPlugin;
 }
 
-const reserved = new Set(['core', 'platform', 'iam', 'tenant', 'flyway']);
-
 export function admitPlugins(selected: readonly SelectedPlugin[]): BusinessPlugin[] {
   const slugs = new Set<string>();
   const tokens = new Set<Translations['token']>();
   return selected.map(({ packageName, plugin }) => {
     const { slug, name, version } = plugin.descriptor;
-    if (
-      typeof slug !== 'string' ||
-      slug.length > 32 ||
-      !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug) ||
-      reserved.has(slug)
-    ) {
-      throw new Error(`Invalid or reserved plugin slug: ${slug}`);
-    }
+    validatePluginSlug(slug);
     if (!name?.trim() || !version?.trim()) {
       throw new Error(`Missing name or version for plugin: ${slug}`);
     }

@@ -20,13 +20,24 @@ public class TenantAccess {
         this.permissions = permissions;
     }
 
+    public void requireMember(
+            Authentication authentication,
+            HttpSession session,
+            long tenantId,
+            String slug) {
+        var principal = activePrincipal(authentication, session, tenantId);
+        if (!permissions.hasMembership(principal, tenantId, slug)) {
+            throw new AccessDeniedException("Tenant membership required");
+        }
+    }
+
     public void requirePermission(
             Authentication authentication,
             HttpSession session,
             long tenantId,
             String permission) {
-        if (!Long.valueOf(tenantId).equals(session.getAttribute(ACTIVE_TENANT))
-                || !allows(authentication, tenantId, permission)) {
+        var principal = activePrincipal(authentication, session, tenantId);
+        if (!allows(principal, tenantId, permission)) {
             throw new AccessDeniedException("Tenant permission required");
         }
     }
@@ -38,15 +49,23 @@ public class TenantAccess {
                 .toList();
     }
 
-    boolean allows(Authentication authentication, long tenantId, String permission) {
-        if (authentication == null || !authentication.isAuthenticated()
-                || !(authentication.getPrincipal() instanceof AccountPrincipal principal)
-                || principal.bizId() == null) {
-            return false;
-        }
-
+    boolean allows(AccountPrincipal principal, long tenantId, String permission) {
         return plugins.permissionOwner(permission)
                 .map(slug -> permissions.hasPermission(principal, tenantId, slug, permission))
                 .orElse(false);
+    }
+
+    private AccountPrincipal activePrincipal(
+            Authentication authentication,
+            HttpSession session,
+            long tenantId) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof AccountPrincipal principal)
+                || principal.bizId() == null || session == null
+                || !Long.valueOf(tenantId).equals(session.getAttribute(ACTIVE_TENANT))) {
+            throw new AccessDeniedException("Active tenant required");
+        }
+
+        return principal;
     }
 }

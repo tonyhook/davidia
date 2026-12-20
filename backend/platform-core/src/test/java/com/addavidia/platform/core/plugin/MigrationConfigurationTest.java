@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.List;
 import java.util.UUID;
 
+import com.addavidia.platform.sample.FixturePlugin;
 import org.flywaydb.core.Flyway;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,9 @@ class MigrationConfigurationTest {
         assertEquals(0,
                 jdbc.sql("SELECT COUNT(*) FROM sample_data").query(Integer.class).single());
 
-        BusinessPlugin charts = () -> new PluginDescriptor("test-charts", "Charts", "1");
+        var charts = new FixturePlugin(
+                new PluginDescriptor("test-charts", "Charts", "1"),
+                List.of());
         var strategy = configuration.migrationStrategy(new PluginRegistry(List.of(charts)));
         strategy.migrate(core);
         strategy.migrate(core);

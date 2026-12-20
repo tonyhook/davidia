@@ -7,22 +7,43 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Set;
 
+import com.addavidia.platform.other.OtherPlugin;
+import com.addavidia.platform.sample.FixturePlugin;
+import com.addavidia.platform.sample.nested.NestedPlugin;
 import org.junit.jupiter.api.Test;
 
 class PluginRegistryTest {
-    private record Plugin(PluginDescriptor descriptor,
-            List<PluginResource> resources) implements BusinessPlugin {
-    }
-
     @Test
     void acceptsZeroPluginsAndPluginsWithoutResources() {
         assertTrue(new PluginRegistry(List.of()).installed().isEmpty());
 
-        BusinessPlugin empty = () -> new PluginDescriptor("empty", "Empty", "1");
+        var empty = plugin("empty");
         var registry = new PluginRegistry(List.of(empty));
 
         assertEquals(empty.descriptor(), registry.installed().get("empty"));
         assertTrue(registry.permissions().isEmpty());
+    }
+
+    @Test
+    void resolvesClassesInTheEntryPackageAndItsSubpackages() {
+        var registry = new PluginRegistry(List.of(plugin("example")));
+        assertEquals("example", registry.pluginSlug(FixturePlugin.class));
+        assertEquals("example", registry.pluginSlug(NestedPlugin.class));
+        assertThrows(IllegalStateException.class, () -> registry.pluginSlug(OtherPlugin.class));
+    }
+
+    @Test
+    void rejectsCoreAndOverlappingPluginPackages() {
+        BusinessPlugin core = () -> new PluginDescriptor("sample", "Sample", "1");
+        var parent = plugin("example");
+        var nested = new NestedPlugin(new PluginDescriptor("nested", "Nested", "1"));
+        assertThrows(IllegalStateException.class, () -> new PluginRegistry(List.of(core)));
+        assertThrows(IllegalStateException.class,
+                () -> new PluginRegistry(List.of(parent, plugin("other"))));
+        assertThrows(IllegalStateException.class,
+                () -> new PluginRegistry(List.of(parent, nested)));
+        assertThrows(IllegalStateException.class,
+                () -> new PluginRegistry(List.of(nested, parent)));
     }
 
     @Test
@@ -37,7 +58,10 @@ class PluginRegistryTest {
     void scopesIdenticalKeysToTheirOwningPlugin() {
         var read = new PermissionResource("record:read", "Read records", "查看记录");
         var registry = new PluginRegistry(
-                List.of(plugin("example", read), plugin("other", read)));
+                List.of(plugin("example", read),
+                        new OtherPlugin(
+                                new PluginDescriptor("other", "Other", "1"),
+                                List.of(read))));
 
         assertEquals(Set.of("example:record:read", "other:record:read"),
                 registry.permissions());
@@ -76,7 +100,7 @@ class PluginRegistryTest {
 
     @Test
     void rejectsSameSlugEvenAcrossVersions() {
-        BusinessPlugin newer = () -> new PluginDescriptor("example", "Renamed", "2");
+        var newer = new OtherPlugin(new PluginDescriptor("example", "Renamed", "2"), List.of());
 
         assertThrows(IllegalStateException.class,
                 () -> new PluginRegistry(List.of(plugin("example"), newer)));
@@ -100,6 +124,8 @@ class PluginRegistryTest {
     }
 
     private static BusinessPlugin plugin(String slug, PluginResource... resources) {
-        return new Plugin(new PluginDescriptor(slug, "Example", "1"), List.of(resources));
+        return new FixturePlugin(
+                new PluginDescriptor(slug, "Example", "1"),
+                List.of(resources));
     }
 }

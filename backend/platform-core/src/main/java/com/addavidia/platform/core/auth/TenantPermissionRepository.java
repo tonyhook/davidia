@@ -28,6 +28,27 @@ class TenantPermissionRepository {
         this.jdbc = jdbc;
     }
 
+    boolean hasMembership(AccountPrincipal principal, long tenantId, String slug) {
+        return jdbc.sql("""
+                SELECT EXISTS (
+                    SELECT 1 FROM tenant_member m
+                    JOIN tenant_info t ON t.id = m.tenant_id
+                    JOIN iam_namespace n ON n.id = t.namespace_id
+                    JOIN biz_domain b ON b.id = n.biz_id
+                    JOIN biz_plugin p ON p.biz_id = b.id
+                    WHERE b.id = ? AND b.enabled
+                      AND t.id = ? AND t.enabled AND m.user_id = ? AND m.enabled
+                      AND p.plugin_slug = ? AND p.enabled
+                )
+                """)
+                .param(principal.bizId())
+                .param(tenantId)
+                .param(principal.userId())
+                .param(slug)
+                .query(Boolean.class)
+                .single();
+    }
+
     boolean hasPermission(
             AccountPrincipal principal,
             long tenantId,

@@ -7,14 +7,20 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
+import org.springframework.core.type.filter.AssignableTypeFilter;
 import org.springframework.util.ClassUtils;
 
 class PluginAssemblyTest {
     @Test
     void discoversOnlyInstalledPlugins() {
-        try (var context = new AnnotationConfigApplicationContext(
-                "com.addavidia.platform.core.plugin",
-                "com.addavidia.platform.example")) {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            var scanner = new ClassPathBeanDefinitionScanner(context, false);
+            scanner.addIncludeFilter(new AssignableTypeFilter(BusinessPlugin.class));
+            scanner.scan("com.addavidia.platform.example");
+            context.register(PluginRegistry.class);
+            context.refresh();
+
             var registry = context.getBean(PluginRegistry.class);
             if (ClassUtils.isPresent("com.addavidia.platform.example.ExamplePlugin",
                     getClass().getClassLoader())) {
