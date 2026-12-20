@@ -1,6 +1,8 @@
 package com.addavidia.platform.core.auth;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,6 +20,8 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 
 class TenantAccessTest {
@@ -175,6 +179,28 @@ class TenantAccessTest {
         assertFalse(access.allows(session, 10, READ));
         jdbc.sql("UPDATE biz_plugin SET enabled = TRUE").update();
         assertTrue(access.allows(session, 10, READ));
+    }
+
+    @Test
+    void switchingTenantsRotatesTheSessionAndRejectsStaleRequests() {
+        grantRead();
+        var request = new MockHttpServletRequest();
+        var controller = new TenantWorkspaceController(new TenantRepository(jdbc), access);
+        var principal = (AccountPrincipal) session.getPrincipal();
+        var first = controller.open(principal, 10, request);
+        var original = request.getSession().getId();
+        assertEquals(List.of(READ), first.permissions());
+        access.requirePermission(session, request.getSession(), 10, READ);
+
+        assertThrows(AccessDeniedException.class,
+                () -> controller.open(principal, 30, request));
+        access.requirePermission(session, request.getSession(), 10, READ);
+
+        var second = controller.open(principal, 20, request);
+        assertTrue(second.permissions().isEmpty());
+        assertNotEquals(original, request.getSession().getId());
+        assertThrows(AccessDeniedException.class,
+                () -> access.requirePermission(session, request.getSession(), 10, READ));
     }
 
     @Test
