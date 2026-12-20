@@ -3,13 +3,14 @@ package com.addavidia.platform.core.plugin;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
 @Component
-final class PluginRegistry {
+public final class PluginRegistry {
     private static final Pattern SLUG = Pattern.compile("[a-z][a-z0-9]*(?:-[a-z0-9]+)*");
     private static final Set<String> RESERVED = Set
             .of("core", "platform", "iam", "tenant", "flyway");
@@ -54,6 +55,13 @@ final class PluginRegistry {
 
     public Map<String, PermissionResource> catalog() {
         return permissions;
+    }
+
+    public Optional<String> permissionOwner(String key) {
+        if (key == null || !permissions.containsKey(key)) {
+            return Optional.empty();
+        }
+        return Optional.of(key.substring(0, key.indexOf(':')));
     }
 
     private static void validate(PluginDescriptor descriptor) {

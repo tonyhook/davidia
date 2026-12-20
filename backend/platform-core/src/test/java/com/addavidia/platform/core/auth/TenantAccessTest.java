@@ -1,23 +1,60 @@
 package com.addavidia.platform.core.auth;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
+import com.addavidia.platform.core.plugin.BusinessPlugin;
+import com.addavidia.platform.core.plugin.PermissionResource;
+import com.addavidia.platform.core.plugin.PluginDescriptor;
+import com.addavidia.platform.core.plugin.PluginRegistry;
+import com.addavidia.platform.core.plugin.PluginResource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.Authentication;
 
 class TenantAccessTest {
+    private static final String READ = "example:record:read";
+
+    private record Plugin(PluginDescriptor descriptor,
+            List<PluginResource> resources) implements BusinessPlugin {
+    }
+
+    private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
     private final BusinessFixtures accounts = new BusinessFixtures();
     private final JdbcClient jdbc = accounts.jdbc;
+    private TenantAccess access;
+    private Authentication session;
 
     @BeforeEach
     void setup() {
         accounts.seedBusiness(1, "alpha", "business-test");
         accounts.seedBusiness(2, "beta", "business-test");
+        session = accounts.login("alpha.localhost");
         accounts.installTenantAuthorization();
 
+        context.registerBean(BusinessPlugin.class,
+                () -> new Plugin(
+                        new PluginDescriptor("example", "Example", "1"),
+                        List.of(new PermissionResource(
+                                "record:read",
+                                "Read records",
+                                "查看记录"))));
+        context.registerBean(JdbcClient.class, () -> jdbc);
+        context.register(PluginRegistry.class,
+                TenantPermissionRepository.class,
+                TenantAccess.class);
+        context.refresh();
+        access = context.getBean(TenantAccess.class);
+
+        jdbc.sql("INSERT INTO biz_plugin (biz_id, plugin_slug) VALUES (1, 'example')").update();
         jdbc.sql("""
                 INSERT INTO tenant_info (id, namespace_id, name) VALUES
                     (10, 2, 'First'), (20, 2, 'Second'), (30, 3, 'Third')
@@ -37,6 +74,11 @@ class TenantAccessTest {
                 """).update();
     }
 
+    @AfterEach
+    void close() {
+        context.close();
+    }
+
     @Test
     void rejectsGrantsAcrossDomainsAndTenants() {
         assertThrows(DataIntegrityViolationException.class,
@@ -54,5 +96,112 @@ class TenantAccessTest {
                 () -> jdbc.sql(
                         "INSERT INTO tenant_role (id, tenant_id, name) VALUES (34, 10, 'Reader')")
                         .update());
+    }
+
+    @Test
+    void requiresTheSamePermissionFromPackagesAndBusinessRoles() {
+        jdbc.sql("""
+                INSERT INTO tenant_platform_role_grant VALUES
+                    (101, 'TENANT_ADMIN'), (101, 'TENANT_AUDITOR')
+                """).update();
+        jdbc.sql("INSERT INTO tenant_package_grant VALUES (1, 10, 11, 2), (1, 10, 12, 2)")
+                .update();
+        jdbc.sql("INSERT INTO biz_package_permission VALUES (12, ?)")
+                .param(READ)
+                .update();
+        assertFalse(access.allows(session, 10, READ));
+
+        jdbc.sql("INSERT INTO tenant_role_grant VALUES (10, 101, 33), (20, 201, 32)").update();
+        jdbc.sql("""
+                INSERT INTO tenant_role_permission VALUES
+                    (33, 'example:record:write'), (31, ?), (32, ?)
+                """)
+                .param(READ)
+                .param(READ)
+                .update();
+        assertFalse(access.allows(session, 10, READ));
+        assertFalse(access.allows(session, 20, READ));
+
+        jdbc.sql("INSERT INTO tenant_role_grant VALUES (10, 101, 31)").update();
+        assertTrue(access.allows(session, 10, READ));
+        assertFalse(access.allows(session, 20, READ));
+        assertFalse(access.allows(accounts.login("beta.localhost"), 10, READ));
+    }
+
+    @Test
+    void membershipWithoutAnAdministrativeRoleCanUseGrantedPermissions() {
+        grantRead();
+        jdbc.sql("DELETE FROM platform_role_grant WHERE user_id = 1").update();
+        var member = accounts.login("alpha.localhost");
+        assertTrue(access.allows(member, 10, READ));
+
+        jdbc.sql("DELETE FROM tenant_role_grant WHERE member_id = 101").update();
+        assertFalse(access.allows(member, 10, READ));
+    }
+
+    @Test
+    void appliesPackageEditsAndRevocationsWithoutRebuildingRoleGrants() {
+        grantRead();
+        jdbc.sql("INSERT INTO tenant_package_grant VALUES (1, 10, 12, 2)").update();
+        jdbc.sql("INSERT INTO biz_package_permission VALUES (12, ?)")
+                .param(READ)
+                .update();
+        jdbc.sql("DELETE FROM tenant_package_grant WHERE package_id = 11").update();
+        assertTrue(access.allows(session, 10, READ));
+
+        jdbc.sql("DELETE FROM biz_package_permission WHERE package_id = 12").update();
+        assertFalse(access.allows(session, 10, READ));
+        jdbc.sql("INSERT INTO biz_package_permission VALUES (12, ?)")
+                .param(READ)
+                .update();
+        assertTrue(access.allows(session, 10, READ));
+
+        jdbc.sql("DELETE FROM tenant_package_grant WHERE tenant_id = 10").update();
+        assertFalse(access.allows(session, 10, READ));
+        jdbc.sql("INSERT INTO tenant_package_grant VALUES (1, 10, 11, 2)").update();
+        assertTrue(access.allows(session, 10, READ));
+    }
+
+    @Test
+    void requiresRegisteredPermissionsAndAnActivePlugin() {
+        grantRead();
+        jdbc.sql("INSERT INTO biz_package_permission VALUES (11, 'example:record:write')")
+                .update();
+        jdbc.sql("INSERT INTO tenant_role_permission VALUES (31, 'example:record:write')")
+                .update();
+        assertFalse(access.allows(session, 10, "example:record:write"));
+
+        jdbc.sql("UPDATE biz_plugin SET enabled = FALSE").update();
+        assertFalse(access.allows(session, 10, READ));
+        jdbc.sql("UPDATE biz_plugin SET enabled = TRUE").update();
+        assertTrue(access.allows(session, 10, READ));
+    }
+
+    @Test
+    void checksMembershipTenantAndBusinessOnEveryRequest() {
+        grantRead();
+        assertTrue(access.allows(session, 10, READ));
+        jdbc.sql("UPDATE tenant_member SET enabled = FALSE WHERE id = 101").update();
+        assertFalse(access.allows(session, 10, READ));
+        jdbc.sql("UPDATE tenant_member SET enabled = TRUE WHERE id = 101").update();
+
+        jdbc.sql("UPDATE tenant_info SET enabled = FALSE WHERE id = 10").update();
+        assertFalse(access.allows(session, 10, READ));
+        jdbc.sql("UPDATE tenant_info SET enabled = TRUE WHERE id = 10").update();
+        assertTrue(access.allows(session, 10, READ));
+
+        jdbc.sql("UPDATE biz_domain SET enabled = FALSE WHERE id = 1").update();
+        assertFalse(access.allows(session, 10, READ));
+    }
+
+    private void grantRead() {
+        jdbc.sql("INSERT INTO biz_package_permission VALUES (11, ?)")
+                .param(READ)
+                .update();
+        jdbc.sql("INSERT INTO tenant_role_permission VALUES (31, ?)")
+                .param(READ)
+                .update();
+        jdbc.sql("INSERT INTO tenant_role_grant VALUES (10, 101, 31)").update();
+        jdbc.sql("INSERT INTO tenant_package_grant VALUES (1, 10, 11, 2)").update();
     }
 }
