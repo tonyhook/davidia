@@ -116,6 +116,12 @@ Activating the `example` profile adds `biz-example` to the server dependencies. 
 
 `DavidiaApplication` scans Spring components under `com.addavidia.platform`. Each backend plugin provides a `BusinessPlugin` entry bean. Its `descriptor()` returns a `PluginDescriptor` and `resources()` defaults to an empty list. Spring injects the discovered entries into the core’s `PluginRegistry`. The core checks each concrete `PluginResource` type and publishes immutable results after validation. With no business plugins, both sets are empty.
 
+The host prefixes plugin routes with `/api/plugins/{slug}/tenants/{tenantId}`. Place each `@TenantRestController` in the package of its `BusinessPlugin` entry class or a subpackage. Declare only local paths such as `/records`. Entry packages must sit under `com.addavidia.platform`, outside `core`. Plugins cannot share or nest entry packages.
+
+Each handler must declare exactly one of `@MemberOnly` or `@RequirePermission("example:record:read")`. The host rejects ordinary plugin controllers, missing or conflicting declarations and permission keys unregistered by the owning plugin at startup. Every request requires an active workspace, current membership and an enabled plugin. `@MemberOnly` requires no package or role. `@RequirePermission` also checks the member’s effective permission. These checks run even if the handler omits the optional `TenantScope` parameter.
+
+`@davidia/plugin-api/api` exports the framework-independent TypeScript factory `createPluginApi({ slug, baseUrl, tenantId })`. Angular provides the instance through the route-level `pluginApi` token. Other clients can call the factory directly with an optional absolute service URL in `baseUrl`. For example, `api.tenant('/records')` builds the path `/api/plugins/{slug}/tenants/{tenantId}/records`. Each instance captures its tenant at creation. Create a new instance on tenant switches. Calling `tenant()` without a tenant throws. Clients handle query parameters, authentication and network requests.
+
 To add a platform resource, define a new `PluginResource` type and its handler in the core. Controllers, services and event listeners continue to use Spring’s native registration mechanisms.
 
 Plugins can also supply non-sensitive defaults through an import such as `spring.config.import=optional:classpath:application-example.defaults.yml`. The application can start without the file. The permission catalog lives in memory. Packages and roles store fully qualified keys (`slug:resource:action`, at most 255 ASCII characters including the slug and separators).
@@ -176,6 +182,16 @@ For example, companies A, B and D use the same business console. An administrato
 
 Common shareholders or administrators create no hierarchy between tenants. The model has no group or parent tenants. Consolidated reports can aggregate data across a separately authorized set of tenants.
 
+#### Selecting and switching the active tenant
+
+`GET /api/me/tenants` lists the account’s eligible tenants in the current domain as `id` and `name`, ordered by ID. `BIZ_ADMIN` alone adds no tenants. The result can be empty. `GET /api/tenants` remains restricted to business administrators.
+
+The workspace uses the following rules to select and switch tenants.
+
+1. On entry to a tenant workspace, the server lists only tenants in the current business domain where the user has an active membership. Deny access to the tenant workspace if none qualify.
+2. Remember the last active tenant per user and business domain. Restore it automatically if still accessible. Enter the sole eligible tenant automatically. If the previous selection is missing or invalid, select and remember the eligible tenant with the lowest ID.
+3. Before switching, the server rechecks the target tenant’s domain and the user’s membership. On success, recompute roles, permissions and data scope for that membership and load the target tenant’s package grants. Administrators with limited scope can manage only their assigned resources (§3.7).
+
 #### Core data model
 
 | Layer | Table | Purpose |
@@ -183,8 +199,13 @@ Common shareholders or administrators create no hierarchy between tenants. The m
 | Account | `iam_user` | Ordinary accounts belong to one business domain. Global administrators are separate. If stored, a contact phone number is optional and non-unique. |
 | Platform | `platform_role_grant` | Assign platform roles such as `GLOBAL_ADMIN` and `BIZ_ADMIN` to accounts. |
 | Business domain | `biz_plugin` | Enabled plugins and display order within a domain. |
+| Business domain | `biz_package`, `biz_package_permission` | Packages of fully qualified permission keys. A package can combine permissions across plugins. |
 | Tenant | `tenant_info` | Each tenant belongs to one business namespace through `namespace_id`, which determines its domain. |
+| Tenant | `tenant_package_grant` | Zero or more grants of packages in the tenant’s domain. |
 | Tenant | `tenant_member` | An account’s membership in a particular tenant, assigned through the admin console. |
+| Tenant | `tenant_platform_role_grant` | Assign platform-defined tenant roles to members by role code. |
+| Tenant | `tenant_role`, `tenant_role_permission`, `tenant_role_grant` | Tenant-defined business roles, their permissions and assignments to members by role ID. Role names are unique within a tenant. |
+| Tenant | `tenant_group`, `tenant_group_member`, `tenant_group_role` | Hierarchical groups or departments, group memberships, and roles inherited through groups. |
 
 ### 3.7 Authorization and row-level access (RBAC, groups, and DataScope)
 
@@ -200,7 +221,23 @@ Each Biz has one primary namespace and may have additional namespaces. Each name
 
 Only the primary entry admits `BIZ_ADMIN` for domain administration. `GET /api/entries` lists all entries in the domain, including those without tenants. Tenant creation selects a sole entry automatically. With multiple entries, the administrator must specify a `namespaceId` in this domain. Editing a tenant preserves its namespace. Membership requires the account and tenant to share a namespace. Package grants can span namespaces within the same Biz.
 
+One transaction creates the tenant, account and first membership and grants `TENANT_ADMIN` through `tenant_platform_role_grant`. A duplicate username in the selected namespace rolls back the entire operation. Provisioning grants no package or business role. This role manages members, roles and grants and can inspect entitlements within its own tenant, even without a package. Administrators may explicitly assign themselves business roles. Parent administrators do not become members automatically.
+
+#### Tenant business operations
+
+For an active domain, tenant and membership, require all three conditions for the same fully qualified permission key.
+
+1. The deployment registers the key and its plugin is enabled in this domain.
+2. At least one package granted to this tenant includes the key.
+3. At least one of the member’s roles in this tenant includes the key. Roles inherited through groups also apply only within their tenant.
+
+`BIZ_ADMIN` defines packages and grants them to tenants in the same domain. A tenant can hold multiple packages. New tenants have no business permissions. Even default packages require explicit grants. `TENANT_ADMIN` defines business roles and assigns them to members of the same tenant. Members can hold zero or more platform-defined tenant roles and zero or more business roles. Membership itself requires no role.
+
+On each request, intersect the union of package permissions with the union of the member’s business role permissions. Package edits apply immediately. Platform roles play no part in this calculation. Administrators may add only permissions currently available to the tenant. When a package or plugin becomes unavailable, existing assignments remain visible and removable. They take effect again when access returns. Disabling a member preserves role grants. Revoking a grant preserves the account.
+
 #### Data scope
+
+Authorization only grants or denies access. On success, the host binds the verified `bizId` and `tenantId` to the request as a `TenantScope`. Scope every tenant read and write to both domain and tenant, including access by record ID. Shared domain resources stay within their domain. Consumer services require an active tenant, including services operated directly by the platform.
 
 For narrower row-level access, combine role scope (`ALL`, `GROUP_AND_SUB`, `GROUP_ONLY`, `SELF_ONLY`) with the record’s `owner_id` and `owner_group_id`. Use `DataScopeGuard` before writes and authorize `PATCH /{id}/owner` separately for ownership transfers.
 
@@ -365,3 +402,28 @@ Run the Maven Wrapper in `backend/` to build a single `platform-server/target/da
 During `prepare-package`, Maven writes the server’s runtime dependency tree to `target/runtime-dependencies.json`. The `package-admin-web.mjs` script selects `biz-*` artifacts in the server’s Maven group, checks their matching `@davidia/biz-*` dependencies in the admin workspace, then runs `pnpm install --frozen-lockfile` and the frontend build. A missing counterpart fails the build. A profile may select several modules. Registering a frontend package alone does not ship it.
 
 Maven mirrors `frontend/dist/admin-web/browser/` into the server’s `target/classes/static/`, removing files left by previous builds. Keep backend endpoints under `/api` and `/api/**`. GET and HEAD requests outside this namespace allow anonymous access. Spring MVC resolves controllers and static files first. Only unresolved GET or HEAD requests that explicitly accept `text/html` fall back to `index.html` for Angular routing. Missing files with a recognized media type still return 404 regardless of their directory. The pnpm commands in §5.6 remain available for independent development.
+
+### 6.2 Tenant workspaces and Example
+
+Accounts with both domain administration and tenant membership land in domain administration first. Domain administration requires no active tenant and hides the switcher. A workspace lists only eligible tenants and hides the switcher when only one qualifies. The server returns the current member’s effective permission keys. Menus and route guards use these keys for visibility. The backend independently authorizes direct requests. On a switch, rotate the session, clear the previous tenant’s page data and reject requests using a stale context.
+
+Example uses the `admin` account at `example.localhost` to illustrate how one member’s permissions differ across tenants. The sample migration seeds two tenants only if the default demo domain has no Example plugin binding. Both memberships have `TENANT_ADMIN`. Packages and business roles determine access to tracks.
+
+| Tenant | Packages | Business roles | Available actions |
+| --- | --- | --- | --- |
+| 湖畔工作室 | Base and add-on | Operations and analyst | List, create and delete tracks and view counts by artist |
+| 山谷电台 | Base | Listener | List this tenant’s tracks. The base package allows creation, but the listener role does not. |
+
+`POST /api/me/workspace/{tenantId}` verifies membership and returns effective permission keys in plugin order. The browser remembers the selection per domain and account. Retries retain the requested tenant. If it is no longer accessible, keep the current tenant if available, then fall back to the first accessible tenant. Switching tenants reloads the current route and query parameters with the replacement token. If the new tenant lacks access, open the first available business menu item. If none are available, show an empty workspace and keep tenant switching available. The UI reads permissions when opening a workspace. Each business request checks current grants independently.
+
+The plugin contributes `/biz/example/records` and `/biz/example/report`. Their menu items and routes require `example:record:read` and `example:report:read` respectively. Create and delete actions require `example:record:create` and `example:record:delete`. Endpoints under `/api/plugins/example/tenants/{tenantId}` verify the active tenant in the session and scope reads and writes by both domain and tenant.
+
+Run the [example SQL](examples/tenant-records.sql) in MySQL 8. The fixtures exist only for this query. It assumes a verified domain session and takes package grants and role assignments as inputs. Every row should return `passed = 1`.
+
+| Scenario | Expected outcome |
+| --- | --- |
+| Account 7 has a reader role in A and B. Only A has a package. | Only record 501 is visible in A. B hides the menu and denies direct requests. |
+| Account 8 holds only `TENANT_ADMIN` in A. | It can manage members. Reading records requires an explicit reader role assignment. |
+| Inactive member, missing membership or wrong domain | Deny access even if the client still shows a stale menu. |
+
+The SQL demonstrates permission intersection and data isolation. Integration tests must also cover member sign-in, rejected stale writes after a switch, immediate loss of access on cancellation of the last package and restoration of the original role’s access when the package is granted again.

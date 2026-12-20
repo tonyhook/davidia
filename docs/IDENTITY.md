@@ -20,6 +20,8 @@ The `BIZ_ADMIN` for each domain manages [domain operations](ARCHITECTURE.md#35-a
 | Level | Key | Checks |
 | --- | --- | --- |
 | Business domain account | Never-reused `iam_user.id` | The account is active, the credential is valid, and the session version is current. |
+| Admin console membership | `tenant_member.id`, unique per tenant and account | The account and tenant share a namespace and the membership is active. Direct and group roles are scoped to that tenant. |
+| Business resource | Tenant, business domain, resource ID | A granted package includes the required permission, the action is authorized, and the record falls within the data scope for that action. |
 
 Console hostnames select entries. Each business entry resolves to one namespace in one domain. Scope queries, writes, and cache keys by both tenant and business domain. When the context changes, recalculate permissions and rotate the session. Reject writes from pages that still use the old context. Global administrators do not inherit tenant permissions.
 
