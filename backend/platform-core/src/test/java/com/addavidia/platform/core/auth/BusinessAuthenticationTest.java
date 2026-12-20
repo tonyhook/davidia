@@ -9,12 +9,14 @@ import java.util.Set;
 
 import com.addavidia.platform.core.entry.NamespaceRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 class BusinessAuthenticationTest {
@@ -37,6 +39,37 @@ class BusinessAuthenticationTest {
         assertEquals(2L, access.login("beta.localhost", "admin").orElseThrow().bizId());
         assertThrows(BadCredentialsException.class,
                 () -> accounts.login("beta.localhost", "first-password"));
+    }
+
+    @Test
+    void onlyThePrimaryEntryCanExerciseBusinessAdministration() {
+        long primary = accounts.seedBusiness(1, "alpha", "first-password");
+        long secondary = accounts.addEntry(1, "sony.localhost");
+        long userId = accounts.seedAccount(secondary, "admin");
+        jdbc.sql("INSERT INTO platform_role_grant VALUES (?, 'BIZ_ADMIN')")
+                .param(userId)
+                .update();
+
+        assertTrue(access.login("sony.localhost", "admin").isPresent());
+        assertThrows(DataIntegrityViolationException.class,
+                () -> accounts.addNamespaceMembership(primary, userId));
+        accounts.addNamespaceMembership(secondary, userId);
+        var member = accounts.login("sony.localhost");
+        var principal = (AccountPrincipal) member.getPrincipal();
+        assertTrue(access.profile(principal, "sony.localhost")
+                .orElseThrow()
+                .platformRoles()
+                .isEmpty());
+        assertFalse(member.getAuthorities().contains(PlatformRole.BIZ_ADMIN.authority()));
+        assertTrue(access.roles(member, "sony.localhost").isPresent());
+        assertFalse(access.roles(member, "alpha.localhost").isPresent());
+        assertFalse(access
+                .roles(accounts.login("alpha.localhost", "first-password"), "sony.localhost")
+                .isPresent());
+        jdbc.sql("UPDATE tenant_member SET enabled = FALSE WHERE user_id = ?")
+                .param(userId)
+                .update();
+        assertTrue(access.roles(member, "sony.localhost").orElseThrow().isEmpty());
     }
 
     @Test
@@ -124,6 +157,67 @@ class BusinessAuthenticationTest {
         assertTrue(credentials.getAuthorities().isEmpty());
         assertTrue(access.login("alpha.localhost", "admin").isPresent());
         assertTrue(access.roles(session, "alpha.localhost").orElseThrow().isEmpty());
+    }
+
+    @Test
+    void membersCanSignInWithoutPlatformRolesOnlyWithinTheirDomain() {
+        long namespaceId = accounts.seedBusiness(1, "alpha", "business-test");
+        accounts.seedBusiness(2, "beta", "business-test");
+        long userId = accounts.seedAccount(namespaceId, "listener");
+        assertTrue(accounts.login("alpha.localhost", "listener", "business-test")
+                .isAuthenticated());
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> accounts.addMembership(2, userId));
+        assertTrue(access.login("alpha.localhost", "listener").isPresent());
+        assertTrue(access.login("beta.localhost", "listener").isEmpty());
+
+        long tenantId = accounts.addMembership(1, userId);
+        var session = accounts.login("alpha.localhost", "listener", "business-test");
+        var principal = (AccountPrincipal) session.getPrincipal();
+        assertTrue(session.isAuthenticated());
+        assertEquals(1, session.getAuthorities().size());
+        assertEquals(FactorGrantedAuthority.PASSWORD_AUTHORITY,
+                session.getAuthorities().iterator().next().getAuthority());
+
+        assertTrue(access.roles(session, "alpha.localhost").isPresent());
+        assertFalse(access.roles(session, "beta.localhost").isPresent());
+        assertFalse(access.roles(session, "localhost").isPresent());
+        assertTrue(access.profile(principal, "alpha.localhost")
+                .orElseThrow()
+                .platformRoles()
+                .isEmpty());
+        assertTrue(access.profile(principal, "beta.localhost").isEmpty());
+
+        jdbc.sql("UPDATE tenant_member SET enabled = FALSE WHERE tenant_id = ?")
+                .param(tenantId)
+                .update();
+        assertTrue(access.roles(session, "alpha.localhost").orElseThrow().isEmpty());
+        assertTrue(access.profile(principal, "alpha.localhost").isPresent());
+        assertTrue(access.login("alpha.localhost", "listener").isPresent());
+    }
+
+    @Test
+    void disablingTheLastTenantPreservesAccountAccess() {
+        long namespaceId = accounts.seedBusiness(1, "alpha", "business-test");
+        long userId = accounts.seedAccount(namespaceId, "operator");
+        long first = accounts.addMembership(1, userId);
+        long second = accounts.addMembership(1, userId);
+        var session = accounts.login("alpha.localhost", "operator", "business-test");
+
+        jdbc.sql("DELETE FROM tenant_member WHERE tenant_id = ?")
+                .param(first)
+                .update();
+        assertTrue(access.roles(session, "alpha.localhost").isPresent());
+
+        jdbc.sql("UPDATE tenant_info SET enabled = FALSE WHERE id = ?")
+                .param(second)
+                .update();
+        assertTrue(access.roles(session, "alpha.localhost").orElseThrow().isEmpty());
+        assertTrue(access.login("alpha.localhost", "operator").isPresent());
+        assertTrue(access.profile((AccountPrincipal) session.getPrincipal(), "alpha.localhost")
+                .isPresent());
+        assertTrue(accounts.canLogin("alpha.localhost"));
     }
 
     @Test

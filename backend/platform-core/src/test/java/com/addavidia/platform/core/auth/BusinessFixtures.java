@@ -136,6 +136,28 @@ public final class BusinessFixtures {
         return namespaceId;
     }
 
+    long seedAccount(long namespaceId, String username) {
+        return new UserRepository(jdbc)
+                .insertAccount(namespaceId, username, encoder.encode("business-test"));
+    }
+
+    long addMembership(long bizId, long userId) {
+        long namespaceId = new TenantRepository(jdbc).findEntries(bizId)
+                .getFirst()
+                .namespaceId();
+        return addNamespaceMembership(namespaceId, userId);
+    }
+
+    long addNamespaceMembership(long namespaceId, long userId) {
+        long tenantId = new TenantRepository(jdbc).insert(namespaceId, "First");
+        jdbc.sql("INSERT INTO tenant_member(namespace_id, tenant_id, user_id) VALUES (?, ?, ?)")
+                .param(namespaceId)
+                .param(tenantId)
+                .param(userId)
+                .update();
+        return tenantId;
+    }
+
     public void register(AnnotationConfigApplicationContext context) {
         context.register(AccountProvisioner.class,
                 EntryRepository.class,

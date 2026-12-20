@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.Authentication;
@@ -27,6 +29,7 @@ class TenantManagementTest {
 
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
     private final BusinessFixtures accounts = new BusinessFixtures();
+    private final MockHttpServletRequest request = new MockHttpServletRequest();
     private TenantManagementController tenantApi;
 
     @BeforeEach
@@ -106,7 +109,37 @@ class TenantManagementTest {
         assertEquals(edited, tenantApi.tenants(principal).getFirst());
     }
 
+    @Test
+    void membershipDoesNotPreserveRevokedBusinessAdministration() throws Exception {
+        accounts.seedBusiness(1, "alpha", "business-test");
+        var session = login("alpha.localhost");
+        var principal = (AccountPrincipal) session.getPrincipal();
+        accounts.addMembership(1, principal.userId());
+        assertEquals(1, tenantApi.tenants(principal).size());
+
+        accounts.jdbc.sql("DELETE FROM platform_role_grant WHERE user_id = ?")
+                .param(principal.userId())
+                .update();
+        assertTrue(accounts.allowed(session, "alpha.localhost"));
+        assertTrue(accounts.access.profile(principal, "alpha.localhost")
+                .orElseThrow()
+                .platformRoles()
+                .isEmpty());
+
+        var filter = new EntryRoleFilter(ignored -> true, accounts.access);
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+            assertThrows(AccessDeniedException.class, () -> tenantApi.tenants(principal));
+        });
+
+        login("alpha.localhost");
+        assertThrows(AccessDeniedException.class, () -> tenantApi.tenants(principal));
+        assertThrows(AccessDeniedException.class,
+                () -> tenantApi.createTenant(new TenantManagement.CreateTenant("Other", null),
+                        principal));
+    }
+
     private Authentication login(String host) {
+        request.setServerName(host);
         var session = accounts.login(host);
         SecurityContextHolder.getContext().setAuthentication(session);
         return session;
