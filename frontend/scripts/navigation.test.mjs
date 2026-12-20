@@ -53,11 +53,9 @@ test('one owner cannot reuse an ID or claim a qualified ID', () => {
   );
 });
 
-test('workspace orders plugins by the business and filters menus by tenant permissions', () => {
-  const menu = [
-    { ...reports, id: 'records', path: 'records', permission: 'record:read' },
-    { ...reports, id: 'report', path: 'report', permission: 'report:read' },
-  ];
+test('workspace orders plugins by the business and filters the example by tenant permissions', async () => {
+  const { default: example } = await import('../packages/biz-example/src/index.ts');
+  const menu = example.resources.find((resource) => resource.type === 'menu').value;
   const sources = [
     { owner: 'example', items: menu },
     { owner: 'other', items: menu },

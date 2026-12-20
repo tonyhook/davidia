@@ -1,0 +1,72 @@
+@let t = text();
+<header>
+  <h1>{{ t.records }}</h1>
+  @if (canCreate) {
+    <button matButton="filled" (click)="open()"><mat-icon>add</mat-icon>{{ t.create }}</button>
+  }
+</header>
+<mat-card appearance="outlined" [attr.aria-busy]="rows.isLoading()">
+  @if (rows.error(); as error) {
+    <p role="alert">
+      {{ errors.text()[errors.resolve(error)] }}
+      <button matButton (click)="rows.reload()">{{ t.retry }}</button>
+    </p>
+  } @else if (rows.hasValue()) {
+    <table mat-table [dataSource]="rows.value()" [attr.aria-label]="t.records">
+      <ng-container matColumnDef="title">
+        <th mat-header-cell *matHeaderCellDef>{{ t.title }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.title }}</td>
+      </ng-container>
+      <ng-container matColumnDef="artist">
+        <th mat-header-cell *matHeaderCellDef>{{ t.artist }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.artist }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let row">
+          <button
+            matIconButton
+            (click)="open(row)"
+            [attr.aria-label]="t.remove + ' · ' + row.title"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr *matNoDataRow>
+        <td mat-cell [attr.colspan]="columns.length">{{ t['records.empty'] }}</td>
+      </tr>
+    </table>
+  }
+</mat-card>
+<ng-template #editor let-track>
+  <h2 mat-dialog-title>{{ track ? t.confirm : t.create }}</h2>
+  <form class="editor-form" (submit)="save($event, track, title.value, artist.value)">
+    <mat-dialog-content>
+      @if (track) {
+        <p>{{ track.title }} · {{ track.artist }}</p>
+      }
+      <div [class.fields]="!track" [hidden]="!!track">
+        <mat-form-field appearance="outline"
+          ><mat-label>{{ t.title }}</mat-label
+          ><input #title matInput maxlength="128" [required]="!track"
+        /></mat-form-field>
+        <mat-form-field appearance="outline"
+          ><mat-label>{{ t.artist }}</mat-label
+          ><input #artist matInput maxlength="128" [required]="!track"
+        /></mat-form-field>
+      </div>
+      @if (failure()) {
+        <p role="alert">{{ failure() }}</p>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions>
+      <button matButton type="button" mat-dialog-close [disabled]="saving()">{{ t.cancel }}</button>
+      <button matButton="filled" type="submit" [disabled]="saving()">
+        {{ track ? t.remove : t.create }}
+      </button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>
