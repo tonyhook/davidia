@@ -109,6 +109,8 @@ class TenantManagementTest {
                         new TenantManagement.EditTenant("Old", false, tenant.version()),
                         principal));
         assertEquals(edited, tenantApi.tenants(principal).getFirst());
+        assertTrue(new TenantRepository(accounts.jdbc).findForMember(1, principal.userId())
+                .isEmpty());
     }
 
     @Test

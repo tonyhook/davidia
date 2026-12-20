@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Set;
 
 import com.addavidia.platform.core.entry.NamespaceRepository;
@@ -82,7 +83,7 @@ class BusinessAuthenticationTest {
 
         var request = new MockHttpServletRequest();
         request.setServerName("alpha.localhost");
-        var controller = new CurrentUserController(access);
+        var controller = new CurrentUserController(access, new TenantRepository(jdbc));
         var profile = controller.me(principal, request);
 
         assertEquals(principal.userId(), profile.userId());
@@ -195,6 +196,36 @@ class BusinessAuthenticationTest {
         assertTrue(access.roles(session, "alpha.localhost").orElseThrow().isEmpty());
         assertTrue(access.profile(principal, "alpha.localhost").isPresent());
         assertTrue(access.login("alpha.localhost", "listener").isPresent());
+    }
+
+    @Test
+    void listsOnlyActiveMembershipsEvenForBusinessAdministrators() {
+        accounts.seedBusiness(1, "alpha", "business-test");
+        accounts.seedBusiness(2, "beta", "business-test");
+
+        var session = accounts.login("alpha.localhost");
+        var principal = (AccountPrincipal) session.getPrincipal();
+        var tenants = new TenantRepository(jdbc);
+        var controller = new CurrentUserController(access, tenants);
+
+        tenants.insert(tenants.findEntries(1).getFirst().namespaceId(), "Unassigned");
+        assertTrue(controller.tenants(principal).isEmpty());
+
+        long first = accounts.addMembership(1, principal.userId());
+        long second = accounts.addMembership(1, principal.userId());
+        assertThrows(DataIntegrityViolationException.class,
+                () -> accounts.addMembership(2, principal.userId()));
+        var firstTenant = new AccessibleTenant(first, "First");
+        var secondTenant = new AccessibleTenant(second, "First");
+        assertEquals(List.of(firstTenant, secondTenant), controller.tenants(principal));
+
+        jdbc.sql("UPDATE tenant_member SET enabled = FALSE WHERE tenant_id = ?")
+                .param(first)
+                .update();
+        assertEquals(List.of(secondTenant), controller.tenants(principal));
+
+        tenants.update(1, second, "Second", false, 0);
+        assertTrue(controller.tenants(principal).isEmpty());
     }
 
     @Test

@@ -17,6 +17,21 @@ class TenantRepository {
         this.jdbc = jdbc;
     }
 
+    List<AccessibleTenant> findForMember(long bizId, long userId) {
+        return jdbc.sql("""
+                SELECT t.id, t.name
+                FROM tenant_member m
+                JOIN tenant_info t ON t.id = m.tenant_id
+                JOIN iam_namespace n ON n.id = t.namespace_id
+                WHERE n.biz_id = ? AND m.user_id = ? AND t.enabled AND m.enabled
+                ORDER BY t.id
+                """)
+                .param(bizId)
+                .param(userId)
+                .query(AccessibleTenant.class)
+                .list();
+    }
+
     List<TenantEntry> findEntries(long bizId) {
         return jdbc.sql("""
                 SELECT n.id AS namespace_id, e.host, n.is_primary AS primary_entry

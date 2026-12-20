@@ -130,7 +130,8 @@ class AdminAuthenticationTest {
 
         var credentials = access.login("localhost", "member").orElseThrow();
         assertEquals(Set.of(PlatformRole.GLOBAL_ADMIN),
-                new CurrentUserController(access).me(credentials.principal(), request)
+                new CurrentUserController(access, new TenantRepository(jdbc))
+                        .me(credentials.principal(), request)
                         .platformRoles());
         assertEquals(1, credentials.getAuthorities().size());
         assertTrue(credentials.getAuthorities()
@@ -206,7 +207,7 @@ class AdminAuthenticationTest {
         assertFalse(access.roles(auth, "alpha.localhost").isPresent());
 
         jdbc.sql("UPDATE iam_user SET username = 'renamed' WHERE id = 1").update();
-        var controller = new CurrentUserController(access);
+        var controller = new CurrentUserController(access, new TenantRepository(jdbc));
         assertEquals(
                 new CurrentUserProfile(
                         1,
@@ -239,7 +240,7 @@ class AdminAuthenticationTest {
         assertThrows(BadCredentialsException.class,
                 () -> manager.authenticate(
                         UsernamePasswordAuthenticationToken.unauthenticated("admin", "first")));
-        var controller = new CurrentUserController(access);
+        var controller = new CurrentUserController(access, new TenantRepository(jdbc));
         var principal = (AccountPrincipal) auth.getPrincipal();
         assertThrows(AccessDeniedException.class, () -> controller.me(principal, request));
     }
