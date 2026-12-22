@@ -373,3 +373,11 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable --now davidia.service
 ```
+
+## 微信凭证的部署密钥
+
+首次登记前，在受保护目录中一次性执行 `(umask 077; set -C; openssl rand -base64 32 > davidia.key)`，只允许服务账号读取。用 `davidia.secret-key-file` 配置绝对路径。每个独立部署使用不同的随机密钥，同一部署的副本共用一把。不要把密钥放进 Git、数据库或数据库备份包。
+
+首次写入固定密钥指纹。密钥缺失、格式错误或指纹不符时拒绝写入。没有微信凭证的部署可不配置。密文包含格式版本、随机 nonce 和认证标签，微信 AppID 参与认证。替换文件不能轮换密钥。
+
+独立保管两份恢复副本，其中一份离线异地保存。定期在隔离环境恢复数据库（含指纹表），用原密钥和原 AppID 验证解密，避免输出明文。丢失所有密钥副本将无法恢复凭证。迁云时另行核对微信出口 IP 白名单。

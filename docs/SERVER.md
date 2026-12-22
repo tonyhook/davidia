@@ -373,3 +373,11 @@ Reload the systemd manager configuration, enable the service to start on boot, a
 sudo systemctl daemon-reload
 sudo systemctl enable --now davidia.service
 ```
+
+## Deployment key for WeChat credentials
+
+Before initial registration, run `(umask 077; set -C; openssl rand -base64 32 > davidia.key)` once in a protected directory. Restrict reads to the service account and set `davidia.secret-key-file` to the absolute path. Generate a distinct random key per deployment and share it across replicas. Keep it out of Git, databases and database backup archives.
+
+The first write pins a fingerprint. Missing, malformed or mismatched keys prevent writes. Deployments without WeChat credentials may omit the file. Each ciphertext carries a format version, random nonce and authentication tag. Authentication covers the WeChat AppID. Replacing the file does not rotate keys.
+
+Keep two independent recovery copies, including one offline and off site. Periodically restore the database including the fingerprint table in isolation and verify decryption with the original key and AppID without printing plaintext. Losing all key copies makes recovery impossible. Review the WeChat IP allowlist after moving providers.

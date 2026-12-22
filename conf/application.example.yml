@@ -16,6 +16,8 @@ spring:
       password: ${DAVIDIA_REDIS_PASSWORD:}
 
 davidia:
+  # Absolute path to a protected file containing a Base64-encoded 32-byte key.
+  secret-key-file: ${DAVIDIA_SECRET_KEY_FILE:}
   global-host: ${DAVIDIA_GLOBAL_HOST:localhost}
   branding:
     gemini:
