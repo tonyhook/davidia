@@ -36,10 +36,16 @@ import { appTranslations } from '@features/applications/translations';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { BusinessDomains } from '@features/business-domains/business-domains';
 import { businessDomainTranslations } from '@features/business-domains/translations';
+import { Clients } from '@features/clients/clients';
+import { clientTranslations } from '@features/clients/translations';
 import { EmptyWorkspace } from '@features/empty-workspace';
 import { Grants } from '@features/grants/grants';
 import { Tenants } from '@features/tenants/tenants';
 import { tenantTranslations } from '@features/tenants/translations';
+
+function requireTenantAdmin() {
+  return inject(TenantWorkspace).administrator() || inject(Router).parseUrl('/workspace');
+}
 
 function requireLogin() {
   return !!inject(AuthService).user() || inject(Router).parseUrl('/');
@@ -149,6 +155,7 @@ export const appConfig: ApplicationConfig = {
       label: (language) => tenantTranslations.messages[language].tenants,
     }),
     providePluginTranslations('core', appTranslations),
+    providePluginTranslations('core', clientTranslations),
     provideRequestErrors(),
     // Angular matches routes in registration order. Keep the wildcard last.
     provideRouter([
@@ -169,11 +176,14 @@ export const appConfig: ApplicationConfig = {
         canMatch: [requireAdmin('GLOBAL_ADMIN')],
       },
       {
+        path: 'apps/:appId/clients',
+        component: Clients,
+        canMatch: [requireTenantAdmin],
+      },
+      {
         path: 'apps',
         component: Applications,
-        canMatch: [
-          () => inject(TenantWorkspace).administrator() || inject(Router).parseUrl('/workspace'),
-        ],
+        canMatch: [requireTenantAdmin],
       },
       {
         path: 'tenants',
@@ -193,9 +203,7 @@ export const appConfig: ApplicationConfig = {
         path: 'roles',
         component: Grants,
         data: { roles: true },
-        canMatch: [
-          () => inject(TenantWorkspace).administrator() || inject(Router).parseUrl('/workspace'),
-        ],
+        canMatch: [requireTenantAdmin],
       },
       {
         path: 'accounts',
@@ -206,9 +214,7 @@ export const appConfig: ApplicationConfig = {
         path: 'members',
         component: Accounts,
         data: { members: true },
-        canMatch: [
-          () => inject(TenantWorkspace).administrator() || inject(Router).parseUrl('/workspace'),
-        ],
+        canMatch: [requireTenantAdmin],
       },
       {
         path: 'account',

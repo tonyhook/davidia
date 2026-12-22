@@ -57,7 +57,9 @@
     <ng-container matColumnDef="name">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.name }}</th>
       <td mat-cell *matCellDef="let row">
-        <mat-icon class="folder">folder</mat-icon><strong>{{ row.name }}</strong>
+        <a [routerLink]="[row.id, 'clients']"
+          ><mat-icon class="folder">folder</mat-icon><strong>{{ row.name }}</strong></a
+        >
       </td></ng-container
     >
     <ng-container matColumnDef="clientCount"

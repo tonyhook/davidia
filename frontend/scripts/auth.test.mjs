@@ -355,7 +355,7 @@ async function openWorkspace(t) {
   const storage = new Map();
   const reload = t.mock.fn();
   const browser = {
-    location: { reload },
+    location: { reload, pathname: '/workspace', replace: t.mock.fn() },
     localStorage: {
       getItem: (key) => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
@@ -517,4 +517,14 @@ test('changing tenant administration reloads the workspace even with unchanged p
   (await select([lake, valley], lake)).next(response);
   await opening;
   assert.equal(reload.mock.callCount(), 1);
+});
+
+test('switching tenants leaves the previous application detail route', async (t) => {
+  const { current, select, snapshot } = await openWorkspace(t);
+  location.pathname = '/apps/14/clients';
+  const switching = current.open(valley.id);
+  (await select([lake, valley], valley)).next(snapshot(valley, 'B'));
+  await switching;
+  assert.equal(location.replace.mock.calls[0].arguments[0], '/apps');
+  assert.equal(current.active(), null);
 });

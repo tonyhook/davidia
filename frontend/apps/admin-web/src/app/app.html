@@ -91,7 +91,7 @@
                 [routerLink]="item.path"
                 [queryParams]="item.queryParams"
                 routerLinkActive
-                [routerLinkActiveOptions]="{ exact: true }"
+                [routerLinkActiveOptions]="{ exact: item.id !== 'core:apps' }"
                 #link="routerLinkActive"
                 [activated]="link.isActive"
                 ariaCurrentWhenActive="page"

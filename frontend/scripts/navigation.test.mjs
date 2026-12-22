@@ -71,3 +71,18 @@ test('workspace orders plugins by the business and filters the example by tenant
   );
   assert.deepEqual(workspaceNavigation(sources, []), []);
 });
+
+test('client filters combine name or AppID with type and status', async () => {
+  const { matchesClient } =
+    await import('../apps/admin-web/src/app/features/clients/client-filter.ts');
+  const client = {
+    name: '湖畔',
+    wechatAppId: 'wx123Ab',
+    enabled: false,
+    clientType: 'WECHAT_SERVICE_ACCOUNT',
+  };
+  assert.equal(matchesClient(client, 'wx123a', 'disabled', client.clientType), true);
+  assert.equal(matchesClient(client, '湖', 'all', 'all'), true);
+  assert.equal(matchesClient(client, '湖', 'enabled', 'all'), false);
+  assert.equal(matchesClient(client, '', 'all', 'WECHAT_MINI_PROGRAM'), false);
+});

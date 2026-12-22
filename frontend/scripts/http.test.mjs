@@ -71,10 +71,14 @@ test('stale edits prompt a refresh without changing duplicate error messages', a
   }
   const { failure: appFailure } =
     await import('../apps/admin-web/src/app/features/applications/records.ts');
+  const { failure: clientFailure } =
+    await import('../apps/admin-web/src/app/features/clients/records.ts');
   const stale = new HttpErrorResponse({ status: 409, error: { code: 'staleVersion' } });
   const duplicate = new HttpErrorResponse({ status: 409 });
   assert.equal(directoryFailure(stale, 'duplicateRole'), 'changed');
   assert.equal(appFailure(stale), 'changed');
+  assert.equal(clientFailure(stale), 'changed');
   assert.equal(directoryFailure(duplicate, 'duplicateRole'), 'duplicateRole');
   assert.equal(appFailure(duplicate), 'duplicate');
+  assert.equal(clientFailure(duplicate), 'conflict');
 });

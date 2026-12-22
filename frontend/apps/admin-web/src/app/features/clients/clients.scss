@@ -1,0 +1,11 @@
+@use '../../../styles/management-list';
+
+@include management-list.linked-rows;
+
+h1 {
+  overflow-wrap: anywhere;
+}
+h1 mat-icon {
+  vertical-align: middle;
+  color: var(--mat-sys-on-surface-variant);
+}

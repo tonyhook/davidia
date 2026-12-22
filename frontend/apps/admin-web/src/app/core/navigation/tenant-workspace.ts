@@ -96,6 +96,10 @@ export class TenantWorkspace {
           permissionsChanged(previous, response.body))
       ) {
         this.selection.set(null);
+        if (current !== tenant.id && location.pathname.startsWith('/apps/')) {
+          location.replace('/apps');
+          return;
+        }
         location.reload();
         return;
       }

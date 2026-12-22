@@ -17,6 +17,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
 
 import { firstValueFrom } from 'rxjs';
 
@@ -33,6 +34,7 @@ const notificationDurationMs = 3_000;
 @Component({
   selector: 'app-applications',
   imports: [
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatChipsModule,
