@@ -5,10 +5,7 @@ import java.util.List;
 import com.addavidia.platform.core.auth.RequireTenantRole;
 import com.addavidia.platform.core.auth.TenantPlatformRole;
 import com.addavidia.platform.core.auth.TenantScope;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequireTenantRole(TenantPlatformRole.TENANT_ADMIN)
 @RequestMapping("/api/tenants/{tenantId}/apps")
-class TenantAppController {
+class TenantAppController extends AbstractAppManagementController {
     private final TenantAppService service;
 
     TenantAppController(TenantAppService service) {
@@ -54,11 +51,5 @@ class TenantAppController {
             @PathVariable long appId,
             @RequestBody TenantApp.Edit input) {
         return service.update(scope, appId, input);
-    }
-
-    @ExceptionHandler(DuplicateKeyException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    ProblemDetail duplicate() {
-        return ProblemDetail.forStatus(HttpStatus.CONFLICT);
     }
 }
