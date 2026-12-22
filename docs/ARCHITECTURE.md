@@ -153,7 +153,7 @@ Deployment settings are managed outside the repository. This keeps secrets out o
 
 Enable `spring.mvc.problemdetails.enabled=true` globally. Business validation and authorization errors use the RFC 9457 `ProblemDetail` JSON format.
 
-Full edits of business domains (including the primary host), tenants, plugin bindings, packages and tenant roles must include the original `version`. A `null` plugin binding version allows initial creation only. In one transaction, check ownership and version, increment the parent version and save any associated sets. A stale edit returns `409 Conflict` with `code=staleVersion`. Prompt the user to refresh without retrying automatically. Read-only reports do not use edit versions. Session revocation uses a separate `session_version`.
+Full edits of business domains (including the primary host), tenants, plugin bindings, packages, tenant roles, applications and clients must include the original `version`. A `null` plugin binding version allows initial creation only. In one transaction, check ownership and version, increment the parent version and save any associated sets. A stale edit returns `409 Conflict` with `code=staleVersion`. Prompt the user to refresh without retrying automatically. Read-only reports and independent secret replacements do not use edit versions. Session revocation uses a separate `session_version`.
 
 ### 3.5 Admin entry points and sessions (Spring Session)
 
@@ -201,11 +201,22 @@ The workspace uses the following rules to select and switch tenants.
 | Business domain | `biz_plugin` | Enabled plugins and display order within a domain. |
 | Business domain | `biz_package`, `biz_package_permission` | Packages of fully qualified permission keys. A package can combine permissions across plugins. |
 | Tenant | `tenant_info` | Each tenant belongs to one business namespace through `namespace_id`, which determines its domain. |
+| Tenant | `tenant_app` | Independently operated product with a unique name within its tenant. |
+| Application | `app_client` | Access channel. Names are unique per application and client type. Several clients may share a type. |
+| Client | `wechat_client` | Shares its client’s primary key. The WeChat AppID is globally unique. Only ciphertext is stored for AppSecret. |
 | Tenant | `tenant_package_grant` | Zero or more grants of packages in the tenant’s domain. |
 | Tenant | `tenant_member` | An account’s membership in a particular tenant, assigned through the admin console. |
 | Tenant | `tenant_platform_role_grant` | Assign platform-defined tenant roles to members by role code. |
 | Tenant | `tenant_role`, `tenant_role_permission`, `tenant_role_grant` | Tenant-defined business roles, their permissions and assignments to members by role ID. Role names are unique within a tenant. |
 | Tenant | `tenant_group`, `tenant_group_member`, `tenant_group_role` | Hierarchical groups or departments, group memberships, and roles inherited through groups. |
+
+#### Application management and access
+
+The active workspace’s `TENANT_ADMIN` manages products and clients in Applications. Each operation checks active membership, role and ownership throughout the hierarchy, independently of packages and plugins. Every client belongs to an application. Console operations use `/api/tenants/{tenantId}/apps`, with `clients` for listing and editing and `wechat-clients` for registration and secret replacement under each application.
+
+Administrators declare and can correct the client type (Mini Program, subscription or service account). Direct registration verifies credentials with WeChat stable_token in normal mode outside the write transaction, then creates both records atomically. Ownership and AppID are fixed. Secrets are write-only. Failed replacements preserve the previous value. Disabling retains names and credentials. Deletion and migration are outside this contract.
+
+Disabling a domain or tenant suspends access. Unexpired application sessions resume when restored. The session version of a console account affects only console sessions. Disabling an application or client increments its own session version, permanently revoking sessions in that scope. Renaming, correcting the type and replacing credentials preserve sessions.
 
 ### 3.7 Authorization and row-level access (RBAC, groups, and DataScope)
 
@@ -267,6 +278,8 @@ Ordinary HTTP requests follow `Controller → Service → Repository`. The curre
 | Service | Apply business rules, coordinate operations and define transaction boundaries | `EntryAccess` checks the account against the requested entry before returning its profile. |
 | Repository | Execute parameterized SQL with `JdbcClient` and map results | `UserRepository` queries profiles and credentials separately. |
 
+Management services use `list`, `get`, `create` and `update` for standard operations. Keep domain verbs for distinct actions such as registering a WeChat client or replacing its secret. Repositories use `findAll` and `findById`. A single lookup returns an `Optional` so the service can decide how to handle a missing record. Keep request records shared with a business operation alongside the resource. Records used only to unpack HTTP requests stay in the controller.
+
 A startup task can coordinate its own work and call a repository directly. For example, `AdminBootstrap` calls `lockUninitializedAdmin()` and `updatePasswordHash()` in one transaction so that the row lock acquired by `SELECT … FOR UPDATE` covers the update. The repository still owns SQL and result mapping.
 
 Extract a service interface when clients need an independent contract or multiple implementations. Introduce a DAO when lower-level operations have a distinct responsibility, such as complex table access shared by several aggregates.
@@ -321,6 +334,8 @@ Each key identifies a complete message that can be translated independently. Use
 6. In `admin-web`, use `@core/*`, `@shared/*` and `@features/*` for cross-directory imports of core services, shared components and features. Use `./` within a directory.
 7. In TypeScript object literals with two or more properties, put each property on its own line and separate the braces from the properties. Single-property objects may stay on one line. This rule excludes destructuring and named imports.
 8. In TypeScript and JavaScript, always use braces around the bodies of `if`, `else if`, `else`, `for`, `while` and `do...while`, even for a single statement.
+
+Group management pages by resource under `features/`. Applications and clients each own their list, editor, data definitions, styles and translations. The client page imports the application type. Routes express the navigation hierarchy.
 
 From `frontend/`, run `pnpm format` to fix files or `pnpm format:check` to check them. ESLint identifies type-only references from TypeScript usage and checks object literal line breaks and control flow braces. The Prettier plugin merges, groups, sorts and formats imports. Running Prettier alone in an editor performs only the latter step.
 

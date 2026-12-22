@@ -148,7 +148,7 @@ davidia/
 * **删除（`DELETE`）**：返回 `204 No Content`。
 * **统一错误响应**：全局开启 `spring.mvc.problemdetails.enabled=true`（RFC 9457），所有业务校验与权限异常均输出标准 `ProblemDetail` JSON 格式。
 
-业务域（含主入口域名）、租户、插件绑定、套餐和租户角色的整体编辑须提交读取时的 `version`。未绑定的插件版本为 `null`，仅允许首次创建。服务端在同一事务内按归属和版本更新主记录、递增版本并保存关联集合。版本过期返回 `409 Conflict`（`code=staleVersion`），客户端提示刷新，不自动重试。只读报表不参与编辑版本校验。`session_version` 单独控制会话失效。
+业务域（含主入口域名）、租户、插件绑定、套餐、租户角色、应用和客户端的整体编辑须提交读取时的 `version`。未绑定的插件版本为 `null`，仅允许首次创建。服务端在同一事务内按归属和版本更新主记录、递增版本并保存关联集合。版本过期返回 `409 Conflict`（`code=staleVersion`），客户端提示刷新，不自动重试。只读报表和独立的密钥替换不参与编辑版本校验。`session_version` 单独控制会话失效。
 
 ### 3.5 管理后台入口与会话（Spring Session）
 
@@ -197,11 +197,22 @@ davidia/
   * `biz_package` / `biz_package_permission`：业务域定义套餐，每个套餐关联一组完整权限键，可跨插件组合。
 * **租户空间层（`tenant_`）**：
   * `tenant_info`：租户通过 `namespace_id` 归属一个业务命名空间，业务域由该命名空间确定。
+  * `tenant_app`：租户内独立运营的产品，名称在租户内唯一。
+  * `app_client`：产品访问端。同一应用可有多个同类客户端，名称在该应用同类型内唯一。
+  * `wechat_client`：与客户端共享主键，微信 AppID 全局唯一，密钥只保存密文。
   * `tenant_package_grant`：租户获授的本域套餐，可以有零个或多个。
   * `tenant_member`：账号在某租户下的成员档案（后台强配归属关系）。
   * `tenant_platform_role_grant`：按成员授予平台预定义的租户角色，使用角色代码。
   * `tenant_role` / `tenant_role_permission` / `tenant_role_grant`：租户自定义业务角色、权限组成和按角色 ID 对成员的授权。角色名在租户内唯一。
   * `tenant_group` / `tenant_group_member` / `tenant_group_role`：租户内树形用户组/部门及按组继承角色。
+
+#### 应用管理与访问边界
+
+当前工作区的 `TENANT_ADMIN` 在「应用管理」中维护产品及其客户端。每次操作都校验有效成员、角色和完整归属关系，无须业务套餐或插件。客户端必须归属应用。后台在 `/api/tenants/{tenantId}/apps` 管理应用，在应用下通过 `clients` 查询和维护客户端，通过 `wechat-clients` 登记微信客户端和更新密钥。
+
+直连登记支持小程序、订阅号、服务号。管理员声明类型，可纠错。服务端在写事务外以普通模式调用微信 stable_token 验证凭证，成功后原子创建客户端和微信配置。AppID 和归属固定。密钥只写，替换失败保留原值。停用保留配置和名称，不提供删除和迁移。
+
+业务域或租户停用会暂停应用访问，恢复后未过期的应用会话仍有效。后台账号的会话版本只影响后台。应用或客户端从启用转为停用时只递增本层会话版本，使该范围旧会话永久失效。改名、类型纠错和更新密钥均保留会话。
 
 ### 3.7 权限双重防线（RBAC + 用户组 + DataScope）
 
@@ -261,6 +272,8 @@ Core 为各业务域启用插件并指定显示顺序。套餐和角色编辑器
 | Service | 执行业务规则、编排操作、划定事务边界 | `EntryAccess` 校验账号与当前入口的关系并返回用户资料 |
 | Repository | 用 `JdbcClient` 执行参数化 SQL，映射查询结果 | `UserRepository` 分别查询资料和登录凭据 |
 
+管理页面的常规操作在 Service 中使用 `list`、`get`、`create`、`update`，登记微信客户端、替换密钥等独立操作保留业务动词。Repository 用 `findAll`、`findById` 查询，单条查询返回 `Optional`，由 Service 决定记录不存在时如何处理。请求和业务操作共用的 record 与对应资源放在一起，仅用于解包 HTTP 请求的 record 留在 Controller。
+
 启动任务可以自行编排流程并直接调用 Repository。例如 `AdminBootstrap` 在同一个事务中调用 `lockUninitializedAdmin()` 和 `updatePasswordHash()`，使 `SELECT … FOR UPDATE` 的行锁覆盖密码更新。SQL 和结果映射仍由 Repository 管理。
 
 有独立调用契约或多种实现时再提取服务接口。只有底层数据操作具有独立职责时才拆出 DAO，例如多个聚合共享一组复杂的表访问逻辑。
@@ -314,6 +327,8 @@ Core 为各业务域启用插件并指定显示顺序。套餐和角色编辑器
 6. 在 `admin-web` 中，跨目录引用核心服务、共享组件和功能模块时使用 `@core/*`、`@shared/*`、`@features/*`。同目录文件使用 `./`。
 7. TypeScript 对象字面量有两个及以上属性时，每个属性单独占一行，花括号与属性分行。单属性对象可写在一行。此规则不适用于解构和命名导入。
 8. TypeScript 和 JavaScript 中的条件分支（`if`、`else if`、`else`）和循环（`for`、`while`、`do...while`）一律使用花括号，即使只有一条语句。
+
+管理页面按管理对象在 `features/` 下分目录。应用和客户端各自维护列表、编辑器、数据定义、样式和翻译。客户端页面通过类型引用使用应用定义，页面的上下级关系由路由表达。
 
 在 `frontend/` 运行 `pnpm format` 自动修复，运行 `pnpm format:check` 只检查。ESLint 依据 TypeScript 中的用法识别类型并检查对象换行和控制语句的花括号，Prettier 插件负责合并、分组、排序和排版。编辑器单独运行 Prettier 时只执行后一个步骤。
 
