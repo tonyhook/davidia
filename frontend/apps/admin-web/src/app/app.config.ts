@@ -31,6 +31,8 @@ import { TenantWorkspace } from '@core/navigation/tenant-workspace';
 import { admitPlugins } from '@core/plugins/registry';
 import { Accounts } from '@features/accounts/accounts';
 import { Join } from '@features/accounts/join';
+import { Applications } from '@features/applications/applications';
+import { appTranslations } from '@features/applications/translations';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { BusinessDomains } from '@features/business-domains/business-domains';
 import { businessDomainTranslations } from '@features/business-domains/translations';
@@ -146,6 +148,7 @@ export const appConfig: ApplicationConfig = {
       icon: 'storefront',
       label: (language) => tenantTranslations.messages[language].tenants,
     }),
+    providePluginTranslations('core', appTranslations),
     provideRequestErrors(),
     // Angular matches routes in registration order. Keep the wildcard last.
     provideRouter([
@@ -164,6 +167,13 @@ export const appConfig: ApplicationConfig = {
         path: 'domains',
         component: BusinessDomains,
         canMatch: [requireAdmin('GLOBAL_ADMIN')],
+      },
+      {
+        path: 'apps',
+        component: Applications,
+        canMatch: [
+          () => inject(TenantWorkspace).administrator() || inject(Router).parseUrl('/workspace'),
+        ],
       },
       {
         path: 'tenants',

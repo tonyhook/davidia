@@ -1,0 +1,17 @@
+@use '../../../styles/management-list';
+
+@include management-list.linked-rows;
+
+.folder {
+  vertical-align: middle;
+  margin-right: 0.6rem;
+  color: var(--mat-sys-primary);
+}
+@media (max-width: 540px) {
+  .folder {
+    display: none;
+  }
+  .mat-column-clientCount {
+    width: 18%;
+  }
+}

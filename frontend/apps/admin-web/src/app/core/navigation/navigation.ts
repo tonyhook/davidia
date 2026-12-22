@@ -6,6 +6,7 @@ import { activeLanguage, type PluginMenu } from '@davidia/plugin-api';
 import { AuthService, type PlatformRole } from '@core/auth/auth.service';
 import { directoryTranslations } from '@core/i18n/directory-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
+import { appTranslations } from '@features/applications/translations';
 
 import {
   assembleNavigation,
@@ -82,6 +83,12 @@ export class Navigation {
     }
     if (this.workspace.administrator()) {
       items.push({
+        id: 'core:apps',
+        icon: 'apps',
+        path: '/apps',
+        label: (lang) => appTranslations.messages[lang].apps,
+      });
+      items.push({
         id: 'core:members',
         path: '/members',
         icon: 'group',
@@ -94,6 +101,7 @@ export class Navigation {
         label: (lang) => labels[lang].roles,
       });
     }
+    const firstBusiness = items.length;
     items.push(...this.business());
     if (this.workspace.active() && !this.workspace.administrator() && !this.business().length) {
       items.push({
@@ -103,7 +111,8 @@ export class Navigation {
         label: (lang) => shellTranslations.messages[lang]['shell.workspace'],
       });
     }
-    return items.map(({ id, icon, path, queryParams, label }) => ({
+    return items.map(({ id, icon, path, queryParams, label }, index) => ({
+      separated: index > 0 && index === firstBusiness && this.business().length > 0,
       id,
       icon,
       path,
@@ -117,6 +126,9 @@ export class Navigation {
       return this.router.parseUrl('/account');
     }
 
+    if (this.workspace.administrator()) {
+      return this.router.parseUrl('/apps');
+    }
     const first = this.business()[0];
     return first
       ? this.router.createUrlTree([first.path], { queryParams: first.queryParams })

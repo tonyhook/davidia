@@ -1,0 +1,118 @@
+@let t = text();
+@let heading = t.apps;
+<header>
+  <h1>{{ heading }}</h1>
+  <button matButton="filled" (click)="open('new')" [disabled]="busy() || !!error()">
+    <mat-icon>add</mat-icon>{{ t.newApp }}
+  </button>
+</header>
+<mat-card appearance="outlined" [attr.aria-busy]="busy()">
+  <div class="tools">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>{{ t.search }}</mat-label>
+      <input
+        matInput
+        type="text"
+        #search
+        [value]="query()"
+        (input)="filter(search.value, status())"
+      />
+      @if (query()) {
+        <button
+          matIconButton
+          matSuffix
+          [attr.aria-label]="t.clear"
+          (click)="filter('', status()); search.focus()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status">
+      <mat-label>{{ t.status }}</mat-label>
+      <mat-select [value]="status()" (selectionChange)="filter(query(), $event.value)">
+        <mat-option value="all">{{ t.all }}</mat-option>
+        <mat-option value="enabled">{{ t.enabled }}</mat-option>
+        <mat-option value="disabled">{{ t.disabled }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button
+      matIconButton
+      [matTooltip]="t.retry"
+      [attr.aria-label]="t.retry"
+      [disabled]="busy()"
+      (click)="refresh()"
+    >
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </div>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as key) {
+    <p role="alert">{{ t[key] }}</p>
+  }
+  <table mat-table matSort [dataSource]="rows" [attr.aria-label]="heading">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.name }}</th>
+      <td mat-cell *matCellDef="let row">
+        <mat-icon class="folder">folder</mat-icon><strong>{{ row.name }}</strong>
+      </td></ng-container
+    >
+    <ng-container matColumnDef="clientCount"
+      ><th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.clientCount }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.clientCount }}</td></ng-container
+    >
+    <ng-container matColumnDef="enabled">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.status }}</th>
+      <td mat-cell *matCellDef="let row">
+        <mat-chip-set
+          ><mat-chip [class.active]="row.enabled">
+            <mat-icon matChipAvatar>{{ row.enabled ? 'check_circle' : 'pause_circle' }}</mat-icon>{{
+              row.enabled ? t.enabled : t.disabled
+            }}
+          </mat-chip></mat-chip-set
+        >
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>{{ t.actions }}</th>
+      <td mat-cell *matCellDef="let row">
+        <button
+          matIconButton
+          [matMenuTriggerFor]="actions"
+          [attr.aria-label]="t.actions + ' ' + row.name"
+        >
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #actions="matMenu"
+          ><button mat-menu-item (click)="open(row)">
+            <mat-icon>edit</mat-icon>{{ t.edit }}
+          </button></mat-menu
+        >
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr *matNoDataRow>
+      <td [attr.colspan]="columns.length">
+        @if (!busy() && !error()) {
+          <div class="empty" role="status">
+            <mat-icon>{{ rows.data.length ? 'search_off' : 'folder' }}</mat-icon>
+            <h2>{{ rows.data.length ? t.noResults : t.empty }}</h2>
+            @if (rows.data.length) {
+              <button matButton (click)="filter('', 'all')">{{ t.reset }}</button>
+            }
+          </div>
+        }
+      </td>
+    </tr>
+  </table>
+  <mat-paginator
+    [attr.aria-label]="heading"
+    [pageSize]="10"
+    [pageSizeOptions]="[10, 25, 50]"
+    [hidePageSize]="!!narrow()?.matches"
+  />
+</mat-card>

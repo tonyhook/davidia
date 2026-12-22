@@ -22,7 +22,8 @@
         <span class="brand">{{ user.entryName || text()['shell.header.productName'] }}</span>
         @if (
           workspace.tenants().length > 1 &&
-          (router.url.startsWith('/biz/') ||
+          (router.url.startsWith('/apps') ||
+            router.url.startsWith('/biz/') ||
             router.url === '/workspace' ||
             router.url === '/members' ||
             router.url === '/roles')
@@ -86,6 +87,7 @@
               }
               <a
                 mat-list-item
+                [class.separated]="item.separated"
                 [routerLink]="item.path"
                 [queryParams]="item.queryParams"
                 routerLinkActive

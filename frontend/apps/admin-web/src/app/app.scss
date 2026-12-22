@@ -108,6 +108,9 @@ main {
   }
 }
 
+mat-nav-list .separated {
+  margin-top: 1rem;
+}
 @media (max-width: 420px) {
   .workspace mat-toolbar {
     gap: 0.25rem;
