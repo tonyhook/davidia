@@ -22,12 +22,14 @@ import { authInterceptor } from '@core/auth/auth.interceptor';
 import { AuthService, type PlatformRole } from '@core/auth/auth.service';
 import { provideRequestErrors } from '@core/http/request-errors';
 import { timeoutInterceptor } from '@core/http/timeout.interceptor';
+import { directoryTranslations } from '@core/i18n/directory-translations';
 import { LanguagePreference } from '@core/i18n/language-preference';
 import { providePluginTranslations } from '@core/i18n/plugin-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
 import { Navigation, provideAdminMenu, providePluginMenu } from '@core/navigation/navigation';
 import { TenantWorkspace } from '@core/navigation/tenant-workspace';
 import { admitPlugins } from '@core/plugins/registry';
+import { Accounts } from '@features/accounts/accounts';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { BusinessDomains } from '@features/business-domains/business-domains';
 import { businessDomainTranslations } from '@features/business-domains/translations';
@@ -124,6 +126,7 @@ export const appConfig: ApplicationConfig = {
     },
     ...pluginProviders,
     providePluginTranslations('core', shellTranslations),
+    providePluginTranslations('core', directoryTranslations),
     providePluginTranslations('core', accountTranslations),
     providePluginTranslations('core', businessDomainTranslations),
     provideAdminMenu({
@@ -164,6 +167,19 @@ export const appConfig: ApplicationConfig = {
         path: 'tenants',
         component: Tenants,
         canMatch: [requireAdmin('BIZ_ADMIN')],
+      },
+      {
+        path: 'accounts',
+        component: Accounts,
+        canMatch: [() => !!inject(AuthService).adminRole() || inject(Router).parseUrl('/account')],
+      },
+      {
+        path: 'members',
+        component: Accounts,
+        data: { members: true },
+        canMatch: [
+          () => inject(TenantWorkspace).administrator() || inject(Router).parseUrl('/workspace'),
+        ],
       },
       {
         path: 'account',

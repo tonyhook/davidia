@@ -1,0 +1,111 @@
+@let t = text();
+<header>
+  <h1>{{ members ? t.members : t.accounts }}</h1>
+  <button matButton="filled" [disabled]="busy() || !!error()" (click)="edit('create')">
+    <mat-icon>add</mat-icon>{{ t.create }}
+  </button>
+</header>
+<mat-card appearance="outlined">
+  <div class="tools">
+    @if (entries().length > 1) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t.entry }}</mat-label>
+        <mat-select [disabled]="busy()" [value]="entry()" (selectionChange)="load($event.value)">
+          @for (option of entries(); track option.namespaceId) {
+            <mat-option [value]="option">{{ option.host }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ t.search }}</mat-label>
+      <input matInput #query (input)="search.set(query.value.trim().toLowerCase())" />
+    </mat-form-field>
+  </div>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (error(); as key) {
+    <div class="tools" role="alert">
+      {{ t[key] }}
+      <button matButton (click)="load()">{{ t.retry }}</button>
+    </div>
+  } @else {
+    @for (row of filtered(); track row.id) {
+      <div class="entry">
+        <mat-icon>{{ row.administrator ? 'admin_panel_settings' : 'person' }}</mat-icon>
+        <div>
+          <strong>{{ row.username }}</strong>
+          @if (row.external) {
+            <small>
+              {{ t.external }}
+            </small>
+          }
+        </div>
+        @if (row.administrator) {
+          <small>
+            {{ t.admin }}
+          </small>
+        }
+        @if (!row.enabled) {
+          <small>
+            {{ t.disabled }}
+          </small>
+        }
+        @if (!row.memberEnabled) {
+          <small>
+            {{ t.suspended }}
+          </small>
+        }
+        <button
+          matIconButton
+          [matMenuTriggerFor]="actions"
+          [attr.aria-label]="t.actions + ' ' + row.username"
+        >
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #actions="matMenu">
+          @if (!entry() || entry()?.primaryEntry) {
+            <button
+              mat-menu-item
+              [disabled]="!row.administrator && (!row.enabled || !row.memberEnabled)"
+              (click)="edit(row.administrator ? 'revoke' : 'grant', row)"
+            >
+              {{ row.administrator ? t.revoke : t.grant }}
+            </button>
+          }
+          @if (members) {
+            <button mat-menu-item (click)="edit(row.memberEnabled ? 'suspend' : 'resume', row)">
+              {{ row.memberEnabled ? t.suspend : t.resume }}
+            </button>
+          }
+          @if (!row.external) {
+            @if (self !== row.id) {
+              <button mat-menu-item (click)="edit('reset', row)">{{ t.reset }}</button>
+            }
+            <button mat-menu-item (click)="edit(row.enabled ? 'disable' : 'enable', row)">
+              {{ row.enabled ? t.disable : t.enable }}
+            </button>
+          }
+        </mat-menu>
+      </div>
+    } @empty {
+      <div class="tools">
+        @if (entries().length > 1) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.entry }}</mat-label>
+            <mat-select
+              [disabled]="busy()"
+              [value]="entry()"
+              (selectionChange)="load($event.value)"
+            >
+              @for (option of entries(); track option.namespaceId) {
+                <mat-option [value]="option">{{ option.host }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        {{ t.empty }}
+      </div>
+    }
+  }
+</mat-card>

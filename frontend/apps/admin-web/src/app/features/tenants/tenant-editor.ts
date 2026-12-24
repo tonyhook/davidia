@@ -13,6 +13,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { injectTranslations } from '@davidia/plugin-api';
 
+import type { Account } from '@features/accounts/records';
+
 import { failure, tenantsPath, type Tenant, type TenantEntry } from './records';
 import { tenantTranslations } from './translations';
 
@@ -46,6 +48,38 @@ export class TenantEditor {
   readonly busy = signal(false);
   readonly error = signal<ReturnType<typeof failure> | null>(null);
 
+  readonly administratorId = signal(0);
+  readonly candidates = signal<Account[]>([]);
+  private selected?: number;
+
+  ngOnInit() {
+    if (this.item === 'new' && this.entries.length === 1) {
+      void this.selectEntry(this.entries[0].namespaceId);
+    }
+  }
+
+  async selectEntry(namespaceId: number) {
+    this.selected = namespaceId;
+    this.administratorId.set(0);
+    this.candidates.set([]);
+    this.error.set(null);
+    if (!namespaceId) {
+      return;
+    }
+    try {
+      const accounts = await firstValueFrom(
+        this.http.get<Account[]>('/api/entries/' + namespaceId + '/accounts'),
+      );
+      if (this.selected === namespaceId) {
+        this.candidates.set(accounts.filter((a) => a.enabled));
+      }
+    } catch (error) {
+      if (this.selected === namespaceId) {
+        this.error.set(failure(error));
+      }
+    }
+  }
+
   async save(form: NgForm) {
     if (form.invalid) {
       form.control.markAllAsTouched();
@@ -63,6 +97,7 @@ export class TenantEditor {
         this.item === 'new'
           ? this.http.post<Tenant>(tenantsPath, {
               ...body,
+              administratorId: this.administratorId() || undefined,
               username: form.value.username,
               password: form.value.password,
               namespaceId:

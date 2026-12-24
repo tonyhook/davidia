@@ -3,9 +3,13 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 
 import { firstValueFrom } from 'rxjs';
 
-import type { TenantWorkspace as WorkspaceSnapshot } from '@davidia/plugin-api';
+import type { TenantWorkspace as PluginWorkspace } from '@davidia/plugin-api';
 
 import { AuthService } from '@core/auth/auth.service';
+
+interface WorkspaceSnapshot extends PluginWorkspace {
+  readonly platformRoles: readonly string[];
+}
 
 interface Tenant {
   id: number;
@@ -23,6 +27,9 @@ export class TenantWorkspace {
   readonly busy = signal(false);
   readonly failed = signal(false);
   readonly active = computed(() => (this.auth.user() ? this.selection() : null));
+  readonly administrator = computed(
+    () => this.active()?.platformRoles?.includes('TENANT_ADMIN') ?? false,
+  );
   readonly current = computed(() => this.tenants().find((t) => t.id === this.active()?.tenantId));
 
   refresh(tenantId: number, enabled: boolean) {
@@ -115,6 +122,8 @@ export class TenantWorkspace {
 function permissionsChanged(previous: WorkspaceSnapshot, next: WorkspaceSnapshot) {
   const permissions = new Set(next.permissions);
   return (
+    previous.platformRoles?.includes('TENANT_ADMIN') !==
+      next.platformRoles?.includes('TENANT_ADMIN') ||
     previous.permissions.length !== permissions.size ||
     previous.permissions.some((key) => !permissions.has(key))
   );

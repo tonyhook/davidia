@@ -21,7 +21,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { injectTranslations } from '@davidia/plugin-api';
 
+import { directoryTranslations } from '@core/i18n/directory-translations';
 import { TenantWorkspace } from '@core/navigation/tenant-workspace';
+import { Administrators } from '@features/accounts/administrators';
 
 import { failure, tenantsPath, type Tenant, type TenantEntry } from './records';
 import { TenantEditor, type TenantEditorData } from './tenant-editor';
@@ -52,6 +54,7 @@ const notificationDurationMs = 3_000;
 export class Tenants {
   private readonly workspace = inject(TenantWorkspace);
   private readonly http = inject(HttpClient);
+  readonly directory = injectTranslations(directoryTranslations);
   private readonly dialog = inject(MatDialog);
   private readonly notices = inject(MatSnackBar);
   private readonly paginator = viewChild(MatPaginator);
@@ -127,6 +130,17 @@ export class Tenants {
     }
   }
 
+  administrators(row: { id: number; name: string; namespaceId?: number }) {
+    this.dialog.open(Administrators, {
+      data: {
+        path: '/api/tenants/' + row.id + '/administrators',
+        name: row.name,
+        tenant: true,
+        namespaceId: row.namespaceId,
+      },
+    });
+  }
+
   open(item: Tenant | 'new') {
     this.dialog
       .open<TenantEditor, TenantEditorData, Tenant>(TenantEditor, {
@@ -146,7 +160,7 @@ export class Tenants {
           item === 'new'
             ? [...this.rows.data, result]
             : this.rows.data.map((row) => (row.id === result.id ? result : row));
-        if (item !== 'new' && item.enabled !== result.enabled) {
+        if (item === 'new' || item.enabled !== result.enabled) {
           this.workspace.refresh(result.id, result.enabled);
         }
         this.notices.open(

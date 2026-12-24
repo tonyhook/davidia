@@ -17,7 +17,7 @@
       @if (item === 'new' && entries.length > 1) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ t.entry }}</mat-label>
-          <mat-select name="namespaceId" ngModel required>
+          <mat-select name="namespaceId" (ngModelChange)="selectEntry($event)" ngModel required>
             @for (entry of entries; track entry.namespaceId) {
               <mat-option [value]="entry.namespaceId">
                 {{ entry.host }}{{ entry.primaryEntry ? ' · ' + t.primary : '' }}
@@ -28,31 +28,47 @@
         </mat-form-field>
       }
       @if (item === 'new') {
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ t.username }}</mat-label><input
-            matInput
-            ngModel
-            name="username"
-            required
-            autocomplete="off"
-            pattern="[a-zA-Z0-9_.\-]{1,64}"
-          />
-          <mat-error>{{ t.userHint }}</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ t.password }}</mat-label><input
-            matInput
-            ngModel
-            name="password"
-            pattern=".*\S.*"
-            required
-            type="password"
-            autocomplete="new-password"
-            minlength="12"
-            maxlength="128"
-          />
-          <mat-error>{{ t.password }}</mat-error>
-        </mat-form-field>
+        @if (candidates().length) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.administrator }}</mat-label>
+            <mat-select
+              [value]="administratorId()"
+              (selectionChange)="administratorId.set($event.value)"
+            >
+              <mat-option [value]="0">{{ t.newAccount }}</mat-option>
+              @for (account of candidates(); track account.id) {
+                <mat-option [value]="account.id">{{ account.username }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        @if (!administratorId()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.username }}</mat-label><input
+              matInput
+              ngModel
+              name="username"
+              required
+              autocomplete="off"
+              pattern="[a-zA-Z0-9_.\-]{1,64}"
+            />
+            <mat-error>{{ t.userHint }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.password }}</mat-label><input
+              matInput
+              ngModel
+              name="password"
+              pattern=".*\S.*"
+              required
+              type="password"
+              autocomplete="new-password"
+              minlength="12"
+              maxlength="128"
+            />
+            <mat-error>{{ t.password }}</mat-error>
+          </mat-form-field>
+        }
       } @else {
         <div class="toggle-row">
           <mat-slide-toggle [checked]="enabled()" (change)="enabled.set($event.checked)">{{

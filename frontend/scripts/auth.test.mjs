@@ -507,3 +507,13 @@ test('password changes end only the session that submitted the change', async ()
   assert.equal(service.user(), null);
   assert.equal(service.error(), 'account.profile.errors.changed');
 });
+
+test('changing tenant administration reloads the workspace even with unchanged plugin grants', async (t) => {
+  const { current, select, snapshot, reload } = await openWorkspace(t);
+  const opening = current.open();
+  const response = snapshot(lake, 'A');
+  response.body.platformRoles = ['TENANT_ADMIN'];
+  (await select([lake, valley], lake)).next(response);
+  await opening;
+  assert.equal(reload.mock.callCount(), 1);
+});

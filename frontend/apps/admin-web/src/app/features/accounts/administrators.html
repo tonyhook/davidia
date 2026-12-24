@@ -1,0 +1,29 @@
+@let t = text();
+<h2 mat-dialog-title>{{ data.name }} · {{ t.admins }}</h2>
+<mat-dialog-content>
+  @if (error(); as key) {
+    <p role="alert">{{ t[key] }}</p>
+  }
+  @if (result(); as result) {
+    @for (admin of result.owned; track admin.id) {
+      <p>
+        {{ admin.username }} <button matButton (click)="edit(admin)">{{ t.reset }}</button>
+      </p>
+    } @empty {
+      <p>{{ t.none }}</p>
+    }
+    @if (result.vacant && data.tenant) {
+      <button matButton (click)="edit()">{{ t.appoint }} · {{ t.create }}</button>
+      @for (account of candidates(); track account.id) {
+        <p>
+          <button matButton (click)="edit(account, true)">
+            {{ t.appoint }} · {{ account.username }}
+          </button>
+        </p>
+      }
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close>{{ t.close }}</button>
+</mat-dialog-actions>

@@ -59,6 +59,8 @@ test('Core distinguishes timeouts, network failures and other errors without a b
 });
 
 test('stale edits prompt a refresh without changing duplicate error messages', async () => {
+  const { directoryFailure } =
+    await import('../apps/admin-web/src/app/core/http/directory-failure.ts');
   for (const feature of ['tenants', 'business-domains']) {
     const { failure } = await import(`../apps/admin-web/src/app/features/${feature}/records.ts`);
     assert.equal(
@@ -67,4 +69,8 @@ test('stale edits prompt a refresh without changing duplicate error messages', a
     );
     assert.equal(failure(new HttpErrorResponse({ status: 409 })), 'duplicate');
   }
+  const stale = new HttpErrorResponse({ status: 409, error: { code: 'staleVersion' } });
+  const duplicate = new HttpErrorResponse({ status: 409 });
+  assert.equal(directoryFailure(stale, 'duplicateRole'), 'changed');
+  assert.equal(directoryFailure(duplicate, 'duplicateRole'), 'duplicateRole');
 });

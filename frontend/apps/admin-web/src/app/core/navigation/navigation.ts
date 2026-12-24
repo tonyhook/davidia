@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { activeLanguage, type PluginMenu } from '@davidia/plugin-api';
 
 import { AuthService, type PlatformRole } from '@core/auth/auth.service';
+import { directoryTranslations } from '@core/i18n/directory-translations';
 import { shellTranslations } from '@core/i18n/shell-translations';
 
 import {
@@ -61,11 +62,26 @@ export class Navigation {
   readonly items = computed(() => {
     const role = this.auth.adminRole();
     const language = this.language();
-    const items: NavigationItem[] = [
-      ...this.menus.filter((item) => item.role === role),
-      ...this.business(),
-    ];
-    if (this.workspace.active() && !this.business().length) {
+    const items: NavigationItem[] = [...this.menus.filter((item) => item.role === role)];
+    const labels = directoryTranslations.messages;
+    if (role) {
+      items.push({
+        id: 'core:accounts',
+        path: '/accounts',
+        icon: 'manage_accounts',
+        label: (lang) => labels[lang].accounts,
+      });
+    }
+    if (this.workspace.administrator()) {
+      items.push({
+        id: 'core:members',
+        path: '/members',
+        icon: 'group',
+        label: (lang) => labels[lang].members,
+      });
+    }
+    items.push(...this.business());
+    if (this.workspace.active() && !this.workspace.administrator() && !this.business().length) {
       items.push({
         id: 'core:workspace',
         icon: 'workspaces',

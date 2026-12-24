@@ -1,0 +1,52 @@
+@let t = text();
+<h2 mat-dialog-title>{{ t[data.action] }}</h2>
+<form class="editor-form" #form="ngForm" (ngSubmit)="save(form)">
+  <mat-dialog-content>
+    <div class="fields">
+      @if (data.username) {
+        <strong>{{ data.username }}</strong>
+      } @else {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ t.user }}</mat-label>
+          <input
+            matInput
+            ngModel
+            name="username"
+            required
+            autocomplete="off"
+            pattern="[a-zA-Z0-9_.\-]{1,64}"
+          />
+        </mat-form-field>
+      }
+      @if (
+        data.action === 'create' ||
+        data.action === 'reset' ||
+        (data.action === 'appoint' && !data.administratorId)
+      ) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ t.password }}</mat-label>
+          <input
+            matInput
+            ngModel
+            name="password"
+            type="password"
+            required
+            minlength="12"
+            maxlength="128"
+            pattern=".*\S.*"
+            autocomplete="new-password"
+          />
+        </mat-form-field>
+      }
+      @if (error(); as key) {
+        <p role="alert">{{ t[key] }}</p>
+      }
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close [disabled]="busy()">{{ t.cancel }}</button>
+    <button matButton="filled" [disabled]="busy() || form.invalid">
+      {{ t.save }}
+    </button>
+  </mat-dialog-actions>
+</form>

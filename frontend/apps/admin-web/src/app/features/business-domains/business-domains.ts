@@ -21,6 +21,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { injectTranslations } from '@davidia/plugin-api';
 
+import { directoryTranslations } from '@core/i18n/directory-translations';
+import { Administrators } from '@features/accounts/administrators';
+
 import { Branding } from './branding';
 import { BusinessDomainEditor, type BusinessDomainEditorData } from './business-domain-editor';
 import { failure, type BusinessDomain } from './records';
@@ -50,6 +53,7 @@ const notificationDurationMs = 3_000;
 })
 export class BusinessDomains {
   private readonly http = inject(HttpClient);
+  readonly directory = injectTranslations(directoryTranslations);
   private readonly dialog = inject(MatDialog);
   private readonly notices = inject(MatSnackBar);
   private readonly paginator = viewChild(MatPaginator);
@@ -130,6 +134,16 @@ export class BusinessDomains {
       width: '30rem',
       maxWidth: 'calc(100vw - 32px)',
       data: row,
+    });
+  }
+
+  administrators(row: { id: number; name: string; namespaceId?: number }) {
+    this.dialog.open(Administrators, {
+      data: {
+        path: '/api/domains/' + row.id + '/administrators',
+        name: row.name,
+        tenant: false,
+      },
     });
   }
 

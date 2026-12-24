@@ -2,6 +2,8 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const tenantTranslations = defineTranslations({
   en: {
+    administrator: 'First administrator',
+    newAccount: 'Create account',
     required: 'Enter a name.',
     newTenant: 'Create tenant',
     editTenant: 'Edit tenant',
@@ -42,6 +44,8 @@ export const tenantTranslations = defineTranslations({
     denied: 'Access unavailable. Sign in again at the correct address.',
   },
   'zh-CN': {
+    administrator: '首位管理员',
+    newAccount: '新建账号',
     required: '请输入名称',
     newTenant: '新建租户',
     editTenant: '编辑租户',
