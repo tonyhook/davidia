@@ -16,8 +16,10 @@ import com.addavidia.platform.core.error.ResourceConflictException;
 import com.addavidia.platform.core.error.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -256,6 +258,37 @@ class AccountManagementTest {
         var problem = api.duplicate();
         assertEquals(HttpStatus.CONFLICT.value(), problem.getStatus());
         assertEquals("duplicateUsername", problem.getProperties().get("code"));
+    }
+
+    @Test
+    void invitationRequiresAnEligibleAccountAndIsSingleUse() {
+        db.installTenantAuthorization();
+        new ResourceDatabasePopulator(
+                new ClassPathResource("db/migration/core/V8__tenant_invitation.sql"))
+                .execute(db.jdbcDataSource());
+        long ns = db.seedBusiness(1, "alpha", "business-test");
+        var admin = (AccountPrincipal) db.login("alpha.localhost").getPrincipal();
+        long tenant = tenants.insert(ns, "Team");
+        tenants.appoint(ns, tenant, admin.userId());
+        var invitations = new InvitationService(
+                namespaces,
+                directory,
+                new InvitationRepository(db.jdbc),
+                tenants);
+        var invite = invitations.issue(admin, tenant);
+        assertThrows(ResourceNotFoundException.class, () -> invitations.accept(admin, invite));
+        service.create(admin, ns, new ManagedAccount.Create("helper", "helper-password"));
+        var helper = (AccountPrincipal) db.login("alpha.localhost", "helper", "helper-password")
+                .getPrincipal();
+        assertEquals(tenant, invitations.accept(helper, invite));
+        assertFalse(members.list(admin, tenant).getLast().administrator());
+        service.create(admin, ns, new ManagedAccount.Create("other", "another-password"));
+        var other = (AccountPrincipal) db.login("alpha.localhost", "other", "another-password")
+                .getPrincipal();
+        assertThrows(ResourceNotFoundException.class, () -> invitations.accept(other, invite));
+        var expired = invitations.issue(admin, tenant);
+        db.jdbc.sql("UPDATE tenant_invitation SET expires_at=0").update();
+        assertThrows(ResourceNotFoundException.class, () -> invitations.accept(other, expired));
     }
 
     @Test
