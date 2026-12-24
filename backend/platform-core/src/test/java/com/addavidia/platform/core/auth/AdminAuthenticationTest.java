@@ -253,4 +253,17 @@ class AdminAuthenticationTest {
                 List.of(new SimpleGrantedAuthority("ROLE_GLOBAL_ADMIN")));
         assertFalse(access.roles(legacy, "localhost").isPresent());
     }
+
+    @Test
+    void passwordChangesRevokeSessions() {
+        users.updatePasswordHash(1, encoder.encode("old-password"));
+        var service = new PasswordService(users, encoder);
+        var principal = access.login("localhost", "admin").orElseThrow().principal();
+        assertThrows(com.addavidia.platform.core.error.InvalidInputException.class,
+                () -> service.change(principal, "bad", "new-password"));
+        service.change(principal, "old-password", "new-password");
+        assertTrue(access.profile(principal, "localhost").isEmpty());
+        var changed = access.login("localhost", "admin").orElseThrow();
+        assertTrue(encoder.matches("new-password", changed.passwordHash()));
+    }
 }

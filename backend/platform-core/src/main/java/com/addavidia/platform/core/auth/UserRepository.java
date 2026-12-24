@@ -125,6 +125,30 @@ class UserRepository {
                 .update();
     }
 
+    Optional<String> currentHash(AccountPrincipal principal) {
+        return jdbc.sql("""
+                SELECT password_hash
+                FROM iam_user
+                WHERE id = ? AND enabled AND session_version = ?
+                """)
+                .param(principal.userId())
+                .param(principal.sessionVersion())
+                .query(String.class)
+                .optional();
+    }
+
+    boolean replacePassword(long userId, long sessionVersion, String hash) {
+        return jdbc.sql("""
+                UPDATE iam_user
+                SET password_hash = ?, session_version = session_version + 1
+                WHERE id = ? AND session_version = ?
+                """)
+                .param(hash)
+                .param(userId)
+                .param(sessionVersion)
+                .update() == 1;
+    }
+
     boolean isPrimaryNamespace(long namespaceId) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM iam_namespace WHERE id = ? AND is_primary)
