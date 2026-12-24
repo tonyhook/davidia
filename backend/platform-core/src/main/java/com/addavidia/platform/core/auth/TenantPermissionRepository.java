@@ -28,6 +28,24 @@ class TenantPermissionRepository {
         this.jdbc = jdbc;
     }
 
+    List<String> platformRoles(AccountPrincipal principal, long tenantId) {
+        return jdbc.sql("""
+                SELECT r.role_code FROM tenant_member m
+                JOIN tenant_info t ON t.id = m.tenant_id
+                JOIN iam_namespace n ON n.id = t.namespace_id
+                JOIN biz_domain b ON b.id = n.biz_id
+                JOIN tenant_platform_role_grant r ON r.member_id = m.id
+                WHERE b.id = ? AND b.enabled
+                  AND t.id = ? AND t.enabled AND m.user_id = ? AND m.enabled
+                ORDER BY r.role_code
+                """)
+                .param(principal.bizId())
+                .param(tenantId)
+                .param(principal.userId())
+                .query(String.class)
+                .list();
+    }
+
     boolean hasMembership(AccountPrincipal principal, long tenantId, String slug) {
         return jdbc.sql("""
                 SELECT EXISTS (

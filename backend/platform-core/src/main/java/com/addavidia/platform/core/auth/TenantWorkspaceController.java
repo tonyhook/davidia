@@ -19,7 +19,7 @@ class TenantWorkspaceController {
         this.access = access;
     }
 
-    record Workspace(long tenantId, List<String> permissions) {
+    record Workspace(long tenantId, List<String> permissions, List<String> platformRoles) {
     }
 
     @PostMapping("/api/me/workspace/{tenantId}")
@@ -34,7 +34,10 @@ class TenantWorkspaceController {
             throw new AccessDeniedException("Tenant membership required");
         }
 
-        var workspace = new Workspace(tenantId, access.permissions(principal, tenantId));
+        var workspace = new Workspace(
+                tenantId,
+                access.permissions(principal, tenantId),
+                access.platformRoles(principal, tenantId));
         var session = request.getSession();
         var previous = session.getAttribute(TenantAccess.ACTIVE_TENANT);
         if (previous != null && !previous.equals(tenantId)) {

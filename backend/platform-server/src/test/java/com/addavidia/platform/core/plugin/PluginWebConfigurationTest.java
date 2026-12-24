@@ -10,6 +10,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.addavidia.platform.charts.ChartPlugin;
+import com.addavidia.platform.core.auth.RequireTenantRole;
+import com.addavidia.platform.core.auth.TenantPlatformRole;
+import com.addavidia.platform.core.auth.TenantScope;
 import com.addavidia.platform.core.auth.TenantWebFixtures;
 import com.addavidia.platform.sample.SamplePlugin;
 import jakarta.servlet.ServletException;
@@ -78,6 +81,54 @@ class PluginWebConfigurationTest {
                 () -> routes(plugins, SamplePlugin.TenantRoutes.class));
         assertTrue(failure.getMessage()
                 .contains("Unknown permission for sample: test-charts:record:read"));
+    }
+
+    @RestController
+    @RequireTenantRole(TenantPlatformRole.TENANT_ADMIN)
+    static class TenantAdminRoutes {
+        @GetMapping("/api/tenants/{tenantId}/members")
+        String members(TenantScope scope) {
+            return String.valueOf(scope.tenantId());
+        }
+    }
+
+    @RestController
+    static class MissingTenantRole {
+        @GetMapping("/api/tenants/{tenantId}/members")
+        String members() {
+            return "unprotected";
+        }
+    }
+
+    @Test
+    void tenantAdministrationRequiresAnExplicitRole() {
+        assertThrows(IllegalStateException.class,
+                () -> routes(List.of(), MissingTenantRole.class));
+    }
+
+    @Test
+    void checksTheActiveTenantAndItsRoleWithoutAPlugin() throws Exception {
+        try (var context = new AnnotationConfigWebApplicationContext()) {
+            configure(context, List.of());
+            context.register(TenantWebConfiguration.class,
+                    TenantWebFixtures.class,
+                    TenantAdminRoutes.class);
+            context.refresh();
+            var mvc = MockMvcBuilders.webAppContextSetup(context).build();
+            var session = TenantWebFixtures.memberSession();
+            var result = mvc.perform(get("/api/tenants/10/members").session(session))
+                    .andReturn();
+            assertEquals("10", result.getResponse().getContentAsString());
+            var stale = assertThrows(ServletException.class,
+                    () -> mvc.perform(get("/api/tenants/30/members").session(session)));
+            assertTrue(stale.getCause() instanceof AccessDeniedException);
+            var member = TenantWebFixtures.memberSession(20);
+            var denied = assertThrows(ServletException.class,
+                    () -> mvc.perform(get("/api/tenants/20/members").session(member)));
+            assertTrue(denied.getCause() instanceof AccessDeniedException);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test

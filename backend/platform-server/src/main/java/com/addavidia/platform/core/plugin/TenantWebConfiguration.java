@@ -3,6 +3,7 @@ package com.addavidia.platform.core.plugin;
 import java.util.List;
 import java.util.Map;
 
+import com.addavidia.platform.core.auth.RequireTenantRole;
 import com.addavidia.platform.core.auth.TenantAccess;
 import com.addavidia.platform.core.auth.TenantScope;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,8 +56,12 @@ class TenantWebConfiguration
             HttpServletRequest request,
             HttpServletResponse response,
             Object handler) {
-        if (!(handler instanceof HandlerMethod method) || !AnnotatedElementUtils
-                .hasAnnotation(method.getBeanType(), TenantRestController.class)) {
+        if (!(handler instanceof HandlerMethod method)) {
+            return true;
+        }
+        var role = requiredRole(method);
+        if (role == null && !AnnotatedElementUtils.hasAnnotation(method.getBeanType(),
+                TenantRestController.class)) {
             return true;
         }
 
@@ -64,7 +69,9 @@ class TenantWebConfiguration
         var session = request.getSession(false);
         long tenantId = tenantId(request);
         var permission = method.getMethodAnnotation(RequirePermission.class);
-        if (permission != null) {
+        if (role != null) {
+            access.requireRole(authentication, session, tenantId, role.value());
+        } else if (permission != null) {
             access.requirePermission(authentication, session, tenantId, permission.value());
         } else if (method.hasMethodAnnotation(MemberOnly.class)) {
             String slug = plugins.pluginSlug(method.getBeanType());
@@ -92,6 +99,17 @@ class TenantWebConfiguration
             return scope;
         }
         throw new IllegalStateException("Missing verified tenant scope");
+    }
+
+    static RequireTenantRole requiredRole(HandlerMethod method) {
+        if (!PluginRegistry.isCoreClass(method.getBeanType())) {
+            return null;
+        }
+        var role = method.getMethodAnnotation(RequireTenantRole.class);
+        return role != null
+                ? role
+                : AnnotatedElementUtils.findMergedAnnotation(method.getBeanType(),
+                        RequireTenantRole.class);
     }
 
     private long tenantId(HttpServletRequest request) {

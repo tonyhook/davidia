@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -43,6 +45,9 @@ class PluginWebConfiguration implements WebMvcConfigurer {
                                 || path.startsWith(PLUGINS + "/"))) {
                     throw new IllegalStateException("Reserved plugin API path: " + mapping);
                 }
+                for (String path : mapping.getPatternValues()) {
+                    validateTenantRoute(path, handler);
+                }
                 return;
             }
 
@@ -66,5 +71,17 @@ class PluginWebConfiguration implements WebMvcConfigurer {
                                 + handler);
             }
         });
+    }
+
+    private static void validateTenantRoute(String path, HandlerMethod handler) {
+        boolean requiresRole = TenantWebConfiguration.requiredRole(handler) != null;
+        if (path.startsWith("/api/tenants/{tenantId}/") != requiresRole) {
+            throw new IllegalStateException("Invalid @RequireTenantRole mapping: " + handler);
+        }
+        if (path.startsWith("/api/tenants/") && !requiresRole
+                && !handler.hasMethodAnnotation(PreAuthorize.class) && !AnnotatedElementUtils
+                        .hasAnnotation(handler.getBeanType(), PreAuthorize.class)) {
+            throw new IllegalStateException("Missing tenant authorization on " + handler);
+        }
     }
 }

@@ -1,5 +1,5 @@
 package com.addavidia.platform.core.auth;
 
-enum TenantPlatformRole {
+public enum TenantPlatformRole {
     TENANT_ADMIN
 }

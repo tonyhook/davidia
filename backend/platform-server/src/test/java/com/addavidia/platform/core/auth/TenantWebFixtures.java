@@ -13,6 +13,11 @@ public class TenantWebFixtures {
     TenantAccess access(PluginRegistry plugins) {
         var permissions = new TenantPermissionRepository(null) {
             @Override
+            List<String> platformRoles(AccountPrincipal principal, long tenantId) {
+                return tenantId == 20 ? List.of() : List.of("TENANT_ADMIN");
+            }
+
+            @Override
             boolean hasMembership(AccountPrincipal principal, long tenantId, String slug) {
                 return tenantId == 10 && slug.equals("test-charts");
             }
@@ -30,12 +35,16 @@ public class TenantWebFixtures {
     }
 
     public static MockHttpSession memberSession() {
+        return memberSession(10L);
+    }
+
+    public static MockHttpSession memberSession(long tenantId) {
         var principal = new AccountPrincipal(1, 1L, 0);
         var auth = UsernamePasswordAuthenticationToken
                 .authenticated(principal, null, List.of());
         SecurityContextHolder.getContext().setAuthentication(auth);
         var session = new MockHttpSession();
-        session.setAttribute(TenantAccess.ACTIVE_TENANT, 10L);
+        session.setAttribute(TenantAccess.ACTIVE_TENANT, tenantId);
         return session;
     }
 }

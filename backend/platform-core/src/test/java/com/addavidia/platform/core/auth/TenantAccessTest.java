@@ -101,6 +101,34 @@ class TenantAccessTest {
     }
 
     @Test
+    void platformRolesFollowTheActiveMemberWithoutPluginOrPackageGrants() {
+        var request = new MockHttpServletRequest();
+        var controller = new TenantWorkspaceController(new TenantRepository(jdbc), access);
+        jdbc.sql("DELETE FROM biz_plugin").update();
+        jdbc.sql("INSERT INTO tenant_platform_role_grant VALUES (101,'TENANT_ADMIN')").update();
+        var first = controller.open(principal, 10, request);
+        assertEquals(List.of("TENANT_ADMIN"), first.platformRoles());
+        var workspace = request.getSession();
+        var admin = TenantPlatformRole.TENANT_ADMIN;
+        access.requireRole(session, workspace, 10, admin);
+
+        assertTrue(controller.open(principal, 20, request).platformRoles().isEmpty());
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireRole(session, workspace, 10, admin));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireRole(session, workspace, 20, admin));
+
+        controller.open(principal, 10, request);
+        jdbc.sql("UPDATE tenant_member SET enabled = FALSE WHERE id = 101").update();
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireRole(session, workspace, 10, admin));
+        jdbc.sql("UPDATE tenant_member SET enabled = TRUE WHERE id = 101").update();
+        jdbc.sql("DELETE FROM tenant_platform_role_grant").update();
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireRole(session, workspace, 10, admin));
+    }
+
+    @Test
     void requiresTheSamePermissionFromPackagesAndBusinessRoles() {
         jdbc.sql("""
                 INSERT INTO tenant_platform_role_grant VALUES

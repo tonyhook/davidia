@@ -20,6 +20,17 @@ public class TenantAccess {
         this.permissions = permissions;
     }
 
+    public void requireRole(
+            Authentication authentication,
+            HttpSession session,
+            long tenantId,
+            TenantPlatformRole role) {
+        var principal = activePrincipal(authentication, session, tenantId);
+        if (!platformRoles(principal, tenantId).contains(role.name())) {
+            throw new AccessDeniedException("Tenant role required");
+        }
+    }
+
     public void requireMember(
             Authentication authentication,
             HttpSession session,
@@ -40,6 +51,10 @@ public class TenantAccess {
         if (!allows(principal, tenantId, permission)) {
             throw new AccessDeniedException("Tenant permission required");
         }
+    }
+
+    List<String> platformRoles(AccountPrincipal principal, long tenantId) {
+        return permissions.platformRoles(principal, tenantId);
     }
 
     List<String> permissions(AccountPrincipal principal, long tenantId) {
