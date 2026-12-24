@@ -98,6 +98,10 @@ public final class BusinessFixtures {
                 EntryFixtures.resolver(jdbc, "localhost"));
     }
 
+    javax.sql.DataSource jdbcDataSource() {
+        return db;
+    }
+
     void installTenantAuthorization() {
         new ResourceDatabasePopulator(
                 new ClassPathResource("db/migration/core/V4__business_plugins.sql"),

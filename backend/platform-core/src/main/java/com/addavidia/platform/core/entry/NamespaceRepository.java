@@ -19,4 +19,12 @@ public class NamespaceRepository {
                 .update(keys, "id");
         return keys.getKey().longValue();
     }
+
+    // Serialize administrative changes even when several tenants share an account.
+    public void lock(long namespaceId) {
+        jdbc.sql("SELECT id FROM iam_namespace WHERE id = ? FOR UPDATE")
+                .param(namespaceId)
+                .query(Long.class)
+                .single();
+    }
 }
