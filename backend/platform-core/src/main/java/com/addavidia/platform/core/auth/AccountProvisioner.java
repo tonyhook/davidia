@@ -49,21 +49,24 @@ public final class AccountProvisioner {
             throw new IllegalArgumentException(
                     "A business administrator requires the primary namespace");
         }
-        long userId = createAccount(namespaceId, username, password);
+        long userId = createAccount(namespaceId, username, password, null);
         users.grantRole(userId, PlatformRole.BIZ_ADMIN);
     }
 
     void createTenantAdmin(long namespaceId, long tenantId, String username, String password) {
-        long userId = createAccount(namespaceId, username, password);
+        long userId = createAccount(namespaceId, username, password, tenantId);
         long memberId = tenants.insertMember(namespaceId, tenantId, userId);
         tenants.grantRole(memberId, TenantPlatformRole.TENANT_ADMIN);
     }
 
-    private long createAccount(long namespaceId, String username, String password) {
+    long createAccount(long namespaceId, String username, String password, Long ownerTenantId) {
         if (username == null || !username.matches("[a-zA-Z0-9_.-]{1,64}")) {
             throw new InvalidInputException();
         }
-        return users.insertAccount(namespaceId, username, validateAndHash(password, encoder));
+        return users.insertAccount(namespaceId,
+                username,
+                validateAndHash(password, encoder),
+                ownerTenantId);
     }
 
     static String validateAndHash(String password, PasswordEncoder encoder) {

@@ -26,7 +26,7 @@ class UserRepository {
                 JOIN iam_namespace n ON n.id = u.namespace_id
                 LEFT JOIN biz_domain b ON b.id = n.biz_id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
-                    AND (n.is_primary OR g.role_code <> ?)
+                    AND (g.role_code <> ? OR (n.is_primary AND u.owner_tenant_id IS NULL))
                 WHERE n.id = ?
                   AND u.enabled AND u.username = ?
                   AND u.password_hash IS NOT NULL
@@ -66,7 +66,7 @@ class UserRepository {
                 JOIN platform_entry e ON e.namespace_id = n.id
                 JOIN biz_domain b ON b.id = n.biz_id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
-                    AND (n.is_primary OR g.role_code <> ?)
+                    AND (g.role_code <> ? OR (n.is_primary AND u.owner_tenant_id IS NULL))
                 WHERE u.id = ? AND b.id = ? AND b.enabled
                   AND e.host = ? AND u.enabled AND u.session_version = ?
                 """)
@@ -89,7 +89,7 @@ class UserRepository {
                 JOIN iam_namespace n ON n.id = u.namespace_id
                 LEFT JOIN biz_domain b ON b.id = n.biz_id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
-                    AND (n.is_primary OR g.role_code <> ?)
+                    AND (g.role_code <> ? OR (n.is_primary AND u.owner_tenant_id IS NULL))
                 WHERE u.id = ?
                   AND u.enabled AND u.session_version = ? AND u.namespace_id = ?
                   AND (n.biz_id IS NULL OR b.enabled)
@@ -134,12 +134,20 @@ class UserRepository {
                 .single();
     }
 
-    long insertAccount(long namespaceId, String username, String passwordHash) {
+    long insertAccount(
+            long namespaceId,
+            String username,
+            String passwordHash,
+            Long ownerTenantId) {
         var keys = new GeneratedKeyHolder();
-        jdbc.sql("INSERT INTO iam_user(namespace_id, username, password_hash) VALUES (?,?,?)")
+        jdbc.sql("""
+                INSERT INTO iam_user(namespace_id, username, password_hash, owner_tenant_id)
+                VALUES (?, ?, ?, ?)
+                """)
                 .param(namespaceId)
                 .param(username)
                 .param(passwordHash)
+                .param(ownerTenantId)
                 .update(keys, "id");
         return keys.getKey().longValue();
     }

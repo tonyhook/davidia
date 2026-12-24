@@ -56,7 +56,9 @@ public final class BusinessFixtures {
                     username VARCHAR,password_hash VARCHAR,
                     enabled BOOLEAN DEFAULT TRUE,
                     session_version BIGINT DEFAULT 0,
-                    UNIQUE (namespace_id,username), UNIQUE (namespace_id,id))
+                    owner_tenant_id BIGINT,
+                    UNIQUE (namespace_id, username),
+                    UNIQUE (namespace_id, id))
                 """).update();
 
         jdbc.sql("""
@@ -147,7 +149,7 @@ public final class BusinessFixtures {
 
     long seedAccount(long namespaceId, String username) {
         return new UserRepository(jdbc)
-                .insertAccount(namespaceId, username, encoder.encode("business-test"));
+                .insertAccount(namespaceId, username, encoder.encode("business-test"), null);
     }
 
     long addMembership(long bizId, long userId) {

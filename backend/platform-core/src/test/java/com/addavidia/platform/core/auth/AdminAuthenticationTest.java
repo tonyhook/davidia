@@ -57,6 +57,7 @@ class AdminAuthenticationTest {
                     namespace_id BIGINT NOT NULL REFERENCES iam_namespace(id),
                     enabled BOOLEAN DEFAULT TRUE,
                     session_version BIGINT DEFAULT 0,
+                    owner_tenant_id BIGINT,
                     UNIQUE (namespace_id, username)
                 )
                 """).update();

@@ -32,7 +32,7 @@ class BusinessAuthenticationTest {
         var users = new UserRepository(jdbc);
 
         assertThrows(DuplicateKeyException.class,
-                () -> users.insertAccount(namespaceId, "admin", "unused"));
+                () -> users.insertAccount(namespaceId, "admin", "unused", null));
         assertThrows(DuplicateKeyException.class,
                 () -> new NamespaceRepository(jdbc).insertPrimaryNamespace(1));
 
@@ -71,6 +71,29 @@ class BusinessAuthenticationTest {
                 .param(userId)
                 .update();
         assertTrue(access.roles(member, "sony.localhost").orElseThrow().isEmpty());
+    }
+
+    @Test
+    void tenantOwnedAccountsCannotExerciseBusinessAdministrationAtThePrimaryEntry() {
+        long namespace = accounts.seedBusiness(1, "alpha", "business-test");
+        long userId = accounts.seedAccount(namespace, "member");
+        long tenant = accounts.addNamespaceMembership(namespace, userId);
+        jdbc.sql("UPDATE iam_user SET owner_tenant_id = ? WHERE id = ?")
+                .param(tenant)
+                .param(userId)
+                .update();
+        jdbc.sql("INSERT INTO platform_role_grant VALUES (?, 'BIZ_ADMIN')")
+                .param(userId)
+                .update();
+
+        var session = accounts.login("alpha.localhost", "member", "business-test");
+        var principal = (AccountPrincipal) session.getPrincipal();
+        assertFalse(session.getAuthorities().contains(PlatformRole.BIZ_ADMIN.authority()));
+        assertTrue(access.roles(session, "alpha.localhost").orElseThrow().isEmpty());
+        assertTrue(access.profile(principal, "alpha.localhost")
+                .orElseThrow()
+                .platformRoles()
+                .isEmpty());
     }
 
     @Test
