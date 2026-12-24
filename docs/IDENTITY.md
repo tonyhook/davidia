@@ -9,9 +9,20 @@ At this stage, the platform verifies that a user can authenticate with an existi
 
 ## Access control
 
-Deployment initializes the Core `GLOBAL_ADMIN`. A single transaction creates a business domain, its primary username namespace, its entry, its initial local account, and its `BIZ_ADMIN` grant. Tenant provisioning creates a new account in the selected namespace, adds the first member and grants `TENANT_ADMIN` in one transaction. Each scope can check its own grants without knowing who provisioned it.
+Deployment initializes the Core `GLOBAL_ADMIN`. A single transaction creates a business domain, its primary username namespace, its entry, its initial local account, and its `BIZ_ADMIN` grant. Tenant provisioning creates an account or selects an active Biz-owned account in the selected namespace, adds the first member and grants `TENANT_ADMIN` in one transaction. Each scope can check its own grants without knowing who provisioned it.
 
-Only accounts in the primary namespace can receive `BIZ_ADMIN`. Administrators manage the entire Biz from its primary entry. This role grants neither sign-in at other entries nor tenant membership.
+Only Biz-owned accounts in the primary namespace can receive `BIZ_ADMIN`. Administrators manage the entire Biz from its primary entry. This role grants neither sign-in at other entries nor tenant membership.
+
+### Console account administration
+
+Changing your own password requires no role or membership. Disabling membership revokes access only to that tenant.
+
+Username, namespace and ownership are fixed at creation. Without a tenant owner, the namespace determines Core or Biz ownership. Tenant accounts join their owner automatically and can belong only to that tenant. Only Biz-owned accounts can join multiple tenants in one namespace. Derive external status from ownership. Never list other workspaces on a membership. External members accept expiring single-use invitations without implicit roles. Links expire after 24 hours. Store only a token digest. Recheck the issuer’s authority at redemption and reject existing memberships, including suspended ones.
+
+Administrators are peers. Organizations manage their own accounts. A parent can reset passwords only for administrators owned by its direct child. Users supply the current password to change it. Administrators choose reset passwords. No mandatory first-login change applies. Password changes, resets and account suspension invalidate previous sessions permanently. Suspension preserves grants. Restoring an account or membership reactivates remaining grants. There is no deletion.
+
+Local actions must preserve a last active administrator even when a tenant is suspended. Disabling a Biz-owned account can leave a tenant without administrators. Only then may the Biz appoint a replacement under the provisioning rules. Core recovery uses a local server command.
+
 
 An account may hold zero, one, or several roles. The entry point determines the username namespace. Each grant applies only within its assigned scope. Creating a child scope grants no access to it. For example, Core and a soundtrack business can each have an `admin` account with independent credentials and grants.
 

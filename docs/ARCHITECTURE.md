@@ -153,7 +153,7 @@ Deployment settings are managed outside the repository. This keeps secrets out o
 
 Enable `spring.mvc.problemdetails.enabled=true` globally. Business validation and authorization errors use the RFC 9457 `ProblemDetail` JSON format.
 
-Full edits must include the original `version`. In one transaction, check ownership and version, increment the parent version and save any associated sets. A stale edit returns `409 Conflict` with `code=staleVersion`. Prompt the user to refresh without retrying automatically. Read-only reports do not use edit versions. Session revocation uses a separate `session_version`.
+Full edits of business domains (including the primary host), tenants, plugin bindings, packages and tenant roles must include the original `version`. A `null` plugin binding version allows initial creation only. In one transaction, check ownership and version, increment the parent version and save any associated sets. A stale edit returns `409 Conflict` with `code=staleVersion`. Prompt the user to refresh without retrying automatically. Read-only reports do not use edit versions. Session revocation uses a separate `session_version`.
 
 ### 3.5 Admin entry points and sessions (Spring Session)
 
@@ -221,7 +221,11 @@ Each Biz has one primary namespace and may have additional namespaces. Each name
 
 Only the primary entry admits `BIZ_ADMIN` for domain administration. `GET /api/entries` lists all entries in the domain, including those without tenants. Tenant creation selects a sole entry automatically. With multiple entries, the administrator must specify a `namespaceId` in this domain. Editing a tenant preserves its namespace. Membership requires the account and tenant to share a namespace. Package grants can span namespaces within the same Biz.
 
-One transaction creates the tenant, account and first membership and grants `TENANT_ADMIN` through `tenant_platform_role_grant`. A duplicate username in the selected namespace rolls back the entire operation. Provisioning grants no package or business role. This role manages members, roles and grants and can inspect entitlements within its own tenant, even without a package. Administrators may explicitly assign themselves business roles. Parent administrators do not become members automatically.
+Core manages its accounts through `/api/accounts`. Biz uses `/api/entries/{namespaceId}/accounts` and explicitly selects a namespace in its domain, including the primary one. Tenants manage members through `/api/tenants/{tenantId}/members`. Entry administration uses `@PreAuthorize` for platform roles. Tenant administration uses `@RequireTenantRole` to check the target tenant against the active workspace and the current member’s roles before invoking the handler. Authorization applies at request admission. Revocation takes effect on the next request. Writes still enforce business constraints under lock, including retaining the last active administrator and consuming invitations only once.
+
+Core enables plugins and sets their display order per domain. Package and role editors display names by plugin and store qualified keys. Show retained keys from uninstalled plugins so that administrators can remove them.
+
+One transaction creates the tenant, creates an account or selects an enabled Biz-owned account in that namespace, creates the first membership and grants `TENANT_ADMIN` through `tenant_platform_role_grant`. A duplicate username in the selected namespace rolls back the entire operation. Provisioning grants no package or business role. This role manages members, roles and grants and can inspect entitlements within its own tenant, even without a package. Administrators may explicitly assign themselves business roles. Parent administrators do not become members automatically.
 
 #### Tenant business operations
 
