@@ -7,9 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 
 import com.addavidia.platform.core.biz.BusinessPluginRepository;
 import com.addavidia.platform.core.entry.NamespaceRepository;
+import com.addavidia.platform.core.error.InvalidInputException;
 import com.addavidia.platform.core.error.StaleVersionException;
 import com.addavidia.platform.core.plugin.BusinessPlugin;
 import com.addavidia.platform.core.plugin.PermissionResource;
@@ -346,5 +348,121 @@ class TenantAccessTest {
         } finally {
             SecurityContextHolder.clearContext();
         }
+    }
+
+    private GrantService grantService() {
+        return new GrantService(
+                new NamespaceRepository(jdbc),
+                new AccountDirectoryRepository(jdbc),
+                new GrantRepository(jdbc),
+                new BusinessPluginRepository(jdbc),
+                context.getBean(PluginRegistry.class));
+    }
+
+    @Test
+    void staleEditorsCannotRestoreRevokedMembershipsOrPackages() {
+        var service = grantService();
+        new TenantRepository(jdbc).grantRole(101, TenantPlatformRole.TENANT_ADMIN);
+        var offer = new GrantService.Edit("Offer", Set.of(READ), Set.of(10L), null);
+        var readers = new GrantService.Edit("Readers", Set.of(READ), Set.of(101L), null);
+        long pack = service.save(principal, null, null, offer);
+        long role = service.save(principal, 10L, null, readers);
+        assertTrue(access.allows(principal, 10, READ));
+
+        var stale = service.list(1, 10L)
+                .definitions()
+                .stream()
+                .filter(d -> d.id() == role)
+                .findFirst()
+                .orElseThrow();
+        assertThrows(InvalidInputException.class,
+                () -> service.save(principal, 10L, role, readers));
+        service.save(principal,
+                10L,
+                role,
+                new GrantService.Edit("Readers", Set.of(READ), Set.of(), stale.version()));
+        var rename = new GrantService.Edit(
+                "Renamed",
+                stale.permissions(),
+                stale.targets(),
+                stale.version());
+        assertThrows(StaleVersionException.class,
+                () -> service.save(principal, 10L, role, rename));
+        assertFalse(access.allows(principal, 10, READ));
+
+        var current = service.list(1, 10L)
+                .definitions()
+                .stream()
+                .filter(d -> d.id() == role)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1, current.version());
+        assertEquals("Readers", current.name());
+        assertTrue(current.targets().isEmpty());
+        service.save(principal,
+                10L,
+                role,
+                new GrantService.Edit(
+                        "Readers",
+                        Set.of(READ),
+                        Set.of(101L),
+                        current.version()));
+        assertTrue(access.allows(principal, 10, READ));
+
+        service.save(principal,
+                null,
+                pack,
+                new GrantService.Edit("Offer", Set.of(READ), Set.of(), 0L));
+        assertThrows(StaleVersionException.class,
+                () -> service.save(principal,
+                        null,
+                        pack,
+                        new GrantService.Edit("Renamed", Set.of(READ), Set.of(10L), 0L)));
+        assertFalse(access.allows(principal, 10, READ));
+    }
+
+    @Test
+    void managementEnforcesScopeAndRetainsUnavailablePermissions() {
+        var service = grantService();
+        var offer = new GrantService.Edit("Offer", Set.of(READ), Set.of(10L), null);
+        var role = new GrantService.Edit("Readers", Set.of(READ), Set.of(101L), null);
+        var workspace = new MockHttpServletRequest().getSession();
+        workspace.setAttribute(TenantAccess.ACTIVE_TENANT, 10L);
+        assertThrows(AccessDeniedException.class,
+                () -> access
+                        .requireRole(session, workspace, 10, TenantPlatformRole.TENANT_ADMIN));
+        new TenantRepository(jdbc).grantRole(101, TenantPlatformRole.TENANT_ADMIN);
+        assertThrows(InvalidInputException.class,
+                () -> service.save(principal, 10L, null, role));
+        assertThrows(InvalidInputException.class,
+                () -> service.save(principal,
+                        null,
+                        null,
+                        new GrantService.Edit("Foreign", Set.of(), Set.of(30L), null)));
+        long pack = service.save(principal, null, null, offer);
+        assertThrows(InvalidInputException.class,
+                () -> service.save(principal,
+                        10L,
+                        null,
+                        new GrantService.Edit("Foreign", Set.of(), Set.of(201L), null)));
+        long id = service.save(principal, 10L, null, role);
+        assertTrue(access.allows(principal, 10, READ));
+        service.save(principal,
+                null,
+                pack,
+                new GrantService.Edit("Offer", Set.of(), Set.of(10L), 0L));
+        assertFalse(access.allows(principal, 10, READ));
+        assertFalse(service.list(principal.bizId(), 10L).permissions().getFirst().available());
+        service.save(principal,
+                10L,
+                id,
+                new GrantService.Edit(role.name(), role.permissions(), role.targets(), 0L));
+        assertThrows(InvalidInputException.class,
+                () -> service.save(principal, 10L, null, role));
+        service.save(principal,
+                null,
+                pack,
+                new GrantService.Edit(offer.name(), offer.permissions(), offer.targets(), 1L));
+        assertTrue(access.allows(principal, 10, READ));
     }
 }
