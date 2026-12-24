@@ -53,7 +53,19 @@ public final class AccountProvisioner {
         users.grantRole(userId, PlatformRole.BIZ_ADMIN);
     }
 
-    void createTenantAdmin(long namespaceId, long tenantId, String username, String password) {
+    void createTenantAdmin(
+            long namespaceId,
+            long tenantId,
+            String username,
+            String password,
+            Long administratorId) {
+        if (administratorId != null) {
+            if (username != null || password != null) {
+                throw new InvalidInputException();
+            }
+            tenants.appoint(namespaceId, tenantId, administratorId);
+            return;
+        }
         long userId = createAccount(namespaceId, username, password, tenantId);
         long memberId = tenants.insertMember(namespaceId, tenantId, userId);
         tenants.grantRole(memberId, TenantPlatformRole.TENANT_ADMIN);

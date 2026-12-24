@@ -38,7 +38,11 @@ class TenantManagementService {
         long namespaceId = namespaceId(bizId, input.namespaceId());
 
         long tenantId = tenants.insert(namespaceId, name(input.name()));
-        accounts.createTenantAdmin(namespaceId, tenantId, input.username(), input.password());
+        accounts.createTenantAdmin(namespaceId,
+                tenantId,
+                input.username(),
+                input.password(),
+                input.administratorId());
         return tenant(bizId, tenantId);
     }
 

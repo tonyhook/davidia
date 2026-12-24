@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import com.addavidia.platform.core.auth.TenantManagement.Tenant;
 import com.addavidia.platform.core.auth.TenantManagement.TenantEntry;
+import com.addavidia.platform.core.error.InvalidInputException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
@@ -117,5 +118,48 @@ class TenantRepository {
                 .param(id)
                 .param(version)
                 .update() == 1;
+    }
+
+    void appoint(long namespaceId, long tenantId, long userId) {
+        if (jdbc.sql("""
+                SELECT id
+                FROM iam_user
+                WHERE id = ? AND namespace_id = ? AND owner_tenant_id IS NULL
+                  AND enabled AND username IS NOT NULL FOR UPDATE
+                """)
+                .param(userId)
+                .param(namespaceId)
+                .query(Long.class)
+                .optional()
+                .isEmpty()) {
+            throw new InvalidInputException();
+        }
+        var member = jdbc.sql("""
+                SELECT id
+                FROM tenant_member
+                WHERE tenant_id = ? AND user_id = ?
+                """)
+                .param(tenantId)
+                .param(userId)
+                .query(Long.class)
+                .optional();
+        long id = member.orElseGet(() -> insertMember(namespaceId, tenantId, userId));
+        if (member.isPresent()) {
+            jdbc.sql("UPDATE tenant_member SET enabled = TRUE WHERE id = ?")
+                    .param(id)
+                    .update();
+            if (jdbc.sql("""
+                    SELECT member_id
+                    FROM tenant_platform_role_grant
+                    WHERE member_id = ? AND role_code = 'TENANT_ADMIN'
+                    """)
+                    .param(id)
+                    .query(Long.class)
+                    .optional()
+                    .isPresent()) {
+                return;
+            }
+        }
+        grantRole(id, TenantPlatformRole.TENANT_ADMIN);
     }
 }
