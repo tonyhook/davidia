@@ -1,0 +1,37 @@
+@let t = text();
+<header>
+  <h1>{{ roles ? t.roles : t.packages }}</h1>
+  <button matButton="filled" [disabled]="!catalog()" (click)="edit()">
+    <mat-icon>add</mat-icon>{{ roles ? t.newRole : t.newPackage }}
+  </button>
+</header>
+<mat-card appearance="outlined">
+  @if (error(); as key) {
+    <div class="tools" role="alert">
+      {{ t[key] }}
+      <button matButton (click)="load()">{{ t.retry }}</button>
+    </div>
+  } @else if (catalog(); as catalog) {
+    @for (row of catalog.definitions; track row.id) {
+      <div class="entry">
+        <mat-icon>{{ roles ? 'badge' : 'inventory_2' }}</mat-icon>
+        <div>
+          <strong>{{ row.name }}</strong>
+          <small>
+            {{ t.permissions }} · {{ row.permissions.length }}　{{
+              roles ? t.members : t.tenants
+            }}
+            · {{ row.targets.length }}
+          </small>
+        </div>
+        <button matIconButton (click)="edit(row)" [attr.aria-label]="t.edit + ' ' + row.name">
+          <mat-icon>edit</mat-icon>
+        </button>
+      </div>
+    } @empty {
+      <div class="tools">{{ roles ? t.noRoles : t.noPackages }}</div>
+    }
+  } @else {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</mat-card>

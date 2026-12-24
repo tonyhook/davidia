@@ -72,12 +72,26 @@ export class Navigation {
         label: (lang) => labels[lang].accounts,
       });
     }
+    if (role === 'BIZ_ADMIN') {
+      items.push({
+        id: 'core:packages',
+        path: '/packages',
+        icon: 'inventory_2',
+        label: (lang) => labels[lang].packages,
+      });
+    }
     if (this.workspace.administrator()) {
       items.push({
         id: 'core:members',
         path: '/members',
         icon: 'group',
         label: (lang) => labels[lang].members,
+      });
+      items.push({
+        id: 'core:roles',
+        path: '/roles',
+        icon: 'badge',
+        label: (lang) => labels[lang].roles,
       });
     }
     items.push(...this.business());

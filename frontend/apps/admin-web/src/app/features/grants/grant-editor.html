@@ -1,0 +1,57 @@
+@let t = text();
+<h2 mat-dialog-title>{{ data.item ? data.item.name : data.roles ? t.newRole : t.newPackage }}</h2>
+<form class="editor-form" #form="ngForm" (ngSubmit)="save(form)">
+  <mat-dialog-content>
+    <div class="fields">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t.name }}</mat-label>
+        <input
+          matInput
+          name="name"
+          required
+          maxlength="128"
+          pattern=".*\S.*"
+          [ngModel]="data.item?.name ?? ''"
+        />
+      </mat-form-field>
+      <strong>{{ t.permissions }}</strong>
+      @for (p of choices.permissions; track p.key) {
+        <mat-checkbox
+          [checked]="permissions.has(p.key)"
+          (change)="toggle(permissions, p.key, $event.checked)"
+        >
+          @if (p.plugin) {
+            {{ p.plugin }} ·
+          }
+          {{ language() === 'zh-CN' ? p.zh : p.en }}
+          @if (!p.available) {
+            ({{ t.unavailable }})
+          }
+        </mat-checkbox>
+      } @empty {
+        <span>{{ t.noPermissions }}</span>
+      }
+      <strong>{{ data.roles ? t.members : t.tenants }}</strong>
+      @for (target of choices.targets; track target.id) {
+        <mat-checkbox
+          [checked]="targets.has(target.id)"
+          (change)="toggle(targets, target.id, $event.checked)"
+        >
+          {{ target.name }}
+          @if (!target.enabled) {
+            ({{ t.unavailable }})
+          }
+        </mat-checkbox>
+      }
+      @if (error(); as key) {
+        <p role="alert">{{ t[key] }}</p>
+      }
+    </div>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close [disabled]="busy()">{{ t.cancel }}</button>
+    <button matButton="filled" [disabled]="busy() || form.invalid">
+      {{ t.save }}
+    </button>
+  </mat-dialog-actions>
+</form>

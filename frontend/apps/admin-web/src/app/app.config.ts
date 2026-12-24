@@ -35,6 +35,7 @@ import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { BusinessDomains } from '@features/business-domains/business-domains';
 import { businessDomainTranslations } from '@features/business-domains/translations';
 import { EmptyWorkspace } from '@features/empty-workspace';
+import { Grants } from '@features/grants/grants';
 import { Tenants } from '@features/tenants/tenants';
 import { tenantTranslations } from '@features/tenants/translations';
 
@@ -172,6 +173,19 @@ export const appConfig: ApplicationConfig = {
       {
         path: 'join',
         component: Join,
+      },
+      {
+        path: 'packages',
+        component: Grants,
+        canMatch: [requireAdmin('BIZ_ADMIN')],
+      },
+      {
+        path: 'roles',
+        component: Grants,
+        data: { roles: true },
+        canMatch: [
+          () => inject(TenantWorkspace).administrator() || inject(Router).parseUrl('/workspace'),
+        ],
       },
       {
         path: 'accounts',
