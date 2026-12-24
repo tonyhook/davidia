@@ -98,7 +98,9 @@ export class AccountPanel {
     await this.auth.login(username, password);
     if (!switching && this.auth.user()) {
       await this.workspace.open();
-      await this.router.navigateByUrl('/', { replaceUrl: true });
+      if (!this.router.url.startsWith('/join#')) {
+        await this.router.navigateByUrl('/', { replaceUrl: true });
+      }
     }
   }
 

@@ -30,6 +30,7 @@ import { Navigation, provideAdminMenu, providePluginMenu } from '@core/navigatio
 import { TenantWorkspace } from '@core/navigation/tenant-workspace';
 import { admitPlugins } from '@core/plugins/registry';
 import { Accounts } from '@features/accounts/accounts';
+import { Join } from '@features/accounts/join';
 import { AccountPanel } from '@features/auth/account-panel/account-panel';
 import { BusinessDomains } from '@features/business-domains/business-domains';
 import { businessDomainTranslations } from '@features/business-domains/translations';
@@ -167,6 +168,10 @@ export const appConfig: ApplicationConfig = {
         path: 'tenants',
         component: Tenants,
         canMatch: [requireAdmin('BIZ_ADMIN')],
+      },
+      {
+        path: 'join',
+        component: Join,
       },
       {
         path: 'accounts',
