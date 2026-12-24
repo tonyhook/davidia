@@ -11,10 +11,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import com.addavidia.platform.core.entry.NamespaceRepository;
+import com.addavidia.platform.core.error.InvalidInputException;
 import com.addavidia.platform.core.error.ResourceConflictException;
 import com.addavidia.platform.core.error.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -22,6 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.method.annotation.ExceptionHandlerMethodResolver;
 
 class AccountManagementTest {
     private final BusinessFixtures db = new BusinessFixtures();
@@ -37,6 +41,11 @@ class AccountManagementTest {
             db.jdbc);
     private final NamespaceRepository namespaces = new NamespaceRepository(db.jdbc);
     private final PasswordService passwords = new PasswordService(users, encoder);
+    private final AdministratorService administrators = new AdministratorService(
+            namespaces,
+            directory,
+            provisioner,
+            passwords);
     private final AccountManagementService service = new AccountManagementService(
             namespaces,
             directory,
@@ -64,6 +73,8 @@ class AccountManagementTest {
                     CoreAccountController.class,
                     BusinessAccountController.class);
             context.registerBean(AccountManagementService.class, () -> service);
+            context.registerBean(AdministratorService.class, () -> administrators);
+            context.register(AdministratorController.class);
             context.refresh();
 
             long coreNamespace = db.jdbc
@@ -73,6 +84,7 @@ class AccountManagementTest {
             long coreId = users.insertAccount(coreNamespace, "core", "unused", null);
             users.grantRole(coreId, PlatformRole.GLOBAL_ADMIN);
             long ns = db.seedBusiness(1, "alpha", "business-test");
+            var parent = context.getBean(AdministratorController.class);
             var core = context.getBean(CoreAccountController.class);
             var business = context.getBean(BusinessAccountController.class);
             db.global();
@@ -81,12 +93,21 @@ class AccountManagementTest {
                     .getPrincipal();
             assertEquals("core", core.list(principal).getFirst().username());
             assertThrows(AccessDeniedException.class, () -> business.list(principal, ns));
+            assertEquals("admin",
+                    parent.listBusinessAdministrators(principal, 1)
+                            .owned()
+                            .getFirst()
+                            .username());
+            assertThrows(AccessDeniedException.class,
+                    () -> parent.listTenantAdministrators(principal, 1));
 
             var auth = db.login("alpha.localhost");
             SecurityContextHolder.getContext().setAuthentication(auth);
             var admin = (AccountPrincipal) auth.getPrincipal();
             assertEquals("admin", business.list(admin, ns).getFirst().username());
             assertThrows(AccessDeniedException.class, () -> core.list(admin));
+            assertThrows(AccessDeniedException.class,
+                    () -> parent.listBusinessAdministrators(admin, 1));
             assertThrows(ResourceNotFoundException.class,
                     () -> business.list(admin, coreNamespace));
 
@@ -187,6 +208,54 @@ class AccountManagementTest {
                 db.jdbc.sql("SELECT COUNT(*) FROM platform_role_grant")
                         .query(Integer.class)
                         .single());
+    }
+
+    @Test
+    void parentCanOnlyFillVacanciesAndResetOwnedAdministrators() {
+        db.installTenantAuthorization();
+        long ns = db.seedBusiness(1, "alpha", "business-test");
+        var admin = (AccountPrincipal) db.login("alpha.localhost").getPrincipal();
+        long tenant = tenants.insert(ns, "Team");
+        var helper = service
+                .create(admin, ns, new ManagedAccount.Create("helper", "helper-password"));
+        provisioner.createTenantAdmin(ns, tenant, null, null, helper.id());
+        var replacement = new AdministratorService.Appointment(null, "owner", "owner-password");
+        assertThrows(ResourceConflictException.class,
+                () -> administrators.appoint(admin, tenant, replacement));
+        assertThrows(ResourceNotFoundException.class,
+                () -> administrators
+                        .reset(admin, true, tenant, helper.id(), "changed-password"));
+        service.update(admin,
+                ns,
+                helper.id(),
+                new ManagedAccount.Change(ManagedAccount.Attribute.ENABLED, false));
+        administrators.appoint(admin, tenant, replacement);
+        long owner = administrators.list(admin, true, tenant).owned().getFirst().id();
+        administrators.reset(admin, true, tenant, owner, "replacement-password");
+        db.login("alpha.localhost", "owner", "replacement-password");
+        assertThrows(AccessDeniedException.class, () -> administrators.list(admin, false, 1));
+        assertThrows(InvalidInputException.class,
+                () -> provisioner
+                        .createTenantAdmin(ns, tenants.insert(ns, "Other"), null, null, owner));
+    }
+
+    @Test
+    void appointingAnAdministratorWithAnExistingUsernameReturnsConflict() throws Exception {
+        db.installTenantAuthorization();
+        long namespace = db.seedBusiness(1, "alpha", "business-test");
+        long tenant = tenants.insert(namespace, "Team");
+        var actor = (AccountPrincipal) db.login("alpha.localhost").getPrincipal();
+        var api = new AdministratorController(administrators);
+        var input = new AdministratorService.Appointment(null, "admin", "replacement-password");
+
+        var duplicate = assertThrows(DuplicateKeyException.class,
+                () -> api.appoint(actor, tenant, input));
+        var handlers = new ExceptionHandlerMethodResolver(AdministratorController.class);
+        assertEquals(AdministratorController.class.getDeclaredMethod("duplicate"),
+                handlers.resolveMethod(duplicate));
+        var problem = api.duplicate();
+        assertEquals(HttpStatus.CONFLICT.value(), problem.getStatus());
+        assertEquals("duplicateUsername", problem.getProperties().get("code"));
     }
 
     @Test
