@@ -1,0 +1,13 @@
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+mat-form-field {
+  width: 8rem;
+}
+mat-slide-toggle {
+  flex: 1;
+}

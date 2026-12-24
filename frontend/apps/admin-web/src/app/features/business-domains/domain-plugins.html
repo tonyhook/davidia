@@ -1,0 +1,41 @@
+@let t = text();
+<h2 mat-dialog-title>{{ data.name }} · {{ t.plugins }}</h2>
+<mat-dialog-content>
+  @if (error(); as key) {
+    <p role="alert">{{ t[key] }}</p>
+  }
+  @if (rows(); as rows) {
+    @for (row of rows; track row.binding.pluginSlug) {
+      <form #form="ngForm" (ngSubmit)="load(row, form)">
+        <mat-slide-toggle
+          name="enabled"
+          [(ngModel)]="row.binding.enabled"
+          [disabled]="busy() || (!row.installed && !row.binding.enabled)"
+        >
+          {{ row.name }}
+        </mat-slide-toggle>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t.order }}</mat-label>
+          <input
+            matInput
+            type="number"
+            name="order"
+            min="0"
+            max="2147483647"
+            required
+            [(ngModel)]="row.binding.displayOrder"
+            [disabled]="busy()"
+          />
+        </mat-form-field>
+        <button matButton [disabled]="busy() || form.invalid">
+          {{ saved() === row.binding.pluginSlug && !form.dirty ? t.saved : t.save }}
+        </button>
+      </form>
+    } @empty {
+      <p>{{ t.noPlugins }}</p>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close [disabled]="busy()">{{ t.close }}</button>
+</mat-dialog-actions>

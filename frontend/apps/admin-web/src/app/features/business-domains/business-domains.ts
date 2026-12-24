@@ -26,6 +26,7 @@ import { Administrators } from '@features/accounts/administrators';
 
 import { Branding } from './branding';
 import { BusinessDomainEditor, type BusinessDomainEditorData } from './business-domain-editor';
+import { DomainPlugins } from './domain-plugins';
 import { failure, type BusinessDomain } from './records';
 import { businessDomainTranslations } from './translations';
 
@@ -135,6 +136,10 @@ export class BusinessDomains {
       maxWidth: 'calc(100vw - 32px)',
       data: row,
     });
+  }
+
+  plugins(row: { id: number; name: string }) {
+    this.dialog.open(DomainPlugins, { data: row });
   }
 
   administrators(row: { id: number; name: string; namespaceId?: number }) {

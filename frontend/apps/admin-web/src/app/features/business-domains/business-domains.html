@@ -116,6 +116,15 @@
         >
           <mat-icon>admin_panel_settings</mat-icon>
         </button>
+        <button
+          matIconButton
+          [disabled]="busy() || !!error()"
+          [matTooltip]="directory().plugins"
+          [attr.aria-label]="directory().plugins + ' ' + row.name"
+          (click)="plugins(row)"
+        >
+          <mat-icon>extension</mat-icon>
+        </button>
       </td>
     </ng-container>
     <tr mat-header-row *matHeaderRowDef="columns()"></tr>
