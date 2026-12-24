@@ -266,4 +266,15 @@ class AdminAuthenticationTest {
         var changed = access.login("localhost", "admin").orElseThrow();
         assertTrue(encoder.matches("new-password", changed.passwordHash()));
     }
+
+    @Test
+    void localRecoveryOnlyResetsCoreAdministratorsAndRevokesSessions() {
+        users.updatePasswordHash(1, encoder.encode("old-password"));
+        var changed = access.login("localhost", "admin").orElseThrow();
+        assertFalse(users.recoverCoreAdmin("member", "ignored"));
+        assertTrue(users.recoverCoreAdmin("admin", encoder.encode("recovered-password")));
+        assertTrue(access.profile(changed.principal(), "localhost").isEmpty());
+        assertTrue(encoder.matches("recovered-password",
+                access.login("localhost", "admin").orElseThrow().passwordHash()));
+    }
 }

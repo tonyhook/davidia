@@ -23,6 +23,8 @@ Administrators are peers. Organizations manage their own accounts. A parent can 
 
 Local actions must preserve a last active administrator even when a tenant is suspended. Disabling a Biz-owned account can leave a tenant without administrators. Only then may the Biz appoint a replacement under the provisioning rules. Core recovery uses a local server command.
 
+Run `java -jar davidia.jar reset-admin-password --username admin` as the service user with the same working directory and database configuration. Substitute the actual username. Enter the new password twice at the terminal (12 to 128 characters). This command resets an existing Core administrator password and invalidates old sessions. It preserves account status and grants, starts no web server and runs no migrations.
+
 
 An account may hold zero, one, or several roles. The entry point determines the username namespace. Each grant applies only within its assigned scope. Creating a child scope grants no access to it. For example, Core and a soundtrack business can each have an `admin` account with independent credentials and grants.
 

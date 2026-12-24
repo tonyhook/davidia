@@ -149,6 +149,22 @@ class UserRepository {
                 .update() == 1;
     }
 
+    boolean recoverCoreAdmin(String username, String hash) {
+        return jdbc.sql("""
+                UPDATE iam_user
+                SET password_hash = ?, session_version = session_version + 1
+                WHERE username = ?
+                  AND namespace_id IN (SELECT id FROM iam_namespace WHERE biz_id IS NULL)
+                  AND id IN (
+                      SELECT user_id FROM platform_role_grant
+                      WHERE role_code = 'GLOBAL_ADMIN'
+                  )
+                """)
+                .param(hash)
+                .param(username)
+                .update() == 1;
+    }
+
     boolean isPrimaryNamespace(long namespaceId) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM iam_namespace WHERE id = ? AND is_primary)
