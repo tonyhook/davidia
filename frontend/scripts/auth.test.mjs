@@ -76,6 +76,7 @@ function setup(value = null) {
     );
   }
   const http = {
+    put: (path, body, options) => send('PUT', path, body, options),
     post: (path, body, options) => send('POST', path, body, options),
     get: (path, options) => send('GET', path, null, options),
   };
@@ -489,4 +490,20 @@ test('refreshing the same tenant only reloads when its permissions change', asyn
   await changed;
   assert.equal(reload.mock.callCount(), 1);
   assert.equal(current.active(), null);
+});
+
+test('password changes end only the session that submitted the change', async () => {
+  const { service, take } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({ ...profile('A'), platformRoles: [] });
+  await restore;
+  const bad = service.changePassword('incorrect', 'new-password');
+  take('me/password', 'A').error(failure(400));
+  await assert.rejects(bad);
+  assert.equal(service.authorization(), 'A');
+  const change = service.changePassword('old-password', 'new-password');
+  take('me/password', 'A').next(null);
+  await change;
+  assert.equal(service.user(), null);
+  assert.equal(service.error(), 'account.profile.errors.changed');
 });

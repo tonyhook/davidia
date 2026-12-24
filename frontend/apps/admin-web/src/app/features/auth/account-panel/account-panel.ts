@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -59,6 +60,37 @@ export class AccountPanel {
         .join(' · ') || text['account.roles.user']
     );
   });
+
+  readonly changing = linkedSignal({
+    source: this.auth.user,
+    computation: () => false,
+  });
+  readonly saving = signal(false);
+  readonly changeError = signal<string | null>(null);
+
+  async change(event: SubmitEvent, current: string, next: string, confirm: string) {
+    event.preventDefault();
+    if (this.saving()) {
+      return;
+    }
+    if (next !== confirm) {
+      this.changeError.set(this.text()['account.profile.mismatch']);
+      return;
+    }
+    this.saving.set(true);
+    this.changeError.set(null);
+    try {
+      await this.auth.changePassword(current, next);
+    } catch (error) {
+      this.changeError.set(
+        error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadRequest
+          ? this.text()['account.profile.invalid']
+          : this.text()['account.profile.failed'],
+      );
+    } finally {
+      this.saving.set(false);
+    }
+  }
 
   async login(event: SubmitEvent, username: string, password: string) {
     event.preventDefault();

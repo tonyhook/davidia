@@ -145,6 +145,23 @@ export class AuthService {
     }
   }
 
+  async changePassword(currentPassword: string, newPassword: string) {
+    const token = this.authorization();
+    if (!token) {
+      return;
+    }
+    await firstValueFrom(
+      this.http.put<void>('/api/me/password', {
+        currentPassword,
+        newPassword,
+      }),
+    );
+    if (this.authorization() === token) {
+      this.expire(token);
+      this.failure.set('account.profile.errors.changed');
+    }
+  }
+
   expire(token: string) {
     if (this.authorization() !== token) {
       return;

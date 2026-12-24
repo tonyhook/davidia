@@ -18,12 +18,50 @@
         </div>
         <button
           matButton
+          [disabled]="changing()"
           [attr.aria-expanded]="switching()"
           (click)="switching() ? cancel() : switching.set(true)"
         >
           {{ t['auth.login.actions.switch'] }}
         </button>
       </div>
+      @if (!switching() && !changing()) {
+        <button matButton (click)="changeError.set(null); changing.set(true)">
+          {{ t['account.profile.change'] }}
+        </button>
+      }
+      @if (changing()) {
+        <form (submit)="change($event, old.value, next.value, confirm.value)">
+          <mat-form-field
+            ><mat-label>{{ t['account.profile.current'] }}</mat-label>
+            <input matInput #old type="password" autocomplete="current-password" required
+          /></mat-form-field>
+          <mat-form-field
+            ><mat-label>{{ t['account.profile.new'] }}</mat-label>
+            <input
+              matInput
+              #next
+              type="password"
+              autocomplete="new-password"
+              minlength="12"
+              maxlength="128"
+              required
+          /></mat-form-field>
+          <mat-form-field
+            ><mat-label>{{ t['account.profile.confirm'] }}</mat-label>
+            <input matInput #confirm type="password" autocomplete="new-password" required
+          /></mat-form-field>
+          @if (changeError(); as message) {
+            <span role="alert">{{ message }}</span>
+          }
+          <button matButton="filled" type="submit" [disabled]="saving()">
+            {{ t['account.profile.change'] }}
+          </button>
+          <button matButton type="button" [disabled]="saving()" (click)="changing.set(false)">
+            {{ t['account.profile.cancel'] }}
+          </button>
+        </form>
+      }
       @if (switching()) {
         <ng-container [ngTemplateOutlet]="credentials" />
       }

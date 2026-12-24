@@ -2,6 +2,15 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const accountTranslations = defineTranslations({
   en: {
+    'account.profile.change': 'Change password',
+    'account.profile.current': 'Current password',
+    'account.profile.new': 'New password (12–128 characters)',
+    'account.profile.confirm': 'Confirm new password',
+    'account.profile.cancel': 'Cancel',
+    'account.profile.mismatch': 'Passwords do not match.',
+    'account.profile.invalid': 'Check your current and new passwords.',
+    'account.profile.errors.changed': 'Password changed. Sign in again.',
+    'account.profile.failed': 'Unable to change password. Try again.',
     'auth.login.actions.showPassword': 'Show password',
     'auth.login.actions.hidePassword': 'Hide password',
     'auth.login.fields.username': 'Username',
@@ -25,6 +34,15 @@ export const accountTranslations = defineTranslations({
     'account.profile.errors.loadFailed': 'Could not load your account. Please try again.',
   },
   'zh-CN': {
+    'account.profile.change': '修改密码',
+    'account.profile.current': '原密码',
+    'account.profile.new': '新密码（12 至 128 个字符）',
+    'account.profile.confirm': '确认新密码',
+    'account.profile.cancel': '取消',
+    'account.profile.mismatch': '两次输入的新密码不一致。',
+    'account.profile.invalid': '请检查原密码和新密码。',
+    'account.profile.errors.changed': '密码已修改，请重新登录。',
+    'account.profile.failed': '修改失败，请稍后重试。',
     'auth.login.actions.showPassword': '显示密码',
     'auth.login.actions.hidePassword': '隐藏密码',
     'auth.login.fields.username': '账号',
