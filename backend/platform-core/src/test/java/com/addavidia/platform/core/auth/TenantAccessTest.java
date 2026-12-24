@@ -8,6 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import com.addavidia.platform.core.biz.BusinessPluginRepository;
+import com.addavidia.platform.core.entry.NamespaceRepository;
+import com.addavidia.platform.core.error.StaleVersionException;
 import com.addavidia.platform.core.plugin.BusinessPlugin;
 import com.addavidia.platform.core.plugin.PermissionResource;
 import com.addavidia.platform.core.plugin.PluginDescriptor;
@@ -21,8 +24,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class TenantAccessTest {
     private static final String READ = "example:record:read";
@@ -276,5 +283,68 @@ class TenantAccessTest {
                 .update();
         jdbc.sql("INSERT INTO tenant_role_grant VALUES (10, 101, 31)").update();
         jdbc.sql("INSERT INTO tenant_package_grant VALUES (1, 10, 11, 2)").update();
+    }
+
+    @EnableMethodSecurity
+    static class Security {
+    }
+
+    @Test
+    void coreControlsPluginAvailabilityAndOrder() throws Exception {
+        jdbc.sql("INSERT INTO iam_user(id,namespace_id,username) VALUES (99,1,'root')")
+                .update();
+        jdbc.sql("INSERT INTO platform_role_grant VALUES (99,'GLOBAL_ADMIN')").update();
+        var core = new AccountPrincipal(99, null, 0);
+        var service = new DomainPluginService(
+                new NamespaceRepository(jdbc),
+                new BusinessPluginRepository(jdbc),
+                context.getBean(PluginRegistry.class));
+        var binding = new BusinessPluginRepository.Binding("example", true, 3, null);
+        try (var api = new AnnotationConfigApplicationContext()) {
+            api.register(Security.class, DomainPluginController.class);
+            api.registerBean(DomainPluginService.class, () -> service);
+            api.refresh();
+            var controller = api.getBean(DomainPluginController.class);
+            SecurityContextHolder.getContext().setAuthentication(session);
+            assertThrows(AccessDeniedException.class, () -> controller.list(2));
+            assertThrows(AccessDeniedException.class,
+                    () -> controller.save(2, binding));
+
+            var root = UsernamePasswordAuthenticationToken.authenticated(core,
+                    null,
+                    List.of(PlatformRole.GLOBAL_ADMIN.authority()));
+            SecurityContextHolder.getContext().setAuthentication(root);
+            var created = controller.save(2, binding);
+            assertEquals(0L, created.version());
+            assertEquals(created, controller.list(2).getFirst().binding());
+            assertThrows(StaleVersionException.class, () -> controller.save(2, binding));
+            var saved = controller.save(
+                    2,
+                    new BusinessPluginRepository.Binding(
+                            "example",
+                            false,
+                            4,
+                            created.version()));
+            assertEquals(1L, saved.version());
+            assertThrows(StaleVersionException.class, () -> controller.save(2, created));
+            assertEquals(saved, controller.list(2).getFirst().binding());
+            assertFalse(controller.list(2).getFirst().binding().enabled());
+            assertTrue(controller.list(1).getFirst().binding().enabled());
+            var filter = new EntryRoleFilter(ignored -> true, accounts.access);
+            filter.doFilter(new MockHttpServletRequest(),
+                    new MockHttpServletResponse(),
+                    (request, response) -> {
+                        jdbc.sql("DELETE FROM platform_role_grant WHERE user_id = 99").update();
+                        assertEquals(2L, controller.save(2, saved).version());
+                    });
+            filter.doFilter(new MockHttpServletRequest(),
+                    new MockHttpServletResponse(),
+                    (request, response) -> {
+                        assertThrows(AccessDeniedException.class,
+                                () -> controller.save(2, saved));
+                    });
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 }
