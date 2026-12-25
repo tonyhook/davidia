@@ -14,6 +14,9 @@
       "path": "./packages/plugin-api"
     },
     {
+      "path": "./packages/wechat-miniprogram"
+    },
+    {
       "path": "./packages/biz-example"
     }
   ]
