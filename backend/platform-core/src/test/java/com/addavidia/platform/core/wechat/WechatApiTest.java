@@ -21,6 +21,15 @@ class WechatApiTest {
         var response = new AtomicReference<>("{\"access_token\":\"example\"}");
         var request = new AtomicReference<String>();
 
+        server.createContext("/sns/jscode2session", exchange -> {
+            try (exchange) {
+                request.set(exchange.getRequestURI().getRawQuery());
+                byte[] bytes = response.get().getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
+            }
+        });
+
         server.createContext("/", exchange -> {
             try (exchange) {
                 request.set(new String(
@@ -33,10 +42,8 @@ class WechatApiTest {
         });
 
         server.start();
-        try {
-            var api = new WechatApi(
-                    URI.create("http://127.0.0.1:" + server.getAddress().getPort()));
-
+        try (var api = new WechatApi(
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()))) {
             api.verify("wx123", "test");
             var body = new JsonMapper().readTree(request.get());
             assertEquals("wx123", body.path("appid").asString());
@@ -51,6 +58,16 @@ class WechatApiTest {
 
             response.set("{}");
             assertThrows(WechatApi.Unavailable.class, () -> api.verify("wx123", "test"));
+
+            response.set("{\"openid\":\"open\",\"session_key\":\"ignored\"}");
+            assertEquals(new WechatApi.Identity("open", null),
+                    api.exchange("wx123", "a+b", "a&b"));
+            assertEquals("appid=wx123&secret=a%2Bb&js_code=a%26b&grant_type=authorization_code",
+                    request.get());
+
+            response.set("{\"errcode\":40029}");
+            assertThrows(InvalidInputException.class,
+                    () -> api.exchange("wx123", "test", "expired"));
 
             response.set("not json");
             assertThrows(WechatApi.Unavailable.class, () -> api.verify("wx123", "test"));
