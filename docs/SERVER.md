@@ -75,6 +75,9 @@ mysql -u root -p
 ```
 
 ## 3.3 Redis Configuration
+
+Application sessions expire 24 hours after issuance by default. Set `davidia.app-session-ttl` in the external configuration (for example `PT2H`) to change the lifetime of new sessions. Reserve enough Redis memory for sessions and revocation indexes to avoid independent index eviction.
+
 Disable RDB disk persistence snapshots and persist the change to the configuration file:
 
 ```bash

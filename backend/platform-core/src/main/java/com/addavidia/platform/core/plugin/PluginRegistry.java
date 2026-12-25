@@ -74,7 +74,7 @@ public final class PluginRegistry {
         return Optional.of(key.substring(0, key.indexOf(':')));
     }
 
-    String pluginSlug(Class<?> type) {
+    public String pluginSlug(Class<?> type) {
         return entryPackages.keySet()
                 .stream()
                 .filter(slug -> owns(slug, type))
