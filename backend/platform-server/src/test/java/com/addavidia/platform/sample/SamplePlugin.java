@@ -2,6 +2,7 @@ package com.addavidia.platform.sample;
 
 import java.util.List;
 
+import com.addavidia.platform.core.plugin.AppRestController;
 import com.addavidia.platform.core.plugin.BusinessPlugin;
 import com.addavidia.platform.core.plugin.MemberOnly;
 import com.addavidia.platform.core.plugin.PermissionResource;
@@ -22,6 +23,14 @@ public record SamplePlugin(String slug) implements BusinessPlugin {
     @Override
     public List<PluginResource> resources() {
         return List.of(new PermissionResource("record:read", "Read records", "查看记录"));
+    }
+
+    @AppRestController
+    public static class MissingAppPolicy {
+        @GetMapping("/anonymous")
+        String anonymous() {
+            return "anonymous";
+        }
     }
 
     @TenantRestController

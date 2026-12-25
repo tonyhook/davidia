@@ -65,6 +65,7 @@ class PluginWebConfigurationTest {
     void rejectsUnscopedControllersAndInvalidPolicies() {
         var plugins = List.<BusinessPlugin>of(new SamplePlugin("test-charts"));
         var invalid = List.of(SamplePlugin.Routes.class,
+                SamplePlugin.MissingAppPolicy.class,
                 SamplePlugin.Missing.class,
                 SamplePlugin.Conflicting.class,
                 SamplePlugin.Unknown.class);

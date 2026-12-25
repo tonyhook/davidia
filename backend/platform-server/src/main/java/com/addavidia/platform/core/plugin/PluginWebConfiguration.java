@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 @Configuration(proxyBeanMethods = false)
 class PluginWebConfiguration implements WebMvcConfigurer {
+    private static final String APPS = "/api/apps/plugins";
     private static final String PLUGINS = "/api/plugins";
 
     private final PluginRegistry plugins;
@@ -24,6 +25,9 @@ class PluginWebConfiguration implements WebMvcConfigurer {
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
         for (String slug : plugins.installed().keySet()) {
+            configurer.addPathPrefix(APPS + "/" + slug,
+                    type -> plugins.owns(slug, type)
+                            && type.isAnnotationPresent(AppRestController.class));
             configurer.addPathPrefix(PLUGINS + "/" + slug + "/tenants/{tenantId}",
                     type -> plugins.owns(slug, type));
         }
@@ -41,7 +45,8 @@ class PluginWebConfiguration implements WebMvcConfigurer {
             if (PluginRegistry.isCoreClass(type)) {
                 if (mapping.getPatternValues()
                         .stream()
-                        .anyMatch(path -> path.equals(PLUGINS)
+                        .anyMatch(path -> path.equals(APPS) || path.startsWith(APPS + "/")
+                                || path.equals(PLUGINS)
                                 || path.startsWith(PLUGINS + "/"))) {
                     throw new IllegalStateException("Reserved plugin API path: " + mapping);
                 }
@@ -52,7 +57,18 @@ class PluginWebConfiguration implements WebMvcConfigurer {
             }
 
             String slug = plugins.pluginSlug(type);
-            if (!AnnotatedElementUtils.hasAnnotation(type, TenantRestController.class)) {
+            if (type.isAnnotationPresent(AppRestController.class)) {
+                if (type.isAnnotationPresent(TenantRestController.class)
+                        || !handler.hasMethodAnnotation(AppEndpoint.class)
+                        || handler.hasMethodAnnotation(MemberOnly.class)
+                        || handler.hasMethodAnnotation(RequirePermission.class)) {
+                    throw new IllegalStateException("Invalid application endpoint: " + handler);
+                }
+                return;
+            }
+
+            if (handler.hasMethodAnnotation(AppEndpoint.class)
+                    || !AnnotatedElementUtils.hasAnnotation(type, TenantRestController.class)) {
                 throw new IllegalStateException(
                         "Expected @TenantRestController on " + type.getName());
             }

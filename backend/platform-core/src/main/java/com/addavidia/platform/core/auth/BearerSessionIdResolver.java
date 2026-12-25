@@ -12,6 +12,10 @@ final class BearerSessionIdResolver implements HttpSessionIdResolver {
 
     @Override
     public List<String> resolveSessionIds(HttpServletRequest request) {
+        if (request.getRequestURI().startsWith(request.getContextPath() + "/api/apps/")) {
+            return List.of();
+        }
+
         String value = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (value == null
                 || !value.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())
