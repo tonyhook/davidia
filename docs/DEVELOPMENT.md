@@ -53,3 +53,25 @@ Separate multiple plugin names with spaces on the command line. Explicit choices
 - `./build` uses Maven to build the backend and compiles the Angular console for the plugins in the resolved backend dependencies. It writes `backend/platform-server/target/davidia.jar`. Packaging requires neither running services nor `conf/application.yml`. Supply the server configuration separately at deployment.
 
 See [Contributing](../CONTRIBUTING.md) for tests and pre-commit checks, and [Server configuration](SERVER.md) for JAR deployment.
+
+## Mini Program example
+
+The [Example Mini Program](../frontend/apps/miniapp-example) is a standalone WeChat client shipped by the Example plugin. Neither the Core nor the Example server build compiles or uploads it. Run `corepack pnpm miniapp:example` in `frontend` to export the sources to `frontend/dist/miniapp-example/`. The script replaces the workspace re-export in `sdk.ts` with the current SDK source so the directory works independently.
+
+Copy the entire export and follow the [handoff instructions](../frontend/apps/miniapp-example/README.md) to set the AppID and HTTPS origin. Import the root of the copy into WeChat DevTools to compile, preview and upload. Exporting again overwrites template files. Enter the AppSecret only in the Davidia tenant console.
+
+Other workspace clients can import the SDK directly.
+
+```ts
+import { createClient } from '@davidia/wechat-miniprogram';
+
+const example = createClient(wx, 'https://api.example.org', 'example');
+await example.request('/home');
+await example.login();
+await example.request('/home');
+await example.logout();
+```
+
+The SDK keeps the plugin bearer credential in memory per instance. Explicit sign-in calls wx.login and the plugin’s POST /login. Sign-out uses POST /logout. A 401 clears the matching credential and throws without replaying the request. Hosted handlers require `@AppEndpoint`. Only `anonymous = true` allows requests without credentials.
+
+Run `corepack pnpm exec tsc -p packages/wechat-miniprogram --noEmit` in frontend. The Redis integration test runs only when `DAVIDIA_TEST_REDIS_PORT` points to a dedicated local test instance. Set it before running `./mvnw -Pexample verify` in backend.

@@ -53,3 +53,25 @@ cp -n conf/application.example.yml conf/application.yml
 - `./build` 通过 Maven 构建后端，根据实际加载的插件编译 Angular 管理后台，输出 `backend/platform-server/target/davidia.jar`。打包无需启动本地服务，也无需提供 `conf/application.yml`。部署时单独提供服务器配置。
 
 测试和提交前检查见[贡献指南](../CONTRIBUTING.zh.md)。部署 JAR 见[服务器配置指南](SERVER.zh.md)。
+
+## 小程序调用示例
+
+[Example 小程序](../frontend/apps/miniapp-example)是 Example 插件交付的独立微信客户端。Core 和 Example 的服务端构建都不编译或上传小程序。在 `frontend` 目录执行 `corepack pnpm miniapp:example`，将小程序源码导出到 `frontend/dist/miniapp-example/`。脚本把引用仓库外层目录的 `sdk.ts` 替换为当前 SDK 源码，让交付目录可以独立使用。
+
+复制整个导出目录，按[交付说明](../frontend/apps/miniapp-example/README.zh.md)配置 AppID 和 HTTPS 服务地址。用微信开发者工具导入副本的根目录，编译、预览和上传。重新导出会覆盖模板文件。AppSecret 只在 Davidia 租户后台登记。
+
+在其他使用工作区包的小程序中，可以直接调用 SDK。
+
+```ts
+import { createClient } from '@davidia/wechat-miniprogram';
+
+const example = createClient(wx, 'https://api.example.org', 'example');
+await example.request('/home');
+await example.login();
+await example.request('/home');
+await example.logout();
+```
+
+SDK 实例只在内存中保存当前插件的 Bearer 凭据。显式登录调用 wx.login 和插件的 POST /login，退出调用 POST /logout。401 清除对应凭据并抛出错误，不重试请求。宿主为每个应用接口要求 `@AppEndpoint`，仅 `anonymous = true` 允许无凭据调用。
+
+前端在 frontend 下执行 `corepack pnpm exec tsc -p packages/wechat-miniprogram --noEmit`。后端 Redis 集成测试仅在设置 `DAVIDIA_TEST_REDIS_PORT` 时运行。指定独立的本机测试实例端口，在 backend 下执行 `./mvnw -Pexample verify`。

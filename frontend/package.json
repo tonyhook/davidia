@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test scripts/*.test.mjs",
     "start": "node scripts/admin-web.mjs serve",
+    "miniapp:example": "node scripts/package-example-miniapp.mjs",
     "build": "node scripts/admin-web.mjs build",
     "format": "eslint --fix . && prettier --write \"**/*.{ts,mjs,html,scss,css,json,jsonc}\"",
     "format:check": "eslint . && prettier --check \"**/*.{ts,mjs,html,scss,css,json,jsonc}\""

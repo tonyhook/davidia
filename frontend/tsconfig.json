@@ -11,6 +11,9 @@
       "path": "./apps/admin-web/tsconfig.app.json"
     },
     {
+      "path": "./apps/miniapp-example"
+    },
+    {
       "path": "./packages/plugin-api"
     },
     {

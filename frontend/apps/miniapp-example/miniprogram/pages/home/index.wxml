@@ -1,0 +1,25 @@
+<view class="page">
+  <view class="cover">
+    <view class="sun"></view>
+    <view class="hill far"></view>
+    <view class="hill near"></view>
+    <view class="heading">
+      <text class="brand">DAVIDIA</text>
+      <text class="title">{{title}}</text>
+    </view>
+  </view>
+  <view class="panel">
+    <text class="caption">当前身份</text>
+    <view class="identity">
+      <view class="dot {{signedIn ? 'active' : ''}}"></view>
+      <text>{{status}}</text>
+    </view>
+    <text wx:if="{{error}}" class="error">{{error}}</text>
+    <button wx:if="{{ready}}" class="primary" disabled="{{busy}}" bindtap="toggleSession">
+      {{signedIn ? '退出登录' : '微信登录'}}
+    </button>
+    <button class="{{ready ? 'secondary' : 'primary'}}" disabled="{{busy}}" loading="{{busy}}" bindtap="refresh">
+      {{error ? '重试' : '刷新状态'}}
+    </button>
+  </view>
+</view>

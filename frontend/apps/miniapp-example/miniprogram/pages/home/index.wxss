@@ -1,0 +1,130 @@
+page {
+  background: #f4f7f3;
+  color: #163e34;
+}
+
+.page {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 40rpx 36rpx;
+}
+
+.cover {
+  position: relative;
+  overflow: hidden;
+  height: 380rpx;
+  border-radius: 40rpx;
+  background: linear-gradient(145deg, #d5ede4, #faf0c8);
+}
+
+.heading {
+  position: relative;
+  padding: 58rpx 44rpx;
+}
+
+.brand {
+  font-size: 22rpx;
+  font-weight: 600;
+  letter-spacing: 5rpx;
+}
+
+.title {
+  display: block;
+  font-size: 68rpx;
+  font-weight: 700;
+  margin-top: 6rpx;
+}
+
+.sun {
+  position: absolute;
+  right: 70rpx;
+  top: 90rpx;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: #ffbc69;
+}
+
+.hill {
+  position: absolute;
+  width: 880rpx;
+  height: 420rpx;
+  border-radius: 50%;
+}
+
+.far {
+  right: -280rpx;
+  bottom: -236rpx;
+  background: #85b9a0;
+  transform: rotate(-13deg);
+}
+
+.near {
+  left: -240rpx;
+  bottom: -284rpx;
+  background: #266956;
+  transform: rotate(10deg);
+}
+
+.panel {
+  margin-top: 28rpx;
+  background: white;
+  border-radius: 40rpx;
+  padding: 42rpx;
+}
+
+.caption {
+  color: #5b716a;
+  font-size: 28rpx;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  margin: 16rpx 0 42rpx;
+  font-size: 44rpx;
+  font-weight: 600;
+}
+
+.dot {
+  height: 20rpx;
+  width: 20rpx;
+  border-radius: 50%;
+  background: #9aaba5;
+  margin-right: 20rpx;
+}
+
+.active {
+  background: #179467;
+}
+
+.error {
+  display: block;
+  color: #a53a23;
+  line-height: 1.6;
+  font-size: 28rpx;
+  margin-bottom: 32rpx;
+}
+
+.panel button {
+  width: 100%;
+  font-size: 32rpx;
+  line-height: 3;
+  border-radius: 48rpx;
+  padding: 0;
+}
+
+.panel button::after {
+  border: none;
+}
+
+.primary {
+  color: white;
+  background: #17654f;
+}
+
+.secondary {
+  color: #17654f;
+  background: #edf5f1;
+  margin-top: 20rpx;
+}
