@@ -218,6 +218,18 @@ Administrators declare and can correct the client type (Mini Program, subscripti
 
 Disabling a domain or tenant suspends access. Unexpired application sessions resume when restored. The session version of a console account affects only console sessions. Disabling an application or client increments its own session version, permanently revoking sessions in that scope. Renaming, correcting the type and replacing credentials preserve sessions.
 
+#### Control and data planes
+
+**The plugin owns the Mini Program source. The application owns each deployed client.** A business domain enables plugins. A tenant manages applications. One plugin can ship the same source under multiple AppIDs with distinct branding, layouts and content. Plugins can offer explicit bulk operations across clients.
+
+Davidia runs the control plane and can host business APIs. Plugins may deploy any subset of their data plane independently. An anonymous ad service can route by AppID alone without internal IDs, a gateway, heartbeats or startup registration. Operations using hosted sessions or WeChat require those services to be available. The native TypeScript SDK sends requests only on demand. Construction performs no network calls or implicit sign-in.
+
+#### Hosted Mini Program requests
+
+The host mounts each plugin’s `@AppRestController` at `/api/apps/plugins/{slug}`. The WeChat adapter reads the AppID from Referer as a routing hint. The host checks client type and availability of the client, application, tenant, domain and domain plugin. Plugins scope reads and writes to the supplied `AppScope(bizId, tenantId, appId)`. Caller-supplied tenant IDs and OpenIDs have no authority.
+
+WeChat is the first shared external service. Each client has a reusable thread-safe `WechatService` that reads current credentials on use. Plugins submit a temporary wx.login code for server-side exchange for an OpenID and optional UnionID. Plugins decide whether to sign in. Secrets and WeChat session keys stay on the server. See [identity](IDENTITY.md) for session boundaries.
+
 ### 3.7 Authorization and row-level access (RBAC, groups, and DataScope)
 
 **Plugins declare permissions. The core assigns namespaces.** Each permission declares a relative key and names in English and Simplified Chinese. The example plugin includes `new PermissionResource("record:read", "Read records", "查看记录")` in `resources()`. The core prefixes the relative key with the validated slug to form `example:record:read`. Different plugins can reuse a relative key. Repeated local keys, fully qualified keys and role names fail startup.
@@ -314,6 +326,7 @@ The shared `createOptimisticList` helper coordinates reads, edits, and paginatio
 ### 5.2 Native WeChat Mini Programs with TypeScript and Tailwind CSS
 
 - **Shared UI primitives.** The Mini Programs use native components, strict TypeScript, and `weapp-tailwindcss`. A set of five or six reusable, slot-based components keeps the UI lightweight. Examples include `ui-card`, `ui-button`, `ui-empty`, `ui-bottom-sheet`, and `ui-form-field`.
+- **On-demand requests.** WeChat supplies the Referer. The SDK sends its bearer credential only to the configured hosted plugin API. Independent services can use native requests directly.
 
 ### 5.3 Runtime translation keys
 

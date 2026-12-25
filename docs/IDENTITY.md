@@ -7,6 +7,20 @@ At this stage, the platform verifies that a user can authenticate with an existi
 - Each regular account belongs to one business domain (Biz). Account IDs are never reused. Global administrators sign in separately and receive no tenant permissions by default.
 - Username and password authentication is scoped to the entry namespace. Names can repeat across namespaces. Optional contact numbers confer no permissions.
 
+## Plugin consumer sessions
+
+Plugins own consumer records, cross-client linking, resource access, bans and appeals. Consumers need no console account or membership. Davidia keeps no consumer directory and never links users automatically by phone or UnionID.
+
+Anonymous requests create no sessions. After verifying an identity a plugin can issue a Redis session. Its bearer credential is valid only for the issuing plugin, application and client. Public endpoints accept optional credentials. Protected endpoints require them. Invalid or out-of-scope credentials on either return 401. Signing out revokes the current session.
+
+| Session data | Scope | Purpose |
+| --- | --- | --- |
+| identifier | Plugin and client | Required native identifier such as a verified OpenID |
+| subject | Plugin and application | Optional plugin-defined or computed key for cross-client revocation |
+| payload | One session | Optional opaque data interpreted only by the plugin |
+
+Mappings expire with sessions. To ban a parent, a school running plugin first blocks new sign-ins and then revokes every session for that subject across clients. The plugin coordinates concurrent bans and sign-ins and checks family relationships and video visibility.
+
 ## Access control
 
 Deployment initializes the Core `GLOBAL_ADMIN`. A single transaction creates a business domain, its primary username namespace, its entry, its initial local account, and its `BIZ_ADMIN` grant. Tenant provisioning creates an account or selects an active Biz-owned account in the selected namespace, adds the first member and grants `TENANT_ADMIN` in one transaction. Each scope can check its own grants without knowing who provisioned it.
