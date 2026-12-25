@@ -2,12 +2,14 @@ package com.addavidia.platform.core.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
 import com.addavidia.platform.core.app.AppClient.Edit;
@@ -76,6 +78,58 @@ class WechatClientTest {
                 cipher,
                 new TransactionTemplate(new JdbcTransactionManager(db)));
         clients = new AppClientService(apps, repository);
+    }
+
+    @Test
+    void routesOnlyActiveMiniProgramsAndReusesTheServiceAfterRotation() {
+        jdbc.sql("ALTER TABLE tenant_info ADD enabled BOOLEAN DEFAULT TRUE").update();
+        jdbc.sql("CREATE TABLE biz_domain (id BIGINT, enabled BOOLEAN)").update();
+        jdbc.sql("INSERT INTO biz_domain VALUES (1,TRUE)").update();
+        jdbc.sql(
+                "CREATE TABLE biz_plugin (biz_id BIGINT,plugin_slug VARCHAR(32),enabled BOOLEAN)")
+                .update();
+        jdbc.sql("INSERT INTO biz_plugin VALUES (1,'sample',TRUE)").update();
+
+        var access = new WechatMiniProgramAccess(
+                new WechatClientRepository(jdbc),
+                new WechatApi() {
+                    @Override
+                    public Identity exchange(String appId, String secret, String code) {
+                        assertEquals("wxA", appId);
+                        assertEquals(code, secret);
+                        return new Identity("open", null);
+                    }
+                },
+                cipher);
+
+        long id = wechat.register(scope, 1, new Register("A", type, "wxA", "first")).id();
+        wechat.register(scope, 2, new Register("B", type, "wxB", "other"));
+
+        assertEquals(new AppScope(1, 10, 2), access.resolve("wxB", "sample").route().scope());
+        var entry = access.resolve("wxA", "sample");
+        assertEquals(new AppScope(1, 10, 1), entry.route().scope());
+
+        var service = entry.wechat();
+        assertSame(service,
+                access.resolve("wxA", "sample").wechat());
+        service.exchange("first");
+        wechat.replace(scope, 1, id, "second");
+        service.exchange("second");
+
+        assertThrows(ResourceNotFoundException.class, () -> access.resolve("wxA", "other"));
+        assertThrows(ResourceNotFoundException.class, () -> access.resolve("wxC", "sample"));
+
+        for (String table : List
+                .of("biz_domain", "biz_plugin", "tenant_info", "tenant_app", "app_client")) {
+            jdbc.sql("UPDATE " + table + " SET enabled=FALSE").update();
+            assertThrows(ResourceNotFoundException.class,
+                    () -> access.resolve("wxA", "sample"));
+            jdbc.sql("UPDATE " + table + " SET enabled=TRUE").update();
+        }
+
+        jdbc.sql("UPDATE app_client SET client_type='WECHAT_SERVICE_ACCOUNT'").update();
+        assertThrows(ResourceNotFoundException.class, () -> access.resolve("wxA", "sample"));
+        assertThrows(ResourceNotFoundException.class, () -> service.exchange("second"));
     }
 
     @Test
