@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch application",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "./launch",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Attach to Java",
+      "type": "java",
+      "request": "attach",
+      "hostName": "127.0.0.1",
+      "port": 5005
+    }
+  ]
+}

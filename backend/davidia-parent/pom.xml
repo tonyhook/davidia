@@ -14,6 +14,7 @@
 
     <properties>
         <java.version>25</java.version>
+        <platform.frontend>${project.basedir}/../../frontend</platform.frontend>
     </properties>
 
     <dependencyManagement>
@@ -30,6 +31,72 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.11.0</version>
+                    <executions>
+                        <execution>
+                            <id>resolve-admin-plugins</id>
+                            <phase>prepare-package</phase>
+                            <goals>
+                                <goal>tree</goal>
+                            </goals>
+                            <configuration>
+                                <scope>runtime</scope>
+                                <outputType>json</outputType>
+                                <outputFile>${project.build.directory}/runtime-dependencies.json</outputFile>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-antrun-plugin</artifactId>
+                    <version>3.2.0</version>
+                    <executions>
+                        <execution>
+                            <id>package-admin-web</id>
+                            <phase>prepare-package</phase>
+                            <goals>
+                                <goal>run</goal>
+                            </goals>
+                            <configuration>
+                                <target>
+                                    <property name="frontend" location="${project.basedir}/../../frontend"/>
+                                    <exec executable="node" dir="${frontend}" failonerror="true">
+                                        <arg value="${platform.frontend}/scripts/package-admin-web.mjs"/>
+                                        <arg file="${project.build.directory}/runtime-dependencies.json"/>
+                                    </exec>
+                                    <!-- Mirror the current build, removing chunks from earlier plugin selections. -->
+                                    <sync todir="${project.build.outputDirectory}/static">
+                                        <fileset dir="${frontend}/dist/admin-web/browser"/>
+                                    </sync>
+                                    <copy file="${frontend}/dist/admin-web/3rdpartylicenses.txt"
+                                          tofile="${project.build.outputDirectory}/META-INF/admin-web-licenses.txt"/>
+                                </target>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <configuration>
+                        <forceCreation>true</forceCreation>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 
     <!-- Keep CLI output under the consuming application. The Eclipse importer uses its own compiler. -->
     <profiles>
