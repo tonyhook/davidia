@@ -1,14 +1,31 @@
 package cc.tonyhook.davidia.core.entry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.List;
 import java.util.Optional;
+
+import cc.tonyhook.davidia.core.error.InvalidInputException;
 
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 class EntryResolverTest {
+    @Test
+    void validatesAndNormalizesHostNamesBeforeRegistration() {
+        assertEquals("example.test", EntryResolver.validateHost(" Example.Test. "));
+        assertEquals("localhost", EntryResolver.validateHost("localhost"));
+
+        String longest = ("a".repeat(63) + ".").repeat(3) + "b".repeat(61);
+        assertEquals(longest, EntryResolver.validateHost(longest));
+        assertThrows(InvalidInputException.class, () -> EntryResolver.validateHost(null));
+        for (String host : List.of("", "a..test", "a.test:80", "a".repeat(64), longest + "b")) {
+            assertThrows(InvalidInputException.class, () -> EntryResolver.validateHost(host));
+        }
+    }
+
     @Test
     void recognizesOnlyConfiguredCoreAndEnabledBusinessHosts() {
         var db = new JdbcDataSource();

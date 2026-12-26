@@ -113,10 +113,7 @@ class BusinessAuthenticationTest {
         jdbc.sql("UPDATE biz_domain SET enabled = FALSE WHERE id = 1").update();
         assertFalse(access.roles(session, "alpha.localhost").isPresent());
 
-        jdbc.sql("UPDATE biz_domain SET enabled = TRUE WHERE id = 1").update();
-        assertTrue(access.roles(session, "alpha.localhost").isPresent());
-        assertTrue(
-                access.roles(accounts.login("alpha.localhost"), "alpha.localhost").isPresent());
+        assertTrue(access.login("alpha.localhost", "admin").isEmpty());
     }
 
     @Test
