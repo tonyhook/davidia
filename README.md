@@ -40,3 +40,6 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 - [Account and identity model](docs/IDENTITY.md) — Account ownership, sign-in identities and the account lifecycle.
 - [Contributing](CONTRIBUTING.md) — Coding conventions, isolation checks and commit guidelines.
 - [Server setup](docs/SERVER.md) — Ubuntu, databases, TLS, Nginx and systemd.
+- [Local development](docs/DEVELOPMENT.md) — Source layout, setup, debugging and tests.
+- [Example](example/README.md) — Run and package the reference application.
+- [Plugin development](docs/PLUGIN-DEVELOPMENT.md) — Build an independent application using the records plugin.

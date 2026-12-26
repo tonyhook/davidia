@@ -40,3 +40,6 @@ Davidia 的设计目标是让 Web、微信公众号 H5 和微信小程序等不�
 - [账号与身份模型](docs/IDENTITY.zh.md) — 账号边界、登录身份与账号生命周期。
 - [贡献指南](CONTRIBUTING.zh.md) — 编码规范、独立性验证和提交约定。
 - [服务器配置指南](docs/SERVER.zh.md) — Ubuntu、数据库、HTTPS、Nginx 和 systemd。
+- [本地开发指南](docs/DEVELOPMENT.zh.md) — 源码导读、环境准备、调试和测试。
+- [示例应用](example/README.zh.md) — 运行与打包独立的 Example 工程。
+- [业务插件开发](docs/PLUGIN-DEVELOPMENT.zh.md) — 从示例记录页了解如何开发和交付独立应用。

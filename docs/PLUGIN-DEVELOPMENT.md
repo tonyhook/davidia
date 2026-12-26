@@ -1,0 +1,63 @@
+# Business plugin development
+
+[简体中文](PLUGIN-DEVELOPMENT.zh.md)
+
+Run [Example](../example/README.md) and switch languages on the records page. Follow the empty list message through the plugin and the application that hosts it.
+
+## Independent workspace
+
+From the Davidia repository root, export Example to a new sibling directory.
+
+```sh
+platform=$(pwd)
+mkdir ../records-demo
+git archive HEAD:example | tar -xf - -C ../records-demo
+cd ../records-demo
+./use-platform "$platform"
+./build
+```
+
+The export contains Example from the current commit. The next build reads the linked platform sources, including uncommitted changes. To pin a version, link to another Davidia worktree checked out at that revision.
+
+## Registration
+
+The plugin decides when to create a platform account. A mini program can verify an OpenID and manage the visitor’s session, permissions and data locally. No platform grants apply at that stage. When platform access is needed, the plugin can ask the visitor to sign in to an existing account before verifying and binding another credential under its own policy.
+
+Independent registration in a mini program and the console can create two accounts for one person. Plan for that outcome. For example, staff can sign in before claiming an invitation. Davidia will never merge accounts or transfer grants or data based on a matching phone number. See the [account and identity model](IDENTITY.md).
+
+## Backend permissions
+
+`ExamplePlugin` implements `BusinessPlugin`. Its descriptor supplies an identifier, name and version. The platform registers its relative permission `record:read` as `example:record:read`. This illustrates the permission catalog. The page itself displays a static message.
+
+The application depends on the business module in `backend/example-server/pom.xml`. `ExampleApplication` selects the package to scan. The plugin uses the platform contracts without importing the application.
+
+## Admin page
+
+The `frontend/packages/biz-example/src/index.ts` supplies the relative route `records` and translations in English and Chinese. The `frontend/apps/admin-web/src/main.ts` passes the plugin to `bootstrapAdmin`. The host mounts the page at `/biz/example/records` and loads its component on demand.
+
+Edit both translations of `records.empty` and switch languages to see the changes. Update the expected messages in the translation test and run `corepack pnpm test` in the business workspace's `frontend` directory.
+
+## Plugin identifiers
+
+Use 1 to 32 characters, starting with a lowercase letter. Use lowercase letters, digits and single hyphens between nonempty segments. The reserved identifiers are `core`, `platform`, `iam`, `tenant` and `flyway`.
+
+Use the application's Maven group ID for the business module.
+
+## Starting a business from Example
+
+For a new project called `orchard`, export a clean copy as above and rename it before running `./use-platform`. Restrict edits to your new project.
+
+1. Rename `example.code-workspace`, `backend/example-server` and both `biz-example` directories to `orchard.code-workspace`, `backend/orchard-server` and `biz-orchard`.
+2. Move Java sources and tests from `cc.tonyhook.example` to `cc.tonyhook.orchard`. Rename `ExampleApplication`, `ExamplePlugin` and their references. Update the server module and main class in `launch`.
+3. Check the POMs, frontend packages, TypeScript configuration, descriptors, application entry points, page title, tests and VS Code tasks for `example` and `Example`. Keep platform coordinates, the `@davidia` scope, `platform` links and template rules such as `.env.example` unchanged.
+
+Link the platform and refresh the lockfile in the new project. Regular builds check the lockfile, so commit the updated `frontend/pnpm-lock.yaml` with the rename.
+
+```sh
+./use-platform /path/to/davidia
+(cd frontend && corepack pnpm install --lockfile-only --no-frozen-lockfile)
+./build
+java -jar backend/orchard-server/target/orchard.jar
+```
+
+Open the [Orchard records page](http://localhost:8080/biz/orchard/records) and check the title, route and messages in both languages.

@@ -1,0 +1,63 @@
+# 业务插件开发
+
+[English](PLUGIN-DEVELOPMENT.md)
+
+从 [Example](../example/README.zh.md) 开始。先启动示例，在记录页切换语言，观察空列表提示的变化。下面沿这张页面找到插件与应用各自负责的代码。
+
+## 独立工程
+
+将仓库里的 `example` 目录单独导出到一个新目录。在 Davidia 仓库根目录运行以下命令，目标目录应当尚不存在。
+
+```sh
+platform=$(pwd)
+mkdir ../records-demo
+git archive HEAD:example | tar -xf - -C ../records-demo
+cd ../records-demo
+./use-platform "$platform"
+./build
+```
+
+导出的是当前提交中的示例。平台库直接取自关联的工作树，尚未提交的修改也会参与下一次构建。若要固定版本，将链接指向检出指定版本的另一份 Davidia 工作树。
+
+## 用户注册
+
+插件决定何时创建平台账号。以小程序为例，插件可以先验证 OpenID，自行管理访问者的会话、权限和数据。此时平台没有对应的用户授权。需要平台授权时，插件可以引导用户登录已有账号，再按业务规则验证并绑定新凭据。
+
+允许微信和后台各自注册时，同一人可能得到两个独立账号。设计注册流程时就要处理这个结果。例如，工作人员可先登录小程序再认领邀请。平台不会事后合并账号，也不会按手机号转移权限或业务数据。参见[账号与身份模型](IDENTITY.zh.md)。
+
+## 服务端权限
+
+`ExamplePlugin` 实现 `BusinessPlugin`。描述符提供插件标识、名称和版本，插件声明相对权限 `record:read`。平台将其登记为 `example:record:read`。这里声明的是权限目录，示例页面目前只显示静态提示。
+
+应用在 `backend/example-server/pom.xml` 中依赖业务模块。`ExampleApplication` 指定插件的组件扫描范围。插件只依赖平台契约，无需引用启动类。
+
+## 后台页面
+
+`frontend/packages/biz-example/src/index.ts` 提供相对路由 `records` 和中英文翻译。`frontend/apps/admin-web/src/main.ts` 将业务包交给 `bootstrapAdmin`。宿主拼出 `/biz/example/records`，访问时才加载记录组件。
+
+试着修改业务包里的两条 `records.empty` 文案。切换语言后，记录页应显示对应文案。同步更新翻译测试的预期值，在业务工程的 `frontend` 目录运行 `corepack pnpm test`。
+
+## 插件标识
+
+标识长度为 1 至 32 个字符，以小写英文字母开头。其余字符可以是小写英文字母、数字和分隔非空段的单个连字符。保留名称有 `core`、`platform`、`iam`、`tenant` 和 `flyway`。
+
+业务模块与应用使用同一个 Maven groupId。
+
+## 从 Example 创建新业务
+
+以 `orchard` 为例。先按照上面的导出步骤取得干净源码，在执行 `./use-platform` 之前完成改名。只在新工程内修改文件。
+
+1. 将 `example.code-workspace`、`backend/example-server` 和前后端的 `biz-example` 目录分别改为 `orchard.code-workspace`、`backend/orchard-server` 和 `biz-orchard`。
+2. 将 Java 源码和测试的包 `cc.tonyhook.example` 改为 `cc.tonyhook.orchard`，移动对应目录。重命名 `ExampleApplication`、`ExamplePlugin` 和引用它们的代码，更新 `launch` 中的模块名和启动类。
+3. 检查 POM、前端包、TypeScript 配置、插件描述符、应用入口、页面标题、测试和 VS Code 任务中的 `example` 和 `Example`。保留平台坐标、`@davidia` 包作用域、`platform` 链接和 `.env.example` 等通用模板规则。
+
+在新工程根目录关联平台并刷新锁文件。日常构建会检查锁文件，包名变化后请随改名一起提交新的 `frontend/pnpm-lock.yaml`。
+
+```sh
+./use-platform /path/to/davidia
+(cd frontend && corepack pnpm install --lockfile-only --no-frozen-lockfile)
+./build
+java -jar backend/orchard-server/target/orchard.jar
+```
+
+访问 [Orchard 记录页](http://localhost:8080/biz/orchard/records)，检查页面标题、路由和中英文提示。
