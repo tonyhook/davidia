@@ -39,3 +39,4 @@ Davidia 的设计目标是让 Web、微信公众号 H5 和微信小程序等不�
 - [架构设计](docs/ARCHITECTURE.zh.md) — 平台库、应用、业务插件与租户的关系。
 - [账号与身份模型](docs/IDENTITY.zh.md) — 账号边界、登录身份与账号生命周期。
 - [贡献指南](CONTRIBUTING.zh.md) — 编码规范、独立性验证和提交约定。
+- [服务器配置指南](docs/SERVER.zh.md) — Ubuntu、数据库、HTTPS、Nginx 和 systemd。
