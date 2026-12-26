@@ -33,3 +33,7 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 | Admin console and WeChat Official Account web apps | Angular, Angular Material, TypeScript |
 | WeChat Mini Programs | Native Mini Programs, TypeScript, Tailwind CSS |
 | Repository and build tooling | Maven multi-module builds, pnpm workspaces |
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) — Platform libraries, applications, plugins and tenants.

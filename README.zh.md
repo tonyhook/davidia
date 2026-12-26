@@ -33,3 +33,7 @@ Davidia 的设计目标是让 Web、微信公众号 H5 和微信小程序等不�
 | 管理后台与公众号 H5 | Angular、Angular Material、TypeScript |
 | 微信小程序 | 原生小程序、TypeScript、Tailwind CSS |
 | 仓库与构建工具 | Maven 多模块构建、pnpm 工作区 |
+
+## 文档
+
+- [架构设计](docs/ARCHITECTURE.zh.md) — 平台库、应用、业务插件与租户的关系。

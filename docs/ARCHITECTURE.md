@@ -1,0 +1,56 @@
+# Davidia architecture
+
+[简体中文](ARCHITECTURE.zh.md)
+
+## Platform and applications
+
+Davidia is a modular monolith. Each application combines a Spring Boot service and an Angular admin console. The service packages the console assets in a single JAR. A business can ship independently, or several plugins can share a JVM.
+
+| Layer | Backend | Admin console |
+| --- | --- | --- |
+| Platform contracts | `davidia-core` defines plugins and permissions | `@davidia/plugin-api` defines plugins, routes and translation resources |
+| Runtime | `davidia-starter` configures platform components and serves the console | `@davidia/admin` provides the shell, routing and language preferences |
+| Business plugin | Services, APIs and permissions | Pages, routes and translations |
+| Application entry point | The Spring Boot application selects business components to scan | The Angular entry point passes selected plugins to `bootstrapAdmin` |
+
+Davidia ships an application that uses only platform features. Example shares the platform libraries and owns its Spring Boot entry point, Angular workspace and release artifact. Both applications can compile the same platform sources directly.
+
+## Business plugins
+
+Each plugin implements one business. Libraries provide reusable capabilities. A shared identifier connects backend and frontend resources. For example, the backend of the `example` plugin declares the relative permission `record:read`. The platform registers it as `example:record:read`. The console mounts the relative route `records` at `/biz/example/records`. Other plugins can reuse these local names.
+
+A plugin can declare operations for role-based access. Each key is unique within the plugin and belongs to either the business domain or the tenant scope. Operators and tenant members receive separate grants. The example declares record access at tenant scope.
+
+At build time Maven resolves the server dependencies and the packaging step compares business modules with the console's declared packages. At startup the server collects plugins from the Spring context and builds the permission catalog. When the browser loads the console, the shared entry point registers routes and translations for the selected plugins.
+
+## Joint deployment with Garden
+
+Suppose records and reporting live in separate repositories and each can ship independently. To run both in one JVM with a shared admin console, create a separate deployment project. In this example we call it Garden.
+
+Garden owns its Spring Boot application class, Angular workspace and build configuration. It imports shared libraries from Davidia and a backend plugin and admin package from each business repository. The Spring Boot application selects the plugins to load. The console entry point passes both plugins to `bootstrapAdmin`. The build produces a single `garden.jar` containing the console.
+
+Each business repository retains its implementation. If reporting needs to scale independently, build it with its own application entry points and remove the reporting plugin from Garden's backend and frontend dependencies and entry points. Davidia and the records plugin can remain unchanged.
+
+## Business domains and tenants
+
+A business domain is a running instance of a plugin. Each domain runs one plugin, and each plugin can have at most one domain per deployment. Garden can host two domains, one for each plugin. The plugin slug permanently identifies the domain. Operators can change the display name and hostname.
+
+A domain can have several account namespaces. Each account and tenant belongs to one namespace. Tenants can share the primary entry point. A customer that needs separate branding and accounts can use a dedicated namespace.
+
+For example, two schools can be tenants in the same domain. A teacher who accepts both schools’ invitations with one domain-owned account might manage records at one and only read them at the other. Switching schools keeps the account and changes the active membership, roles and data scope.
+
+### Administrative responsibilities
+
+- `GLOBAL_ADMIN` handles platform IT, including creating, configuring and disabling business domains. Domain creation provisions the first `BIZ_ADMIN` in the same transaction. It grants no tenant management rights.
+- `BIZ_ADMIN` creates, lists, edits, enables and disables tenants in its own domain. This grant is independent of `tenant_member`, so an operator can create the first tenant. The server scopes tenant queries and updates to the domain in the session.
+- Neither role grants access to tenant business records. Tenant workspaces require active membership, with actions and records governed by tenant permissions and data scope.
+
+### Permissions and data scope
+
+Roles grant permissions to members directly or through groups. Data scope limits the records an action can affect. For example, a teacher with permission to read running records may be limited to the classes they teach. The platform checks membership and operation permissions. The plugin enforces record access within the active tenant.
+
+## Data and module collaboration
+
+The platform and each plugin maintain separate tables and Flyway histories. Core migrations run first, followed by installed plugins in identifier order. Removing a plugin preserves its data and history. Reinstalling it applies only pending migrations.
+
+Plugins collaborate through shared contracts and domain events. The core publishes events and interested plugins subscribe. Operations that must commit atomically share a transaction. Client notifications follow a successful commit.
