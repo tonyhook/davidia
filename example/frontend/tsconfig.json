@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "strict": true,
+    "isolatedModules": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./apps/admin-web/tsconfig.app.json"
+    },
+    {
+      "path": "./packages/biz-example"
+    }
+  ]
+}

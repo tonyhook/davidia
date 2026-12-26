@@ -27,13 +27,13 @@ cd ../records-demo
 
 ## 服务端权限
 
-`ExamplePlugin` 实现 `BusinessPlugin`。描述符提供插件标识、名称和版本，插件声明相对权限 `record:read`。平台将其登记为 `example:record:read`。这里声明的是权限目录，示例页面目前只显示静态提示。
+[ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 实现 `BusinessPlugin`。`descriptor()` 提供标识、名称和版本。`permissions()` 列出权限，默认为空。Example 用 `Permission.Scope.TENANT` 声明租户级权限 `record:read`。平台将其登记为 `example:record:read`。这里声明的是权限目录，示例页面目前只显示静态提示。
 
-应用在 `backend/example-server/pom.xml` 中依赖业务模块。`ExampleApplication` 指定插件的组件扫描范围。插件只依赖平台契约，无需引用启动类。
+应用在 [example-server/pom.xml](../example/backend/example-server/pom.xml) 中依赖业务模块。[ExampleApplication](../example/backend/example-server/src/main/java/cc/tonyhook/example/ExampleApplication.java) 指定插件的组件扫描范围。插件只依赖平台契约，无需引用启动类。
 
 ## 后台页面
 
-`frontend/packages/biz-example/src/index.ts` 提供相对路由 `records` 和中英文翻译。`frontend/apps/admin-web/src/main.ts` 将业务包交给 `bootstrapAdmin`。宿主拼出 `/biz/example/records`，访问时才加载记录组件。
+[业务包入口](../example/frontend/packages/biz-example/src/index.ts) 提供相对路由 `records` 和中英文翻译。[应用入口](../example/frontend/apps/admin-web/src/main.ts) 将业务包交给 `bootstrapAdmin`。宿主拼出 `/biz/example/records`，访问时才加载记录组件。
 
 试着修改业务包里的两条 `records.empty` 文案。切换语言后，记录页应显示对应文案。同步更新翻译测试的预期值，在业务工程的 `frontend` 目录运行 `corepack pnpm test`。
 

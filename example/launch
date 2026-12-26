@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ ! -x backend/mvnw ]; then
+    echo "Run ./use-platform /path/to/davidia first." >&2
+    exit 1
+fi
+exec node platform/frontend/scripts/launch.mjs example-server cc.tonyhook.example.ExampleApplication "$@"

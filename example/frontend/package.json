@@ -1,0 +1,34 @@
+{
+  "name": "example-frontend",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "test": "node --test scripts/*.test.mjs",
+    "start": "ng serve",
+    "build": "ng build",
+    "format": "eslint --fix . && prettier --write \"**/*.{ts,mjs,html,scss,css,json,jsonc}\"",
+    "format:check": "eslint . && prettier --check \"**/*.{ts,mjs,html,scss,css,json,jsonc}\""
+  },
+  "dependencies": {
+    "@angular/cdk": "link:../platform/frontend/node_modules/@angular/cdk",
+    "@angular/common": "link:../platform/frontend/node_modules/@angular/common",
+    "@angular/compiler": "link:../platform/frontend/node_modules/@angular/compiler",
+    "@angular/core": "link:../platform/frontend/node_modules/@angular/core",
+    "@angular/forms": "link:../platform/frontend/node_modules/@angular/forms",
+    "@angular/material": "link:../platform/frontend/node_modules/@angular/material",
+    "@angular/platform-browser": "link:../platform/frontend/node_modules/@angular/platform-browser",
+    "@angular/router": "link:../platform/frontend/node_modules/@angular/router",
+    "rxjs": "link:../platform/frontend/node_modules/rxjs",
+    "tslib": "link:../platform/frontend/node_modules/tslib"
+  },
+  "devDependencies": {
+    "@angular/build": "link:../platform/frontend/node_modules/@angular/build",
+    "@angular/cli": "link:../platform/frontend/node_modules/@angular/cli",
+    "@angular/compiler-cli": "link:../platform/frontend/node_modules/@angular/compiler-cli",
+    "@ianvs/prettier-plugin-sort-imports": "link:../platform/frontend/node_modules/@ianvs/prettier-plugin-sort-imports",
+    "eslint": "link:../platform/frontend/node_modules/eslint",
+    "prettier": "link:../platform/frontend/node_modules/prettier",
+    "typescript": "link:../platform/frontend/node_modules/typescript",
+    "typescript-eslint": "link:../platform/frontend/node_modules/typescript-eslint"
+  }
+}

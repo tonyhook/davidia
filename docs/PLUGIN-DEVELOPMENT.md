@@ -27,13 +27,13 @@ Independent registration in a mini program and the console can create two accoun
 
 ## Backend permissions
 
-`ExamplePlugin` implements `BusinessPlugin`. Its descriptor supplies an identifier, name and version. The platform registers its relative permission `record:read` as `example:record:read`. This illustrates the permission catalog. The page itself displays a static message.
+[ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) implements `BusinessPlugin`. `descriptor()` supplies an identifier, name and version. `permissions()` lists permissions and defaults to an empty list. The plugin uses `Permission.Scope.TENANT` for record access. The platform registers the relative permission `record:read` as `example:record:read`. This illustrates the permission catalog. The page itself displays a static message.
 
-The application depends on the business module in `backend/example-server/pom.xml`. `ExampleApplication` selects the package to scan. The plugin uses the platform contracts without importing the application.
+The application depends on the business module in [example-server/pom.xml](../example/backend/example-server/pom.xml). [ExampleApplication](../example/backend/example-server/src/main/java/cc/tonyhook/example/ExampleApplication.java) selects the package to scan. The plugin uses the platform contracts without importing the application.
 
 ## Admin page
 
-The `frontend/packages/biz-example/src/index.ts` supplies the relative route `records` and translations in English and Chinese. The `frontend/apps/admin-web/src/main.ts` passes the plugin to `bootstrapAdmin`. The host mounts the page at `/biz/example/records` and loads its component on demand.
+The [plugin entry point](../example/frontend/packages/biz-example/src/index.ts) supplies the relative route `records` and translations in English and Chinese. The [application entry point](../example/frontend/apps/admin-web/src/main.ts) passes the plugin to `bootstrapAdmin`. The host mounts the page at `/biz/example/records` and loads its component on demand.
 
 Edit both translations of `records.empty` and switch languages to see the changes. Update the expected messages in the translation test and run `corepack pnpm test` in the business workspace's `frontend` directory.
 

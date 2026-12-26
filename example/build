@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ ! -x backend/mvnw ]; then
+    echo "Run ./use-platform /path/to/davidia first." >&2
+    exit 1
+fi
+if [ "$#" -ne 0 ]; then
+    echo "Usage: ./build" >&2
+    exit 1
+fi
+cd backend
+exec ./mvnw clean package

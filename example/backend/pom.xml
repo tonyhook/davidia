@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>cc.tonyhook</groupId>
+        <artifactId>davidia-parent</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath>../platform/backend/davidia-parent/pom.xml</relativePath>
+    </parent>
+    <artifactId>example-backend</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <platform.frontend>${project.basedir}/../../platform/frontend</platform.frontend>
+    </properties>
+
+    <modules>
+        <module>../platform/backend/davidia-parent</module>
+        <module>../platform/backend/davidia-core</module>
+        <module>../platform/backend/davidia-starter</module>
+        <module>biz-example</module>
+        <module>example-server</module>
+    </modules>
+</project>

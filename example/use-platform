@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+if [ "$#" -ne 1 ]; then
+    echo "Usage: ./use-platform /path/to/davidia" >&2
+    exit 1
+fi
+platform=$(cd -P "$1" && pwd -P)
+cd "$(dirname "$0")"
+for file in backend/davidia-parent/pom.xml backend/davidia-core/pom.xml \
+    backend/davidia-starter/pom.xml backend/mvnw backend/.mvn/wrapper/maven-wrapper.properties \
+    backend/eclipse-formatter.xml frontend/packages/admin/package.json \
+    frontend/packages/plugin-api/package.json frontend/scripts/launch.mjs \
+    frontend/scripts/package-admin-web.mjs; do
+    if [ ! -f "$platform/$file" ]; then
+        echo "Missing $platform/$file" >&2
+        exit 1
+    fi
+done
+
+# A copied workspace can contain old links. Never overwrite local files.
+for path in platform/backend/davidia-parent platform/backend/davidia-core \
+    platform/backend/davidia-starter backend/eclipse-formatter.xml backend/mvnw \
+    backend/.mvn/wrapper platform/frontend; do
+    if [ -e "$path" ] && [ ! -L "$path" ]; then
+        echo "Expected a link at $path. Move the local file or directory first." >&2
+        exit 1
+    fi
+done
+
+# Keep the parent outside the aggregator so JDT LS can identify both projects on reimport.
+# Link just the libraries. Importing the platform application creates a second Maven root.
+mkdir -p platform/backend
+for part in davidia-parent davidia-core davidia-starter; do
+    ln -sfn "$platform/backend/$part" "platform/backend/$part"
+done
+ln -sfn "$platform/backend/eclipse-formatter.xml" backend/eclipse-formatter.xml
+ln -sfn "$platform/backend/mvnw" backend/mvnw
+ln -sfn "$platform/backend/.mvn/wrapper" backend/.mvn/wrapper
+ln -sfn "$platform/frontend" platform/frontend
