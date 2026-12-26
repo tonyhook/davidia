@@ -18,6 +18,7 @@
     "@angular/material": "link:../platform/frontend/node_modules/@angular/material",
     "@angular/platform-browser": "link:../platform/frontend/node_modules/@angular/platform-browser",
     "@angular/router": "link:../platform/frontend/node_modules/@angular/router",
+    "material-icons": "link:../platform/frontend/node_modules/material-icons",
     "rxjs": "link:../platform/frontend/node_modules/rxjs",
     "tslib": "link:../platform/frontend/node_modules/tslib"
   },

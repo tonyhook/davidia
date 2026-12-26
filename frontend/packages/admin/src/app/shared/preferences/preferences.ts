@@ -1,28 +1,15 @@
-import { Component, effect, inject } from '@angular/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
+import { Component } from '@angular/core';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatIconModule } from '@angular/material/icon';
 
-import { injectTranslations } from '@davidia/plugin-api';
-
-import { LanguageService } from '#core/i18n/language.service';
-import { shellTranslations } from '#core/i18n/shell-translations';
-import { preference } from '#core/preferences/preference';
+import { injectPreferenceControls } from './preference-controls';
 
 @Component({
   selector: 'app-preferences',
-  imports: [MatFormFieldModule, MatSelectModule],
+  imports: [MatButtonToggleModule, MatIconModule],
   templateUrl: './preferences.html',
   styleUrl: './preferences.scss',
 })
 export class Preferences {
-  readonly language = inject(LanguageService).preference;
-  readonly text = injectTranslations(shellTranslations);
-  readonly appearance = preference('davidia.appearance', ['light', 'dark'] as const);
-
-  constructor() {
-    effect(() => {
-      const mode = this.appearance.value();
-      document.documentElement.style.colorScheme = mode === 'system' ? '' : mode;
-    });
-  }
+  readonly controls = injectPreferenceControls();
 }

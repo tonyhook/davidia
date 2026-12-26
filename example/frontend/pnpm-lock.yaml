@@ -209,6 +209,9 @@ importers:
       '@angular/router':
         specifier: link:../platform/frontend/node_modules/@angular/router
         version: link:../platform/frontend/node_modules/@angular/router
+      material-icons:
+        specifier: link:../platform/frontend/node_modules/material-icons
+        version: link:../platform/frontend/node_modules/material-icons
       rxjs:
         specifier: link:../platform/frontend/node_modules/rxjs
         version: link:../platform/frontend/node_modules/rxjs

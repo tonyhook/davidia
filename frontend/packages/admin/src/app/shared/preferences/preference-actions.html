@@ -1,0 +1,49 @@
+@let t = controls.text();
+<button
+  matIconButton
+  [matMenuTriggerFor]="languagesMenu"
+  [matTooltip]="t['shell.header.language']"
+  [attr.aria-label]="t['shell.header.language']"
+>
+  <mat-icon>translate</mat-icon>
+</button>
+<mat-menu #languagesMenu="matMenu" xPosition="before">
+  @for (locale of controls.languages; track locale.value) {
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="controls.language.value() === locale.value"
+      (click)="controls.language.select(locale.value)"
+    >
+      <mat-icon [class.unselected]="controls.language.value() !== locale.value">check</mat-icon>
+      @if (locale.value === 'system') {
+        {{ t['shell.header.systemDefault'] }}
+      } @else {
+        <span [lang]="locale.value">{{ locale.name }}</span>
+      }
+    </button>
+  }
+</mat-menu>
+<button
+  matIconButton
+  [matMenuTriggerFor]="appearanceMenu"
+  [matTooltip]="t['shell.header.appearance']"
+  [attr.aria-label]="t['shell.header.appearance']"
+>
+  <mat-icon>{{ controls.options[controls.appearance.value()].icon }}</mat-icon>
+</button>
+<mat-menu #appearanceMenu="matMenu" xPosition="before">
+  @for (mode of controls.modes; track mode) {
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="controls.appearance.value() === mode"
+      (click)="controls.appearance.select(mode)"
+    >
+      <mat-icon>{{
+        controls.appearance.value() === mode ? 'check' : controls.options[mode].icon
+      }}</mat-icon>
+      {{ t[controls.options[mode].label] }}
+    </button>
+  }
+</mat-menu>
