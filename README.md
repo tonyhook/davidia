@@ -38,3 +38,4 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 
 - [Architecture](docs/ARCHITECTURE.md) — Platform libraries, applications, plugins and tenants.
 - [Account and identity model](docs/IDENTITY.md) — Account ownership, sign-in identities and the account lifecycle.
+- [Contributing](CONTRIBUTING.md) — Coding conventions, isolation checks and commit guidelines.
