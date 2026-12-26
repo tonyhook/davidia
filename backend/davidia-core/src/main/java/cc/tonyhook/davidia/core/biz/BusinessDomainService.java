@@ -6,10 +6,12 @@ import java.util.List;
 
 import cc.tonyhook.davidia.core.biz.BusinessDomain.CreateBusinessDomain;
 import cc.tonyhook.davidia.core.biz.BusinessDomain.EditBusinessDomain;
+import cc.tonyhook.davidia.core.branding.BrandingRequested;
 import cc.tonyhook.davidia.core.entry.EntryRepository;
 import cc.tonyhook.davidia.core.entry.EntryResolver;
 import cc.tonyhook.davidia.core.error.StaleVersionException;
 import cc.tonyhook.davidia.core.error.ResourceNotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,16 +24,19 @@ class BusinessDomainService {
     private final EntryRepository entries;
     private final BusinessBootstrap bootstrap;
     private final EntryResolver resolver;
+    private final ApplicationEventPublisher events;
 
     BusinessDomainService(
             BusinessDomainRepository domains,
             EntryRepository entries,
             BusinessBootstrap bootstrap,
-            EntryResolver resolver) {
+            EntryResolver resolver,
+            ApplicationEventPublisher events) {
         this.domains = domains;
         this.entries = entries;
         this.bootstrap = bootstrap;
         this.resolver = resolver;
+        this.events = events;
     }
 
     List<BusinessDomain> list() {
@@ -53,6 +58,7 @@ class BusinessDomainService {
                         description(input.description()));
         bootstrap.create(id, host, input.username(), input.password());
 
+        events.publishEvent(new BrandingRequested(id));
         return get(id);
     }
 
