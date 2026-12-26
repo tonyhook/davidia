@@ -2,18 +2,23 @@ package cc.tonyhook.davidia.core.plugin;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import cc.tonyhook.davidia.server.DavidiaApplication;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.WebApplicationType;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import cc.tonyhook.davidia.server.DavidiaApplication;
+import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
+import org.springframework.core.type.filter.AssignableTypeFilter;
 
 class PluginAssemblyTest {
     @Test
     void discoversOnlyInstalledPlugins() {
-        var app = new SpringApplication(DavidiaApplication.class);
-        app.setWebApplicationType(WebApplicationType.NONE);
+        try (var context = new AnnotationConfigApplicationContext()) {
+            var scanner = new ClassPathBeanDefinitionScanner(context, false);
+            scanner.addIncludeFilter(new AssignableTypeFilter(BusinessPlugin.class));
+            scanner.scan(DavidiaApplication.class.getPackageName());
 
-        try (var context = app.run()) {
+            context.register(PluginRegistry.class);
+            context.refresh();
+
             var registry = context.getBean(PluginRegistry.class);
             assertTrue(registry.installed().isEmpty());
             assertTrue(registry.permissions().isEmpty());

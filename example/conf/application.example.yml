@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${DAVIDIA_DB_URL:jdbc:mysql://localhost:3306/davidia}
+    username: ${DAVIDIA_DB_USER:davidia}
+    password: ${DAVIDIA_DB_PASSWORD}
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+
+davidia:
+  bootstrap:
+    admin-password: ${DAVIDIA_INITIAL_ADMIN_PASSWORD:}

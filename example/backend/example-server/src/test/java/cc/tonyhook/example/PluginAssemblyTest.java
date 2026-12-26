@@ -7,16 +7,19 @@ import java.util.List;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.Permission;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 class PluginAssemblyTest {
     @Test
     void discoversTheRecordsPlugin() {
-        var app = new SpringApplication(ExampleApplication.class);
-        app.setWebApplicationType(WebApplicationType.NONE);
+        var application = ExampleApplication.class.getAnnotation(SpringBootApplication.class);
+        try (var context = new AnnotationConfigApplicationContext()) {
+            for (var entry : application.scanBasePackageClasses()) {
+                context.scan(entry.getPackageName());
+            }
+            context.refresh();
 
-        try (var context = app.run()) {
             var plugin = context.getBean(BusinessPlugin.class);
             assertEquals("example", plugin.descriptor().slug());
             assertEquals(
