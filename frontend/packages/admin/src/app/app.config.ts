@@ -12,14 +12,33 @@ import { activeLanguage, type PluginResource, type PluginResourceMap } from '@da
 import { accountTranslations } from '#core/auth/account-translations';
 import { authInterceptor } from '#core/auth/auth.interceptor';
 import { AuthService } from '#core/auth/auth.service';
+import { provideDialogs } from '#core/dialogs/dialogs';
 import { provideRequestErrors } from '#core/http/request-errors';
 import { timeoutInterceptor } from '#core/http/timeout.interceptor';
 import { LanguageService } from '#core/i18n/language.service';
+import { providePagination } from '#core/i18n/paginator';
 import { providePluginTranslations } from '#core/i18n/plugin-translations';
 import { shellTranslations } from '#core/i18n/shell-translations';
+import type { Page } from '#core/navigation/items';
 import { Navigation } from '#core/navigation/navigation';
+import { providePages } from '#core/navigation/pages';
 import { admitPlugins, type SelectedPlugin } from '#core/plugins/registry';
 import { AccountPanel } from '#features/auth/account-panel';
+import { BusinessDomains } from '#features/business-domains/business-domains';
+import { businessDomainTranslations } from '#features/business-domains/translations';
+
+const adminPages: Page[] = [
+  {
+    path: 'domains',
+    access: { audience: 'GLOBAL_ADMIN' },
+    menu: {
+      id: 'domains',
+      icon: 'domain',
+      label: (language) => businessDomainTranslations.messages[language].domains,
+    },
+    component: BusinessDomains,
+  },
+];
 
 const resourceProviders: {
   [K in keyof PluginResourceMap]: (slug: string, value: PluginResourceMap[K]) => Provider;
@@ -41,9 +60,13 @@ export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConf
         provide: activeLanguage,
         useFactory: () => inject(LanguageService).activeLanguage,
       },
-      ...pluginProviders,
       providePluginTranslations('core', shellTranslations),
       providePluginTranslations('core', accountTranslations),
+      providePluginTranslations('core', businessDomainTranslations),
+      providePages('core', adminPages),
+      ...pluginProviders,
+      provideDialogs(),
+      providePagination(),
       provideRequestErrors(),
       // Angular matches routes in registration order. Keep the wildcard last.
       provideRouter([

@@ -7,6 +7,7 @@ import '@angular/compiler';
 import { HttpErrorResponse, HttpRequest } from '@angular/common/http';
 import { Injector, signal } from '@angular/core';
 
+import { managementFailure } from '../packages/admin/src/app/core/http/management-failure.ts';
 import { timeoutInterceptor } from '../packages/admin/src/app/core/http/timeout.interceptor.ts';
 import { activeLanguage, requestErrors } from '../packages/plugin-api/src/index.ts';
 
@@ -61,4 +62,21 @@ test('Core distinguishes timeouts, network failures and other errors without a b
   assert.equal(errors.text()[timeout], '请求超时，请重试');
 
   injector.destroy();
+});
+
+test('management requests distinguish stale versions from duplicate keys', () => {
+  const stale = new HttpErrorResponse({ status: 409, error: { code: 'staleVersion' } });
+  const duplicate = new HttpErrorResponse({ status: 409 });
+
+  assert.equal(managementFailure(stale), 'staleVersion');
+  assert.equal(managementFailure(duplicate), 'duplicateKey');
+});
+
+test('management requests distinguish invalid input, denied access and server errors', () => {
+  const error = (status) => new HttpErrorResponse({ status });
+
+  assert.equal(managementFailure(error(400)), 'invalid');
+  assert.equal(managementFailure(error(401)), 'denied');
+  assert.equal(managementFailure(error(403)), 'denied');
+  assert.equal(managementFailure(error(500)), 'failed');
 });
