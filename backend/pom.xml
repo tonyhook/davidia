@@ -13,5 +13,7 @@
     <modules>
         <module>davidia-parent</module>
         <module>davidia-core</module>
+        <module>davidia-starter</module>
+        <module>davidia-server</module>
     </modules>
 </project>
