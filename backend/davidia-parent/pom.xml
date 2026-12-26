@@ -16,6 +16,16 @@
         <java.version>25</java.version>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>cc.tonyhook</groupId>
+                <artifactId>davidia-core</artifactId>
+                <version>0.0.1-SNAPSHOT</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <!-- Keep CLI output under the consuming application. The Eclipse importer uses its own compiler. -->
     <profiles>
         <profile>
