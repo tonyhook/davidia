@@ -373,3 +373,9 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable --now davidia.service
 ```
+
+## 4.3 首次开通
+
+在服务配置中指定 `davidia.global-host`，填写 Core 入口的主机名，不含协议和端口。反向代理需保留请求的 Host。独立部署的应用使用各自的数据库、Redis 会话空间和工作目录。首次启动前配置数据库凭证，确认工作目录可写。未指定初始密码时，通过服务账号读取工作目录中的 `conf/initial_admin_password`，妥善保管后移除文件。
+
+使用全局管理员在 Core 入口为已安装的插件创建业务域。每个插件最多对应一个业务域。配置相应的 DNS、证书和反向代理。应用不会自动注册域名。生成品牌素材是可选功能，配置 Gemini 密钥前应确认业务描述可发送给外部服务。

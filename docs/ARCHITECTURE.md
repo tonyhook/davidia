@@ -23,6 +23,8 @@ A plugin can declare operations for role-based access. Each key is unique within
 
 At build time Maven resolves the server dependencies and the packaging step compares business modules with the console's declared packages. At startup the server collects plugins from the Spring context and builds the permission catalog. When the browser loads the console, the shared entry point registers routes and translations for the selected plugins.
 
+Each console page declares a path, access requirements and an optional menu entry. Menu filtering and direct navigation use the same requirements.
+
 ## Joint deployment with Garden
 
 Suppose records and reporting live in separate repositories and each can ship independently. To run both in one JVM with a shared admin console, create a separate deployment project. In this example we call it Garden.
@@ -54,3 +56,17 @@ Roles grant permissions to members directly or through groups. Data scope limits
 The platform and each plugin maintain separate tables and Flyway histories. Core migrations run first, followed by installed plugins in identifier order. Removing a plugin preserves its data and history. Reinstalling it applies only pending migrations.
 
 Plugins collaborate through shared contracts and domain events. The core publishes events and interested plugins subscribe. Operations that must commit atomically share a transaction. Client notifications follow a successful commit.
+
+## Provisioning a business domain
+
+Flyway migrates Core first and installed plugins in identifier order. Core creates its entry point, account namespace and first global administrator. The domain list starts empty, even when the application includes the example plugin. Plugin migrations maintain only their own business data.
+
+At the Core entry point, a global administrator selects an installed plugin without a domain, confirms the display name and supplies the hostname and initial administrator credentials. The domain, primary namespace, entry point, account and grant are created in one transaction. Any failure rolls back the entire operation. Hostnames must be unique and cannot use the Core hostname.
+
+Disabling a domain keeps its plugin slug reserved. Removing the plugin preserves the domain, accounts and enabled setting. The business entry rejects new sign-ins and existing sessions until the plugin returns. Reinstalling the same slug restores access only for enabled domains. The console matches plugin routes only for the current domain.
+
+## Entry branding
+
+The sign-in page requests icons and illustrations by host. An enabled business entry falls back to the corresponding Core asset for each missing item. Unknown and disabled entries return no artwork.
+
+Global administrators can preview assets and inspect generation status. When generation is configured and a new domain has a description, the server requests artwork in the background after the transaction commits. Assets are published together. Failed or expired jobs can be retried manually. Late results cannot overwrite a newer job. Provisioning and sign-in work without a generator.

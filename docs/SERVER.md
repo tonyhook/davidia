@@ -373,3 +373,9 @@ Reload the systemd manager configuration, enable the service to start on boot, a
 sudo systemctl daemon-reload
 sudo systemctl enable --now davidia.service
 ```
+
+## 4.3 Initial provisioning
+
+Set `davidia.global-host` to the Core hostname without a scheme or port. Preserve the request Host at the reverse proxy. Give independent deployments separate databases, Redis session spaces and working directories. Configure database credentials and check that the working directory is writable. If no initial password is supplied, use the service account to read `conf/initial_admin_password` in the working directory. Store the password securely and remove the file.
+
+In Core, sign in as the global administrator and select an installed plugin for each new domain. Each plugin can serve one domain per deployment. Configure DNS, certificates and proxy routes separately. Artwork generation is optional. Before configuring a Gemini key, confirm that domain descriptions may be sent to the service.

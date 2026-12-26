@@ -64,3 +64,15 @@ This preliminary design for mainland China draws on [Articles 23 and 24 of the R
 ## Scope of personal identity verification
 
 If the platform needs to identify individuals, review that capability separately. Define the evidence required, the scope of authorization, and procedures for account conflicts, lost credentials, appeals, corrections, data retention, and deletion. Specify how to undo an incorrect link and restore entitlements. The current sign-in and authorization flows assume none of these capabilities.
+
+## Admin sessions and entry changes
+
+The console uses a bearer token to access a server-side session in Redis. Each protected request checks the current entry, account status, session version and administrative grants. Removing a grant preserves access to the account profile. Users without an administrative menu land on their account page.
+
+Forms use `version` to detect conflicting edits. The server maintains a separate `session_version` for each scope. At sign-in it records the account and domain session versions. A mismatch in either invalidates the login. Clients never send these counters.
+
+Suspending a domain increments its edit and session versions without updating individual accounts. Disabling an account increments both of its versions. Re-enabling it increments only its edit version. Revoking sessions alone leaves pending edits valid.
+
+Disabling a domain revokes account sessions in all its namespaces. Reactivation requires fresh sign-in even if no request arrived during suspension. Renaming a host changes only the address requests must match. Disabling an account or changing its password revokes prior sessions by incrementing its session version.
+
+Sessions depend on a valid identity and entry. Reactivation cannot revive revoked sessions. Removing an administrative role changes authorization on subsequent requests while preserving a valid login.

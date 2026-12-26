@@ -2,6 +2,14 @@
 
 Install JDK 25, Node.js 24 and Corepack. Open `davidia.code-workspace` in VS Code. Before working on Example, run `example/use-platform .` so the IDE can find the shared sources.
 
+## First start
+
+Prepare an empty MySQL 8.4 database and Redis. In the application root copy `conf/application.example.yml` to `conf/application.yml` and configure the connections. Set `DAVIDIA_DB_PASSWORD` and grant the database user permission to run migrations. Use separate databases and Redis instances or logical databases for independent applications. The Core host defaults to `localhost` and can be set with `DAVIDIA_GLOBAL_HOST`.
+
+Sign in as `admin`. Set `DAVIDIA_INITIAL_ADMIN_PASSWORD` before the first start or let the application generate a password in `conf/initial_admin_password` under the working directory. Store it safely and remove the file. Restarting does not reset the password.
+
+`./launch` loads the local configuration. Run the JAR from the application root as shown below.
+
 ```sh
 ./launch
 ```
@@ -16,7 +24,7 @@ Stop the development server before starting the packaged application on port 808
 
 ```sh
 ./build
-java -jar backend/davidia-server/target/davidia.jar
+java -jar backend/davidia-server/target/davidia.jar --spring.config.additional-location=file:./conf/application.yml
 ```
 
 Try [Example](../example/README.md) to run an independent application with a business page.
@@ -30,3 +38,7 @@ Run `./mvnw clean verify` in each backend and `corepack pnpm test` and `corepack
 ## Source layout
 
 Start with `backend/davidia-server` and `frontend/apps/admin-web` for the platform application. Follow the starter into `backend/davidia-core` for backend contracts and `bootstrapAdmin` into `frontend/packages/admin` for the console. Example links these sources with `use-platform`. Run it again after moving either directory.
+
+## Artwork generation
+
+Built-in assets work by default. Set `DAVIDIA_BRANDING_GEMINI_API_KEY` only if domain descriptions may be sent to Gemini. Keep sensitive information out of descriptions.

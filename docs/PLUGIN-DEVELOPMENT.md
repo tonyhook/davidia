@@ -57,7 +57,7 @@ Link the platform and refresh the lockfile in the new project. Regular builds ch
 ./use-platform /path/to/davidia
 (cd frontend && corepack pnpm install --lockfile-only --no-frozen-lockfile)
 ./build
-java -jar backend/orchard-server/target/orchard.jar
+java -jar backend/orchard-server/target/orchard.jar --spring.config.additional-location=file:./conf/application.yml
 ```
 
-Open the [Orchard records page](http://localhost:8080/biz/orchard/records) and check the title, route and messages in both languages.
+Follow the Example setup for MySQL and Redis. In Core, select `orchard` when creating the domain. If you chose `orchard.localhost`, sign in there as the business administrator and open the [Orchard records page](http://orchard.localhost:8080/biz/orchard/records). Check the title, route and messages in both languages.

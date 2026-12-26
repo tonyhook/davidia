@@ -4,21 +4,47 @@
 
 Run these commands from the Example root with JDK 25, Node.js 24 and Corepack. The scripts require a POSIX shell and a filesystem that supports symbolic links. Use `..` for the bundled copy. After copying Example elsewhere, link it to your Davidia source directory again.
 
+## First start
+
+Prepare an empty MySQL 8.4 database and Redis. In the application root copy `conf/application.example.yml` to `conf/application.yml` and configure the connections. Set `DAVIDIA_DB_PASSWORD` and grant the database user permission to run migrations. Use separate databases and Redis instances or logical databases for independent applications.
+
+Sign in as `admin`. Set `DAVIDIA_INITIAL_ADMIN_PASSWORD` before the first start or let the application generate a password in `conf/initial_admin_password` under the working directory. Store it safely and remove the file. Restarting does not reset the password.
+
+## Local development
+
+`./launch` loads `conf/application.yml` and starts the backend and frontend development servers.
+
 ```sh
 ./use-platform /path/to/davidia
 ./launch
 ```
 
-Open `example.code-workspace` in VS Code and visit http://localhost:4200/biz/example/records in your browser. The next build picks up edits to the linked sources.
+With the default development settings, the frontend server listens on port `4200`. Sign in to [Core](http://localhost:4200/) as the global administrator. Installing a plugin does not create a business domain.
 
-Stop the development server and run the packaged application. The JAR serves the admin page at http://localhost:8080/biz/example/records.
+In Core, create a domain for the `example` plugin. Confirm the display name and enter the hostname and the first business administrator’s credentials. Choose a hostname distinct from the Core host. Each deployment can have only one domain for `example`.
+
+## Local access
+
+The examples use `example.localhost`. Substitute the business hostname registered in Core.
+
+Sign in as the business administrator at http://example.localhost:4200/ and open the [example records page](http://example.localhost:4200/biz/example/records).
+
+Stop the development server before building and running the JAR locally. The JAR serves the [example records page](http://example.localhost:8080/biz/example/records) on port `8080`.
 
 ```sh
 ./build
-java -jar backend/example-server/target/example.jar
+java -jar backend/example-server/target/example.jar --spring.config.additional-location=file:./conf/application.yml
 ```
 
+## Server deployment
+
+In the `application.yml` loaded by the server, set `davidia.global-host` to the Core hostname without a scheme or port. The configuration template reads `DAVIDIA_GLOBAL_HOST` and falls back to `localhost`.
+
+Sign in at the address configured for Core. When creating the business domain, enter its actual hostname. Configure the reverse proxy to preserve the original Host header for both entries.
+
 ## VS Code
+
+The next build picks up edits to the linked sources.
 
 After linking the platform, open `example.code-workspace`. Run the default build task to package the JAR or select `Launch application` to start both services. For Java debugging, run `./launch --debug` in the terminal and select `Attach to Java`.
 
