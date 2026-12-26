@@ -1,0 +1,17 @@
+{
+  "name": "@davidia/admin",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.scss": "./src/styles.scss"
+  },
+  "dependencies": {
+    "@davidia/plugin-api": "workspace:*"
+  },
+  "imports": {
+    "#core/*": "./src/app/core/*.ts",
+    "#shared/*": "./src/app/shared/*.ts",
+    "#features/*": "./src/app/features/*.ts"
+  }
+}
