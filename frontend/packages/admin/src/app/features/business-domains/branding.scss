@@ -1,0 +1,24 @@
+img {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.preview {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.illustration {
+  width: 70%;
+}
+
+.icon {
+  width: 18%;
+}
+
+h2,
+p {
+  overflow-wrap: anywhere;
+}

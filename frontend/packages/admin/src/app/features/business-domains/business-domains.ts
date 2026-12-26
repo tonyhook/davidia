@@ -23,6 +23,7 @@ import { injectTranslations, requestErrors, type RequestErrorKey } from '@davidi
 
 import { managementFailure } from '#core/http/management-failure';
 
+import { Branding } from './branding';
 import { BusinessDomainEditor, type BusinessDomainEditorData } from './business-domain-editor';
 import type { BusinessDomain, InstalledPlugin } from './records';
 import { businessDomainTranslations } from './translations';
@@ -126,6 +127,14 @@ export class BusinessDomains {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  branding(row: BusinessDomain) {
+    this.dialog.open(Branding, {
+      width: '30rem',
+      maxWidth: 'calc(100vw - 32px)',
+      data: row,
+    });
   }
 
   installed(slug: string) {

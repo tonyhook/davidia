@@ -1,0 +1,40 @@
+@let t = text();
+@let current = status();
+<h2 mat-dialog-title>{{ t.assets }} · {{ domain.name }}</h2>
+<mat-dialog-content>
+  @if (failed()) {
+    <p role="alert">{{ t.failed }}</p>
+  } @else if (preview(); as assets) {
+    <div class="preview">
+      <img
+        class="illustration"
+        [src]="'data:image/jpeg;base64,' + assets.illustration"
+        [alt]="t.illustration"
+      />
+      <img class="icon" [src]="'data:image/png;base64,' + assets.icon" [alt]="t.icon" />
+    </div>
+  } @else if (!current || current.state === 'RUNNING' || busy()) {
+    <mat-progress-bar mode="indeterminate" />
+    <p role="status">{{ current?.state === 'RUNNING' ? t.generating : t.loading }}</p>
+  } @else {
+    @if (current.state === 'FAILED') {
+      <p role="alert">{{ t.generationFailed }}</p>
+    }
+    @if (!current.configured) {
+      <p>{{ t.notConfigured }}</p>
+    } @else if (!current.canGenerate) {
+      <p>{{ t.needDescription }}</p>
+    } @else {
+      <p>{{ domain.description }}</p>
+      <p>{{ t.send }}</p>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close>{{ t.close }}</button>
+  @if (failed()) {
+    <button matButton (click)="load()">{{ t.retry }}</button>
+  } @else if (current?.canGenerate) {
+    <button matButton="filled" [disabled]="busy()" (click)="load(true)">{{ t.generate }}</button>
+  }
+</mat-dialog-actions>
