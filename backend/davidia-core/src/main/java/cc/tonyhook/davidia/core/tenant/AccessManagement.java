@@ -2,6 +2,7 @@ package cc.tonyhook.davidia.core.tenant;
 
 import static cc.tonyhook.davidia.core.error.InvalidInputException.require;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,6 +12,8 @@ import cc.tonyhook.davidia.core.plugin.Permission;
 import cc.tonyhook.davidia.core.tenant.AccessRepository.Entry;
 import cc.tonyhook.davidia.core.tenant.AccessRepository.Kind;
 import cc.tonyhook.davidia.core.tenant.AccessRepository.Owner;
+import cc.tonyhook.davidia.core.tenant.AccessRepository.Target;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,16 @@ class AccessManagement {
     }
 
     record EditGroup(String name, Set<Long> people, Long version) {
+    }
+
+    record Group(long id, String name) {
+    }
+
+    record Grants(AccessRepository.Role role, List<Person> people, List<Group> groups,
+            Set<Long> directIds, Set<Long> groupIds) {
+    }
+
+    record EditGrants(Set<Long> directIds, Set<Long> groupIds, Long version) {
     }
 
     private final AccessRepository access;
@@ -82,19 +95,80 @@ class AccessManagement {
         Owner owner = owner(actor, true);
         long groupId = save(owner, Kind.GROUP, id, input.name(), input.version());
         var current = access.people(owner, groupId);
+        validatePeople(owner, current, input.people());
+        access.replacePeople(owner, groupId, input.people());
+    }
+
+    private void validatePeople(Owner owner, Set<Long> current, Set<Long> selected) {
         var eligible = people(owner).stream()
                 .filter(person -> person.enabled() || current.contains(person.id()))
                 .map(Person::id)
                 .collect(Collectors.toSet());
 
-        require(input.people() != null && eligible.containsAll(input.people()));
-
-        access.replacePeople(owner, groupId, input.people());
+        require(selected != null && eligible.containsAll(selected));
     }
 
     @Transactional
     public void delete(Actor actor, Kind kind, long id, long version) {
         access.delete(owner(actor, true), kind, id, version);
+    }
+
+    @Transactional(readOnly = true)
+    public Grants grants(Actor actor, long id) {
+        Owner owner = owner(actor, false);
+        var role = access.role(owner, id);
+        var groups = access.groupNames(owner);
+
+        return new Grants(
+                role,
+                people(owner),
+                groups,
+                access.grants(owner.tenant() ? Target.MEMBER : Target.ACCOUNT, id),
+                access.grants(Target.GROUP, id));
+    }
+
+    @Transactional
+    public void assign(Actor actor, long id, EditGrants input) {
+        Owner owner = owner(actor, true);
+        require(input.version() != null && input.groupIds() != null);
+
+        access.touchRole(owner, id, input.version());
+        Target target = owner.tenant() ? Target.MEMBER : Target.ACCOUNT;
+        validatePeople(owner, access.grants(target, id), input.directIds());
+
+        var groups = access.groupNames(owner)
+                .stream()
+                .map(Group::id)
+                .collect(Collectors.toSet());
+        require(groups.containsAll(input.groupIds()));
+
+        access.replaceGrants(target, id, input.directIds());
+        access.replaceGrants(Target.GROUP, id, input.groupIds());
+    }
+
+    String activePlugin(Actor actor) {
+        return access.activePlugin(actor)
+                .orElseThrow(() -> new AccessDeniedException("Inactive account or workspace"));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Permission> effective(Actor actor) {
+        activePlugin(actor);
+
+        var scope = actor.active();
+        var owner = scope == null
+                ? new Owner(actor.bizId(), false)
+                : new Owner(scope.tenantId(), true);
+        long person = scope == null ? actor.userId() : scope.memberId();
+        var granted = access.grantedPermissions(owner, person);
+
+        if (granted.isEmpty()) {
+            return Map.of();
+        }
+
+        var result = new LinkedHashMap<>(permissions(actor));
+        result.keySet().retainAll(granted);
+        return result;
     }
 
     private Owner owner(Actor actor, boolean lock) {

@@ -15,6 +15,7 @@ import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.Permission;
 import cc.tonyhook.davidia.core.plugin.PluginDescriptor;
 import cc.tonyhook.davidia.core.plugin.PluginRegistry;
+import cc.tonyhook.davidia.core.tenant.AccessManagement.EditGrants;
 import cc.tonyhook.davidia.core.tenant.AccessManagement.EditGroup;
 import cc.tonyhook.davidia.core.tenant.AccessManagement.EditRole;
 import cc.tonyhook.davidia.core.tenant.BusinessAccounts.ChangeAccountStatus;
@@ -247,5 +248,91 @@ class AccessManagementTest {
                         new EditRole("Stale", Set.of(), null)));
         accounts.global();
         assertThrows(AccessDeniedException.class, () -> api.roles(null, null, 1L, user));
+    }
+
+    @Test
+    void directAndGroupGrantsRemainIndependentOfPackagesAndAdministration() {
+        var plan = packages.create(1,
+                new EditPackage("Basic", Set.of(READ), Set.of(school), null));
+        api.createRole(school, scope, 1L, user, new EditRole("Reader", Set.of(READ), null));
+        api.createGroup(school,
+                scope,
+                1L,
+                user,
+                new EditGroup("Team", Set.of(scope.memberId()), null));
+        long role = api.roles(school, scope, 1L, user).roles().getFirst().id();
+        long group = api.groups(school, scope, 1L, user).groups().getFirst().id();
+        assertTrue(api.permissions(school, scope, 1L, user).isEmpty());
+
+        var both = new EditGrants(Set.of(scope.memberId()), Set.of(group), 0L);
+        api.assign(school, scope, 1L, user, role, both);
+        assertEquals(Set.of(READ), api.permissions(school, scope, 1L, user).keySet());
+        assertThrows(StaleVersionException.class,
+                () -> api.assign(school, scope, 1L, user, role, both));
+        assertThrows(StaleVersionException.class,
+                () -> api.deleteRole(school, scope, 1L, user, role, 0));
+
+        api.assign(school, scope, 1L, user, role, new EditGrants(Set.of(), Set.of(group), 1L));
+        assertTrue(api.grants(school, scope, 1L, user, role).directIds().isEmpty());
+        assertEquals(Set.of(READ), api.permissions(school, scope, 1L, user).keySet());
+        packages.update(1,
+                plan.id(),
+                new EditPackage("Basic", Set.of(READ), Set.of(), 0L));
+        assertTrue(api.permissions(school, scope, 1L, user).isEmpty());
+        packages.update(1,
+                plan.id(),
+                new EditPackage("Basic", Set.of(READ), Set.of(school), 1L));
+        assertEquals(Set.of(READ), api.permissions(school, scope, 1L, user).keySet());
+
+        api.deleteGroup(school, scope, 1L, user, group, 0);
+        assertTrue(api.permissions(school, scope, 1L, user).isEmpty());
+        assertTrue(api.grants(school, scope, 1L, user, role).groupIds().isEmpty());
+    }
+
+    @Test
+    void grantsRejectForeignTargetsAndDoNotFollowAnAccountIntoATenant() {
+        api.createRole(null, null, 1L, user, new EditRole("Analyst", Set.of(REPORT), null));
+        long role = api.roles(null, null, 1L, user).roles().getFirst().id();
+        api.createGroup(school, scope, 1L, user, new EditGroup("Team", Set.of(), null));
+        long group = api.groups(school, scope, 1L, user).groups().getFirst().id();
+
+        assertThrows(InvalidInputException.class,
+                () -> api.assign(null,
+                        null,
+                        1L,
+                        user,
+                        role,
+                        new EditGrants(Set.of(user), Set.of(group), 0L)));
+        assertThrows(InvalidInputException.class,
+                () -> api.assign(null,
+                        null,
+                        1L,
+                        user,
+                        role,
+                        new EditGrants(Set.of(outsider), Set.of(), 0L)));
+        assertThrows(StaleVersionException.class,
+                () -> api.grants(school, scope, 1L, user, role));
+
+        api.assign(null, null, 1L, user, role, new EditGrants(Set.of(user), Set.of(), 0L));
+        assertEquals(Set.of(REPORT), api.permissions(null, null, 1L, user).keySet());
+        assertTrue(api.permissions(school, scope, 1L, user).isEmpty());
+        assertThrows(AccessDeniedException.class,
+                () -> api.permissions(other, scope, 1L, user));
+
+        api.deleteRole(null, null, 1L, user, role, 1);
+        assertTrue(api.permissions(null, null, 1L, user).isEmpty());
+    }
+
+    @Test
+    void ordinaryMembersCanReadOnlyTheirOwnCurrentPermissions() {
+        var second = context.getBean(Workspaces.class).requireScope(user, other);
+        assertTrue(api.permissions(other, second, 1L, user).isEmpty());
+        assertThrows(AccessDeniedException.class, () -> api.grants(other, second, 1L, user, 1));
+
+        jdbc.sql("UPDATE tenant_member SET session_version = session_version + 1 WHERE id = ?")
+                .param(second.memberId())
+                .update();
+        assertThrows(AccessDeniedException.class,
+                () -> api.permissions(other, second, 1L, user));
     }
 }

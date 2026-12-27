@@ -71,7 +71,8 @@ public final class BusinessFixtures {
                 new ClassPathResource(
                         "db/migration/core/V5__tenant_provisioning.sql"),
                 new ClassPathResource("db/migration/core/V6__tenant_packages.sql"),
-                new ClassPathResource("db/migration/core/V7__roles_and_groups.sql"))
+                new ClassPathResource("db/migration/core/V7__roles_and_groups.sql"),
+                new ClassPathResource("db/migration/core/V8__role_grants.sql"))
                 .execute(db);
         EntryFixtures.createEntries(jdbc);
         access = new EntryAccess(

@@ -1,6 +1,10 @@
 package cc.tonyhook.davidia.core.tenant;
 
+import java.util.Map;
+
+import cc.tonyhook.davidia.core.plugin.Permission;
 import cc.tonyhook.davidia.core.tenant.AccessManagement.Actor;
+import cc.tonyhook.davidia.core.tenant.AccessManagement.EditGrants;
 import cc.tonyhook.davidia.core.tenant.AccessManagement.EditGroup;
 import cc.tonyhook.davidia.core.tenant.AccessManagement.EditRole;
 import cc.tonyhook.davidia.core.tenant.AccessRepository.Kind;
@@ -119,5 +123,41 @@ class AccessController {
             @PathVariable long id,
             @RequestParam long version) {
         service.delete(new Actor(bizId, userId, active), Kind.GROUP, id, version);
+    }
+
+    @GetMapping("/roles/{id}/grants")
+    AccessManagement.Grants grants(
+            @PathVariable(required = false) Long tenantId,
+            @SessionAttribute(name = WorkspaceController.ACTIVE, required = false) Workspaces.Scope active,
+            @AuthenticationPrincipal(expression = "bizId") Long bizId,
+            @AuthenticationPrincipal(expression = "userId") long userId,
+            @PathVariable long id) {
+        return service.grants(new Actor(bizId, userId, active), id);
+    }
+
+    @PutMapping("/roles/{id}/grants")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void assign(
+            @PathVariable(required = false) Long tenantId,
+            @SessionAttribute(name = WorkspaceController.ACTIVE, required = false) Workspaces.Scope active,
+            @AuthenticationPrincipal(expression = "bizId") Long bizId,
+            @AuthenticationPrincipal(expression = "userId") long userId,
+            @PathVariable long id,
+            @RequestBody EditGrants input) {
+        service.assign(new Actor(bizId, userId, active), id, input);
+    }
+
+    @GetMapping("/permissions")
+    @PreAuthorize("""
+            principal.bizId() != null and #bizId == principal.bizId() and #userId == principal.userId()
+            and ((#tenantId == null and #active == null)
+              or (#tenantId != null and #active != null and #tenantId == #active.tenantId()))
+            """)
+    Map<String, Permission> permissions(
+            @PathVariable(required = false) Long tenantId,
+            @SessionAttribute(name = WorkspaceController.ACTIVE, required = false) Workspaces.Scope active,
+            @AuthenticationPrincipal(expression = "bizId") Long bizId,
+            @AuthenticationPrincipal(expression = "userId") long userId) {
+        return service.effective(new Actor(bizId, userId, active));
     }
 }
