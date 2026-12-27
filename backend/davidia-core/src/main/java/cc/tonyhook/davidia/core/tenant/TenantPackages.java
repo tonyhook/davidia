@@ -38,13 +38,17 @@ class TenantPackages {
     }
 
     Map<String, Permission> catalog(long bizId) {
+        return catalog(bizId, Permission.Scope.TENANT);
+    }
+
+    Map<String, Permission> catalog(long bizId, Permission.Scope scope) {
         String slug = jdbc.sql("SELECT plugin_slug FROM biz_domain WHERE id = ? AND enabled")
                 .param(bizId)
                 .query(String.class)
                 .optional()
                 .orElseThrow(ResourceNotFoundException::new);
 
-        return plugins.catalog(slug, Permission.Scope.TENANT);
+        return plugins.catalog(slug, scope);
     }
 
     @Transactional(readOnly = true)
