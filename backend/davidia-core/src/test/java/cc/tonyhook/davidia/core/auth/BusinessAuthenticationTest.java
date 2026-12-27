@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,6 +24,41 @@ class BusinessAuthenticationTest {
     private final BusinessFixtures accounts = new BusinessFixtures();
     private final EntryAccess access = accounts.access;
     private final JdbcClient jdbc = accounts.jdbc;
+
+    @Test
+    void tenantSelectionSuspendsDomainAuthorityUntilExit() throws Exception {
+        accounts.seedBusiness(1, "alpha", "business-test");
+        var request = new MockHttpServletRequest();
+        request.setServerName("alpha.localhost");
+        var filter = new EntryRoleFilter(r -> true, access);
+        var login = accounts.login(request.getServerName());
+        var admin = PlatformRole.BIZ_ADMIN.authority();
+
+        try {
+            SecurityContextHolder.getContext().setAuthentication(login);
+            request.getSession().setAttribute(EntryAccess.ACTIVE_TENANT, 42L);
+            filter.doFilter(request,
+                    new MockHttpServletResponse(),
+                    (
+                            req,
+                            res) -> assertFalse(SecurityContextHolder.getContext()
+                                    .getAuthentication()
+                                    .getAuthorities()
+                                    .contains(admin)));
+
+            request.getSession().removeAttribute(EntryAccess.ACTIVE_TENANT);
+            filter.doFilter(request,
+                    new MockHttpServletResponse(),
+                    (
+                            req,
+                            res) -> assertTrue(SecurityContextHolder.getContext()
+                                    .getAuthentication()
+                                    .getAuthorities()
+                                    .contains(admin)));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
 
     @Test
     void profileReportsAccountOwnershipIndependentlyOfRoles() {

@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class EntryAccess {
+    public static final String ACTIVE_TENANT = "davidia.tenantId";
+
     private final UserRepository users;
     private final EntryResolver entries;
 

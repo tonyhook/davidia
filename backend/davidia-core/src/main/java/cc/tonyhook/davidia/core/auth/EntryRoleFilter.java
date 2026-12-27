@@ -35,8 +35,14 @@ final class EntryRoleFilter extends OncePerRequestFilter {
             FilterChain chain) throws ServletException, IOException {
         var original = SecurityContextHolder.getContext();
         var authentication = original.getAuthentication();
-        var roles = access.roles(authentication, request.getServerName())
+        var available = access.roles(authentication, request.getServerName())
                 .orElseThrow(() -> new AccessDeniedException("Entry access required"));
+
+        var session = request.getSession(false);
+        Set<PlatformRole> roles = session != null
+                && session.getAttribute(EntryAccess.ACTIVE_TENANT) != null
+                        ? Set.of()
+                        : available;
 
         var current = authentication.toBuilder()
                 .authorities(authorities -> refreshRoles(authorities, roles))
