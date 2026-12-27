@@ -1,0 +1,46 @@
+@let t = text();
+<mat-card appearance="outlined">
+  <mat-card-header
+    ><mat-card-title>{{ t.joinTenant }}</mat-card-title></mat-card-header
+  >
+  <mat-card-content>
+    @if (accepted(); as result) {
+      <h2>{{ result.invitation.tenant }}</h2>
+      @if (joined()) {
+        <p>{{ t.joinedTenant }}</p>
+      } @else if (result.invitation.approval) {
+        <p>{{ t.awaitReview }}</p>
+      }
+      @if (failed()) {
+        <p role="alert">{{ t.failed }}</p>
+      }
+    } @else if (preview() === null || failed()) {
+      <p role="alert">{{ t.unavailableInvitation }}</p>
+    } @else if (preview(); as view) {
+      <h2>{{ view.item.invitation.tenant }}</h2>
+      <p>{{ t.invitedBy }} · {{ view.item.invitation.issuer }}</p>
+      @if (view.item.invitation.administrator) {
+        <strong>{{ t.tenantAdmin }}</strong>
+      }
+      @for (role of view.item.roles; track role.id) {
+        <p>{{ role.name }}</p>
+      }
+      <p>{{ t.expires }} · {{ view.item.invitation.expiresAt | date: 'yyyy-MM-dd HH:mm' }}</p>
+    }
+  </mat-card-content>
+  @if (busy() || preview() === undefined) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-card-actions align="end">
+    <a matButton routerLink="/account" replaceUrl>{{ t.backAccount }}</a>
+    @if (preview(); as view) {
+      @if (accepted() && !joined()) {
+        <button matButton="filled" [disabled]="busy()" (click)="refresh()">{{ t.retry }}</button>
+      } @else if (!accepted() && !failed()) {
+        <button matButton="filled" [disabled]="busy()" (click)="accept()">
+          {{ view.item.invitation.approval ? t.submitRequest : t.joinTenant }}
+        </button>
+      }
+    }
+  </mat-card-actions>
+</mat-card>

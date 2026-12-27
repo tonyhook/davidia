@@ -178,6 +178,10 @@ export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConf
           loadComponent: () => import('#features/tenants/workspaces').then((m) => m.Workspaces),
         },
         {
+          path: 'join',
+          loadComponent: () => import('#features/tenants/join-tenant').then((m) => m.JoinTenant),
+        },
+        {
           path: 'account',
           component: AccountPanel,
         },

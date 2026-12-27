@@ -71,7 +71,7 @@ export class AccountPanel {
     const switching = this.switching();
 
     await this.auth.login(username, password);
-    if (!switching && this.auth.user()) {
+    if (!switching && this.auth.user() && !this.router.url.startsWith('/join#')) {
       await this.router.navigateByUrl('/', { replaceUrl: true });
     }
   }

@@ -2,6 +2,15 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const tenantTranslations = defineTranslations({
   en: {
+    invitedBy: 'Invited by',
+    expires: 'Expires',
+    unavailableInvitation:
+      'This invitation is unavailable for your account. Check the link and use a business account that has not joined this tenant.',
+    joinTenant: 'Join tenant',
+    submitRequest: 'Request to join',
+    awaitReview: 'Request sent. After approval, refresh your workspaces to enter the tenant.',
+    joinedTenant: 'You have joined this tenant. Choose it from the workspace menu to enter.',
+    backAccount: 'Back to account',
     accounts: 'Accounts',
     packages: 'Packages',
     roles: 'Roles',
@@ -125,6 +134,15 @@ export const tenantTranslations = defineTranslations({
     denied: 'Access unavailable. Sign in again at the correct address.',
   },
   'zh-CN': {
+    invitedBy: '邀请人',
+    expires: '截止时间',
+    unavailableInvitation:
+      '当前账号无法使用此邀请。请检查链接，并使用尚未加入该租户的本入口业务域账号。',
+    joinTenant: '加入租户',
+    submitRequest: '申请加入',
+    awaitReview: '申请已提交。审批通过后，刷新工作区即可进入租户。',
+    joinedTenant: '已加入该租户，请在工作区菜单中选择进入。',
+    backAccount: '返回账号页面',
     accounts: '账号管理',
     packages: '套餐管理',
     roles: '角色管理',

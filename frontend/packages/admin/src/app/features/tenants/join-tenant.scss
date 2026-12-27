@@ -1,0 +1,9 @@
+mat-card {
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+}
+mat-card-actions {
+  flex-wrap: wrap;
+}
