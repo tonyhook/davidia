@@ -28,6 +28,10 @@ public final class AccountProvisioner {
         users.grantRole(userId, PlatformRole.BIZ_ADMIN);
     }
 
+    public long createBusinessAccount(long namespaceId, String username, String password) {
+        return createAccount(namespaceId, username, password, null);
+    }
+
     public long createTenantAccount(
             long namespaceId,
             long tenantId,
