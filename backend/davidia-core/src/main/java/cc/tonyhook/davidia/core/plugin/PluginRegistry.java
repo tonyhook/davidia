@@ -1,9 +1,11 @@
 package cc.tonyhook.davidia.core.plugin;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
@@ -51,6 +53,21 @@ public final class PluginRegistry {
 
     public Map<String, Permission> catalog() {
         return permissions;
+    }
+
+    public Map<String, Permission> catalog(
+            String slug,
+            Permission.Scope scope) {
+        var result = new TreeMap<String, Permission>();
+        String prefix = slug + ":";
+
+        permissions.forEach((key, permission) -> {
+            if (key.startsWith(prefix) && permission.scope() == scope) {
+                result.put(key, permission);
+            }
+        });
+
+        return Collections.unmodifiableMap(result);
     }
 
     private static void validate(PluginDescriptor descriptor) {

@@ -74,6 +74,27 @@ class PluginRegistryTest {
     }
 
     @Test
+    void catalogSeparatesBusinessAndTenantPermissionsAcrossPlugins() {
+        var tenant = Permission.Scope.TENANT;
+        var business = Permission.Scope.BUSINESS;
+        var read = new Permission(tenant, "record:read", "Read", "查看");
+        var edit = new Permission(business, "record:edit", "Edit", "编辑");
+        var registry = new PluginRegistry(
+                List.of(
+                        plugin("alpha", read, edit),
+                        plugin("alpha-new", read),
+                        plugin("empty")));
+
+        var entries = registry.catalog("alpha", tenant);
+        assertEquals(Set.of("alpha:record:read"), entries.keySet());
+        assertEquals(read, entries.get("alpha:record:read"));
+        assertEquals(Set.of("alpha:record:edit"), registry.catalog("alpha", business).keySet());
+        assertTrue(registry.catalog("empty", tenant).isEmpty());
+        assertTrue(registry.catalog("missing", tenant).isEmpty());
+        assertThrows(UnsupportedOperationException.class, entries::clear);
+    }
+
+    @Test
     void rejectsSameSlugEvenAcrossVersions() {
         BusinessPlugin newer = () -> new PluginDescriptor("example", "Renamed", "2");
 
