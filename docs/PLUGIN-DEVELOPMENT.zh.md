@@ -37,6 +37,8 @@ cd ../records-demo
 
 [业务包入口](../example/frontend/packages/biz-example/src/index.ts) 提供相对路由 `records` 和中英文翻译。[应用入口](../example/frontend/apps/admin-web/src/main.ts) 将业务包交给 `bootstrapAdmin`。宿主拼出 `/biz/example/records`，访问时才加载记录组件。
 
+可选的 `audience` 同时约束菜单和路由。单个身份可写 `audience: 'TENANT_ADMIN'`。数组内任一身份匹配即可，例如 `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']`。同时声明权限点时还必须满足 `permission`。
+
 试着修改业务包里的两条 `records.empty` 文案。切换语言后，记录页应显示对应文案。同步更新翻译测试的预期值，在业务工程的 `frontend` 目录运行 `corepack pnpm test`。
 
 ## 插件标识

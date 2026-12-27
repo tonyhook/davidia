@@ -37,6 +37,8 @@ The application depends on the business module in [example-server/pom.xml](../ex
 
 The [plugin entry point](../example/frontend/packages/biz-example/src/index.ts) supplies the relative route `records` and translations in English and Chinese. The [application entry point](../example/frontend/apps/admin-web/src/main.ts) passes the plugin to `bootstrapAdmin`. The host mounts the page at `/biz/example/records` and loads its component on demand.
 
+The optional `audience` applies to both menu visibility and routing. Use `audience: 'TENANT_ADMIN'` for one audience or `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']` to accept either. Any declared permission is still required.
+
 Edit both translations of `records.empty` and switch languages to see the changes. Update the expected messages in the translation test and run `corepack pnpm test` in the business workspace's `frontend` directory.
 
 ## Plugin identifiers

@@ -1,11 +1,27 @@
 import { inject, InjectionToken, type Signal } from '@angular/core';
-import type { Routes } from '@angular/router';
+import type { Route } from '@angular/router';
 
 export const languages = ['en', 'zh-CN'] as const;
 export type Language = (typeof languages)[number];
 
+export const activeTenantId = new InjectionToken<Signal<number | undefined>>('Active tenant ID');
+
+export type AudienceRole = 'GLOBAL_ADMIN' | 'BIZ_ADMIN' | 'TENANT_ADMIN' | 'TENANT_MEMBER';
+export type Audience = AudienceRole | readonly [AudienceRole, ...AudienceRole[]];
+
+export interface PluginRoute extends Route {
+  permission?: string;
+  /** Any listed audience may enter, subject to the permission check. */
+  audience?: Audience;
+  menu?: {
+    id: string;
+    icon: string;
+    label: (language: Language) => string;
+  };
+}
+
 export interface PluginResourceMap {
-  routes: Routes;
+  routes: PluginRoute[];
   translations: Translations;
 }
 

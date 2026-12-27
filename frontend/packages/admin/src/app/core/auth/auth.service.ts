@@ -3,7 +3,12 @@ import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
 
 import { firstValueFrom } from 'rxjs';
 
-import { requestErrors, type ErrorKey, type RequestErrorKey } from '@davidia/plugin-api';
+import {
+  requestErrors,
+  type AudienceRole,
+  type ErrorKey,
+  type RequestErrorKey,
+} from '@davidia/plugin-api';
 
 import type { accountTranslations } from './account-translations';
 import { SessionToken } from './session-token';
@@ -28,7 +33,13 @@ function throwRequestError(error: unknown, key: AccountErrorKey): never {
 
 const platformRoles = ['GLOBAL_ADMIN', 'BIZ_ADMIN'] as const;
 export type PlatformRole = (typeof platformRoles)[number];
-export type AdminRole = PlatformRole | 'TENANT_ADMIN';
+
+export interface AccessContext {
+  readonly pluginSlug: string | null;
+  readonly tenantId: number | null;
+  readonly audience: readonly AudienceRole[];
+  readonly permissions: ReadonlySet<string>;
+}
 
 interface CurrentUserProfile {
   userId: number;
@@ -66,12 +77,14 @@ export class AuthService {
   private readonly requestErrors = inject(requestErrors);
   private readonly token = inject(SessionToken);
   private readonly session = signal<Session | null>(null);
+  private readonly permissions = signal<ReadonlySet<string>>(new Set());
   private readonly operation = signal<AuthOperation>('idle');
   private readonly failure = signal<AccountErrorKey | RequestErrorKey | null>(null);
 
   // Once a business context has been active, never reuse it for another login.
   private hasOpenedSession = false;
   private revision = 0;
+  private accessRequest?: Promise<boolean>;
   private signingIn?: {
     username: string;
     password: string;
@@ -103,19 +116,27 @@ export class AuthService {
   readonly canOperateBusiness = computed(
     () => this.businessAccount() && this.user()?.platformRoles.includes('BIZ_ADMIN') === true,
   );
-  readonly adminRole = computed<AdminRole | null>(() => {
+  readonly access = computed<AccessContext>(() => {
     const user = this.user();
-    if (!user) {
-      return null;
-    }
-
     const workspace = this.workspace();
+    const audience: AudienceRole[] = [];
     if (workspace) {
-      return workspace.administrator ? 'TENANT_ADMIN' : null;
+      audience.push('TENANT_MEMBER');
+      if (workspace.administrator) {
+        audience.push('TENANT_ADMIN');
+      }
+    } else if (user) {
+      const role = user.bizId === null ? 'GLOBAL_ADMIN' : 'BIZ_ADMIN';
+      if (user.platformRoles.includes(role)) {
+        audience.push(role);
+      }
     }
-
-    const required = user.bizId === null ? 'GLOBAL_ADMIN' : 'BIZ_ADMIN';
-    return user.platformRoles.includes(required) ? required : null;
+    return {
+      pluginSlug: user?.pluginSlug ?? null,
+      tenantId: workspace?.id ?? null,
+      audience,
+      permissions: this.permissions(),
+    };
   });
   readonly busy = computed(() => this.operation() !== 'idle');
   readonly error = this.failure.asReadonly();
@@ -157,7 +178,7 @@ export class AuthService {
       }
 
       this.hasOpenedSession = true;
-      this.session.set({
+      this.publish({
         token,
         user,
         selection,
@@ -223,11 +244,12 @@ export class AuthService {
 
     if (next.token !== current.token) {
       this.token.save(next.token);
+      this.publish(null);
       this.document.location.replace('/');
       return;
     }
 
-    this.session.set({
+    this.publish({
       ...current,
       selection: next.selection,
     });
@@ -248,6 +270,7 @@ export class AuthService {
       }
 
       this.token.save(next);
+      this.publish(null);
       this.document.location.replace('/');
     } catch (error) {
       if (revision === this.revision) {
@@ -274,6 +297,51 @@ export class AuthService {
     }
 
     return this.signingOut;
+  }
+
+  // Grant edits must not join a lookup that started before the edit.
+  invalidateAccess() {
+    this.accessRequest = undefined;
+    this.permissions.set(new Set());
+    void this.refreshAccess();
+  }
+
+  refreshAccess(): Promise<boolean> {
+    if (this.accessRequest) {
+      return this.accessRequest;
+    }
+
+    const session = this.session();
+    if (
+      !session?.user.pluginSlug ||
+      (session.user.tenantOwned && session.selection.active === null)
+    ) {
+      return Promise.resolve(false);
+    }
+
+    const tenant = session.selection.active;
+    const base = tenant === null ? '/api' : '/api/workspaces/' + tenant;
+    const request = firstValueFrom(
+      this.http.get<Record<string, unknown>>(base + '/access/permissions'),
+    )
+      .then((catalog) => new Set(Object.keys(catalog)))
+      .catch(() => null)
+      .then((permissions): boolean => {
+        if (this.accessRequest !== request) {
+          return false;
+        }
+
+        this.accessRequest = undefined;
+        if (this.session() !== session || this.token.value !== session.token) {
+          this.permissions.set(new Set());
+          return false;
+        }
+
+        this.permissions.set(permissions ?? new Set());
+        return permissions !== null;
+      });
+    this.accessRequest = request;
+    return request;
   }
 
   private async signIn(revision: number, username: string, password: string) {
@@ -333,13 +401,13 @@ export class AuthService {
       if (this.hasOpenedSession) {
         // Destroy the old application, including plugin services and in-memory caches.
         // Only the new document may publish the next identity.
-        this.session.set(null);
+        this.publish(null);
         this.document.location.replace('/');
         return;
       }
 
       this.hasOpenedSession = true;
-      this.session.set({
+      this.publish({
         token,
         user,
         selection,
@@ -363,12 +431,17 @@ export class AuthService {
       }
 
       this.token.clear();
-      this.session.set(null);
+      this.publish(null);
     } catch (error) {
       if (!this.signingIn) {
         this.fail(error);
       }
     }
+  }
+
+  private publish(session: Session | null) {
+    this.session.set(session);
+    this.invalidateAccess();
   }
 
   private async authenticate(username: string, password: string) {

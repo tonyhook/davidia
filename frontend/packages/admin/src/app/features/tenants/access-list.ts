@@ -62,6 +62,7 @@ const notificationDurationMs = 3_000;
 export class AccessList {
   private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
   private readonly notices = inject(MatSnackBar);
   private readonly paginator = viewChild(MatPaginator);
   private readonly sort = viewChild(MatSort);
@@ -70,7 +71,7 @@ export class AccessList {
   readonly narrow = toSignal(inject(BreakpointObserver).observe('(max-width: 740px)'));
   readonly kind: AccessKind = inject(ActivatedRoute).snapshot.data['kind'];
   readonly roles = this.kind === 'roles';
-  private readonly path = accessPath(this.kind, inject(AuthService).workspace()?.id);
+  private readonly path = accessPath(this.kind, this.auth.workspace()?.id);
   private readonly language = inject(activeLanguage);
   readonly columns = computed(() => [
     'name',
@@ -193,6 +194,7 @@ export class AccessList {
   }
 
   private notify(message: string) {
+    this.auth.invalidateAccess();
     this.notices.open(message, undefined, { duration: notificationDurationMs });
     void this.refresh();
   }

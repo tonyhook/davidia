@@ -3,34 +3,37 @@ import { Router, ROUTES, type Routes } from '@angular/router';
 
 import { AuthService } from '#core/auth/auth.service';
 
-import { canOpen, type NavigationItem, type NavigationSource, type Page } from './items';
+import {
+  canOpen,
+  inScope,
+  pageMenus,
+  type NavigationSource,
+  type Page,
+  type PageAccess,
+} from './items';
 
-interface AdminMenu extends NavigationItem {
-  readonly access: Page['access'];
-}
-
-export const menus = new InjectionToken<readonly NavigationSource<AdminMenu>[]>('Page menus');
+export const menus = new InjectionToken<readonly NavigationSource[]>('Page menus');
 
 export function providePages(owner: string, pages: readonly Page[]): Provider {
-  const items: AdminMenu[] = [];
-  const routes: Routes = pages.map(({ access, menu, ...route }) => {
-    if (menu) {
-      if (!route.path) {
-        throw new Error('A menu requires a page path');
-      }
-      items.push({
-        ...menu,
-        access,
-        path: '/' + route.path,
-      });
-    }
-
-    return {
-      ...route,
-      canMatch: [requireAccess(access), ...(route.canMatch ?? [])],
-    };
-  });
-
+  const prefix = owner === 'core' ? '' : 'biz/' + owner;
+  const children: Routes = pages.map(({ access, menu: _menu, ...route }) => ({
+    ...route,
+    canMatch: [requireAccess(access), ...(route.canMatch ?? [])],
+  }));
+  const routes: Routes = prefix
+    ? [
+        {
+          path: prefix,
+          // Redirects and unmatched child paths must also stay in the current plugin.
+          canMatch: [requireAccess({ plugin: owner })],
+          children,
+        },
+      ]
+    : children;
+  const source: NavigationSource = {
+    owner,
+    items: pageMenus(pages, prefix ? prefix + '/' : ''),
+  };
   return [
     {
       provide: ROUTES,
@@ -40,15 +43,18 @@ export function providePages(owner: string, pages: readonly Page[]): Provider {
     {
       provide: menus,
       multi: true,
-      useValue: {
-        owner,
-        items,
-      },
+      useValue: source,
     },
   ];
 }
 
-function requireAccess(access: Page['access']) {
-  return () =>
-    canOpen(access, inject(AuthService).adminRole()) || inject(Router).parseUrl('/account');
+function requireAccess(access: PageAccess) {
+  return async () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    if (access.key && inScope(access, auth.access()) && !(await auth.refreshAccess())) {
+      return router.parseUrl('/account');
+    }
+    return canOpen(access, auth.access()) || router.parseUrl('/account');
+  };
 }

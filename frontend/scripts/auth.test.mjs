@@ -149,7 +149,7 @@ test('the entry determines which platform role can open its administration menu'
     await restore;
 
     assert.deepEqual(service.user().platformRoles, platformRoles);
-    assert.equal(service.adminRole(), expected);
+    assert.deepEqual(service.access().audience, expected ? [expected] : []);
   }
 });
 
@@ -422,6 +422,7 @@ test('entering a workspace stores the rotated token before reopening the page', 
   });
   await restore;
 
+  take('access/permissions', 'A').next({});
   const enter = service.changeWorkspace(9, 'enter');
   take('workspaces/9', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
   await enter;
@@ -446,6 +447,7 @@ test('a delayed workspace switch cannot replace a newer session', async () => {
   });
   await restore;
 
+  take('access/permissions', 'A').next({});
   const enter = service.changeWorkspace(9, 'enter');
   token.save('C');
   take('workspaces/9', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
@@ -487,6 +489,11 @@ test('login automatically enters only a sole membership and publishes the rotate
     );
     assert.equal(service.workspace()?.id, count === 1 ? 1 : undefined);
     assert.equal(token.value, count === 1 ? 'B' : 'A');
+    take(count === 1 ? 'workspaces/1/access/permissions' : 'access/permissions', token.value).next(
+      {},
+    );
+    await settle();
+    assert.equal(service.access().tenantId, count === 1 ? 1 : null);
     assert.equal(pending.length, 0);
   }
 });
@@ -568,6 +575,9 @@ test('restoring a tenant account without an active workspace enters its only ten
   assert.equal(token.value, 'B');
   assert.equal(service.workspace().id, 9);
   assert.equal(service.businessAccount(), false);
+  take('workspaces/9/access/permissions', 'B').next({ 'example:ticket:read': {} });
+  await settle();
+  assert.deepEqual(service.access().permissions, new Set(['example:ticket:read']));
 });
 
 test('exit rotates the login and refresh leaves the sole available tenant unselected', async () => {
@@ -580,9 +590,14 @@ test('exit rotates the login and refresh leaves the sole available tenant unsele
   current.take('workspaces', 'A').next({ active: 9, memberships });
   await restore;
 
+  const previous = current.take('workspaces/9/access/permissions', 'A');
   const exit = current.service.changeWorkspace(9, 'exit');
   current.take('workspaces/9/exit', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
   await exit;
+  previous.next({ 'example:record:read': {} });
+  await settle();
+  assert.equal(current.service.access().permissions.size, 0);
+  assert.equal(current.service.access().tenantId, null);
   assert.equal(current.token.value, 'B');
   assert.deepEqual(current.navigations, ['/']);
 
@@ -595,6 +610,7 @@ test('exit rotates the login and refresh leaves the sole available tenant unsele
 
   assert.equal(next.service.user().username, 'power');
   assert.equal(next.service.workspace(), undefined);
+  next.take('access/permissions', 'B').next({});
   assert.equal(next.pending.length, 0);
 });
 
@@ -615,7 +631,7 @@ test('domain operations and tenant administration are mutually exclusive', async
   current.take('workspaces', 'A').next({ active: null, memberships });
   await login;
 
-  assert.equal(current.service.adminRole(), 'BIZ_ADMIN');
+  assert.deepEqual(current.service.access().audience, ['BIZ_ADMIN']);
   assert.equal(current.service.workspace(), undefined);
 
   const next = setup('B');
@@ -626,7 +642,7 @@ test('domain operations and tenant administration are mutually exclusive', async
   await restore;
 
   assert.equal(next.service.canOperateBusiness(), true);
-  assert.equal(next.service.adminRole(), 'TENANT_ADMIN');
+  assert.deepEqual(next.service.access().audience, ['TENANT_MEMBER', 'TENANT_ADMIN']);
   assert.equal(next.service.workspace().administrator, true);
 
   const member = setup('C');
@@ -639,7 +655,7 @@ test('domain operations and tenant administration are mutually exclusive', async
   });
   await resume;
 
-  assert.equal(member.service.adminRole(), null);
+  assert.deepEqual(member.service.access().audience, ['TENANT_MEMBER']);
 });
 
 test('a verified identity can have no local username', async () => {
@@ -668,9 +684,12 @@ test('restoring an expired workspace keeps the account only under the rotated to
   await restore;
 
   assert.equal(service.workspace(), undefined);
-  assert.equal(service.adminRole(), 'BIZ_ADMIN');
+  assert.deepEqual(service.access().audience, ['BIZ_ADMIN']);
   assert.equal(service.authorization(), 'B');
   assert.equal(token.value, 'B');
+  take('access/permissions', 'B').next({ 'example:record:read': {} });
+  await settle();
+  assert.deepEqual(service.access().permissions, new Set(['example:record:read']));
 });
 
 test('losing the workspace while signed in reloads the application with a fresh token', async () => {
@@ -689,9 +708,86 @@ test('losing the workspace while signed in reloads the application with a fresh 
   });
   await restore;
 
+  take('workspaces/9/access/permissions', 'A').next({});
   const refresh = service.refreshWorkspaces();
   take('workspaces', 'A').next({ active: null, memberships: [] }, 'B');
   await refresh;
   assert.equal(token.value, 'B');
   assert.deepEqual(navigations, ['/']);
+});
+
+test('menu and route share an in-flight lookup but never reuse revoked grants', async () => {
+  const { service, take, pending } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({ ...profile('A'), bizId: 7, pluginSlug: 'example', platformRoles: [] });
+  await settle();
+  take('workspaces', 'A').next({
+    active: 9,
+    memberships: [{ id: 9, name: 'School', administrator: false }],
+  });
+  await restore;
+
+  const key = 'example:record:read';
+  const path = 'workspaces/9/access/permissions';
+  const route = service.refreshAccess();
+  take(path, 'A').next({ [key]: {} });
+  assert.equal(pending.length, 0);
+  await route;
+  assert.deepEqual(service.access(), {
+    pluginSlug: 'example',
+    tenantId: 9,
+    audience: ['TENANT_MEMBER'],
+    permissions: new Set([key]),
+  });
+
+  const delayed = service.refreshAccess();
+  const outdated = take(path, 'A');
+  service.invalidateAccess();
+  assert.equal(service.access().permissions.has(key), false);
+
+  const latest = service.refreshAccess();
+  take(path, 'A').next({});
+  await latest;
+  outdated.next({ [key]: {} });
+  assert.equal(await delayed, false);
+  assert.equal(service.access().permissions.has(key), false);
+
+  const restored = service.refreshAccess();
+  take(path, 'A').next({ [key]: {} });
+  await restored;
+  assert.equal(service.access().permissions.has(key), true);
+
+  const failed = service.refreshAccess();
+  take(path, 'A').error(failure(403));
+  assert.equal(await failed, false);
+  assert.equal(service.access().permissions.has(key), false);
+  assert.deepEqual(service.access().audience, ['TENANT_MEMBER']);
+});
+
+test('a delayed permission response cannot repopulate a signed-out session', async () => {
+  const { service, take } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({
+    ...profile('A'),
+    bizId: 7,
+    pluginSlug: 'example',
+    platformRoles: ['BIZ_ADMIN'],
+  });
+  await settle();
+  take('workspaces', 'A').next({ active: null, memberships: [] });
+  await restore;
+
+  const previous = take('access/permissions', 'A');
+  const logout = service.logout();
+  take('logout', 'A').next({});
+  await logout;
+
+  previous.next({ 'example:record:read': {} });
+  await settle();
+  assert.deepEqual(service.access(), {
+    pluginSlug: null,
+    tenantId: null,
+    audience: [],
+    permissions: new Set(),
+  });
 });

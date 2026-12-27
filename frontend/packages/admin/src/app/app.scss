@@ -11,6 +11,9 @@ mat-sidenav {
   width: min(16rem, 85vw);
   padding-inline: 0.75rem;
 }
+mat-nav-list mat-divider {
+  margin: 0.5rem 1rem;
+}
 @media (min-width: 960px) {
   mat-sidenav {
     background: var(--mat-sys-surface-container-low);

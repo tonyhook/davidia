@@ -100,6 +100,9 @@
         @if (items.length) {
           <mat-nav-list [attr.aria-label]="navigationLabel">
             @for (item of items; track item.id) {
+              @if (item.dividerBefore) {
+                <mat-divider />
+              }
               <a
                 mat-list-item
                 [routerLink]="item.path"

@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { assembleNavigation, canOpen } from '../packages/admin/src/app/core/navigation/items.ts';
+import {
+  assembleNavigation,
+  canOpen,
+  inScope,
+  pageMenus,
+  pluginPages,
+  renderNavigation,
+} from '../packages/admin/src/app/core/navigation/items.ts';
+
+function pluginMenu(owner, routes) {
+  return { owner, items: pageMenus(pluginPages(owner, routes), 'biz/' + owner + '/') };
+}
 
 const reports = {
   id: 'reports',
+  access: {},
   path: '/reports',
   label: (language) => (language === 'en' ? 'Reports' : '数据报表'),
   icon: 'table_chart',
@@ -52,17 +64,67 @@ test('one owner cannot reuse an ID or claim a qualified ID', () => {
   );
 });
 
-test('an administration page requires its declared audience', () => {
-  const access = { audience: 'GLOBAL_ADMIN' };
-  assert.equal(canOpen(access, 'GLOBAL_ADMIN'), true);
-  assert.equal(canOpen(access, 'BIZ_ADMIN'), false);
-  assert.equal(canOpen(access, null), false);
+test('plugin menus use the route and permission in their own namespace', () => {
+  const menu = { id: 'records', icon: 'list', label: () => 'Records' };
+  const routes = [{ path: 'records', permission: 'record:read', menu }];
+  const [item] = assembleNavigation([pluginMenu('sample', routes)]);
+
+  assert.equal(item.id, 'sample:records');
+  assert.equal(item.path, '/biz/sample/records');
+  assert.equal(item.access.key, 'sample:record:read');
+  assert.throws(() => pluginMenu('sample', [{ permission: 'other:record:read' }]));
+  assert.throws(() => pluginMenu('sample', [{ permission: '' }]));
+  assert.throws(() => pluginMenu('sample', [{ path: '../admin', menu }]));
 });
 
-test('a shared administration page accepts either administrator', () => {
-  const access = { audience: ['BIZ_ADMIN', 'TENANT_ADMIN'] };
-  assert.equal(canOpen(access, 'BIZ_ADMIN'), true);
-  assert.equal(canOpen(access, 'TENANT_ADMIN'), true);
-  assert.equal(canOpen(access, 'GLOBAL_ADMIN'), false);
-  assert.equal(canOpen(access, null), false);
+test('plugin menus preserve audience alternatives and still require the permission', () => {
+  const audience = ['BIZ_ADMIN', 'TENANT_ADMIN'];
+  const [item] = pluginMenu('sample', [
+    { path: 'reports', menu: reports, permission: 'report:read', audience },
+  ]).items;
+  assert.equal(item.access.key, 'sample:report:read');
+  const context = { pluginSlug: 'sample', permissions: new Set(['sample:report:read']) };
+  for (const audience of [['BIZ_ADMIN'], ['TENANT_MEMBER', 'TENANT_ADMIN']]) {
+    assert.equal(canOpen(item.access, { ...context, audience }), true);
+  }
+  for (const audience of [['GLOBAL_ADMIN'], ['TENANT_MEMBER'], []]) {
+    assert.equal(canOpen(item.access, { ...context, audience }), false);
+  }
+  assert.equal(canOpen({ audience: [] }, { ...context, audience: ['TENANT_ADMIN'] }), false);
+});
+
+test('the route and its menu entry share access requirements, including the plugin boundary', () => {
+  const [page] = pluginPages('sample', [
+    { path: 'reports', menu: reports, permission: 'report:read', audience: 'TENANT_ADMIN' },
+  ]);
+  const [entry] = pageMenus([page], 'biz/sample/');
+  assert.equal(entry.access, page.access);
+  const workspace = {
+    audience: ['TENANT_MEMBER', 'TENANT_ADMIN'],
+    pluginSlug: 'sample',
+    permissions: new Set(['sample:report:read']),
+  };
+  assert.equal(inScope(page.access, workspace), true);
+  assert.equal(canOpen(page.access, workspace), true);
+  assert.equal(canOpen(entry.access, { ...workspace, permissions: new Set() }), false);
+  assert.equal(canOpen(page.access, { ...workspace, audience: ['TENANT_MEMBER'] }), false);
+  assert.equal(canOpen(entry.access, { ...workspace, pluginSlug: 'other' }), false);
+  assert.equal(inScope(page.access, { ...workspace, audience: ['TENANT_MEMBER'] }), false);
+  assert.equal(inScope(entry.access, { ...workspace, pluginSlug: 'other' }), false);
+  assert.equal(inScope(entry.access, { ...workspace, pluginSlug: null }), false);
+  const [hidden] = pluginPages('sample', [{ path: 'hidden' }]);
+  assert.deepEqual(pageMenus([hidden]), []);
+  assert.equal(inScope(hidden.access, { ...workspace, pluginSlug: 'other' }), false);
+});
+
+test('only visible menu owners produce separators', () => {
+  const items = assembleNavigation([
+    { owner: 'core', items: [reports] },
+    { owner: 'sample', items: [reports] },
+    { owner: 'sample', items: [{ ...reports, id: 'second' }] },
+  ]);
+  const separators = (rows) => renderNavigation(rows, 'en').map((item) => item.dividerBefore);
+  assert.deepEqual(separators(items), [false, true, false]);
+  assert.deepEqual(separators(items.slice(1)), [false, false]);
+  assert.deepEqual(separators([]), []);
 });

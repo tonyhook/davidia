@@ -1,13 +1,19 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
+  computed,
   inject,
   provideAppInitializer,
   type ApplicationConfig,
   type Provider,
 } from '@angular/core';
-import { provideRouter, Router, ROUTES, type Routes } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 
-import { activeLanguage, type PluginResource, type PluginResourceMap } from '@davidia/plugin-api';
+import {
+  activeLanguage,
+  activeTenantId,
+  type PluginResource,
+  type PluginResourceMap,
+} from '@davidia/plugin-api';
 
 import { accountTranslations } from '#core/auth/account-translations';
 import { authInterceptor } from '#core/auth/auth.interceptor';
@@ -19,7 +25,7 @@ import { LanguageService } from '#core/i18n/language.service';
 import { providePagination } from '#core/i18n/paginator';
 import { providePluginTranslations } from '#core/i18n/plugin-translations';
 import { shellTranslations } from '#core/i18n/shell-translations';
-import type { Page } from '#core/navigation/items';
+import { pluginPages, type Page } from '#core/navigation/items';
 import { Navigation } from '#core/navigation/navigation';
 import { providePages } from '#core/navigation/pages';
 import { admitPlugins, type SelectedPlugin } from '#core/plugins/registry';
@@ -124,7 +130,7 @@ const adminPages: Page[] = [
 const resourceProviders: {
   [K in keyof PluginResourceMap]: (slug: string, value: PluginResourceMap[K]) => Provider;
 } = {
-  routes: providePluginRoutes,
+  routes: (slug, routes) => providePages(slug, pluginPages(slug, routes)),
   translations: providePluginTranslations,
 };
 
@@ -140,6 +146,13 @@ export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConf
       {
         provide: activeLanguage,
         useFactory: () => inject(LanguageService).activeLanguage,
+      },
+      {
+        provide: activeTenantId,
+        useFactory: () => {
+          const auth = inject(AuthService);
+          return computed(() => auth.workspace()?.id);
+        },
       },
       providePluginTranslations('core', shellTranslations),
       providePluginTranslations('core', accountTranslations),
@@ -191,24 +204,4 @@ function registerResource<K extends keyof PluginResourceMap>(
   }
 
   return resourceProviders[resource.type](slug, resource.value);
-}
-
-function requirePlugin(slug: string) {
-  return () => inject(AuthService).user()?.pluginSlug === slug || inject(Router).parseUrl('/');
-}
-
-function providePluginRoutes(slug: string, children: Routes): Provider {
-  const routes: Routes = [
-    {
-      path: 'biz/' + slug,
-      children,
-      canMatch: [requirePlugin(slug)],
-    },
-  ];
-
-  return {
-    provide: ROUTES,
-    multi: true,
-    useValue: routes,
-  };
 }
