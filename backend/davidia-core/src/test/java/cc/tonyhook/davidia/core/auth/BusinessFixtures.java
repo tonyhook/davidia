@@ -69,7 +69,8 @@ public final class BusinessFixtures {
 
         new ResourceDatabasePopulator(
                 new ClassPathResource(
-                        "db/migration/core/V5__tenant_provisioning.sql"))
+                        "db/migration/core/V5__tenant_provisioning.sql"),
+                new ClassPathResource("db/migration/core/V6__tenant_packages.sql"))
                 .execute(db);
         EntryFixtures.createEntries(jdbc);
         access = new EntryAccess(
