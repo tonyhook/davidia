@@ -1,0 +1,77 @@
+@let t = text();
+<h2 mat-dialog-title>{{ item === 'new' ? t.newPackage : t.editPackage }}</h2>
+<form class="editor-form" #form="ngForm" (ngSubmit)="save(form)">
+  <mat-dialog-content>
+    <div class="fields">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ t.name }}</mat-label><input
+          matInput
+          name="name"
+          [disabled]="busy()"
+          pattern=".*\S.*"
+          required
+          maxlength="128"
+          [ngModel]="item === 'new' ? '' : item.name"
+        />
+        <mat-error>{{ t.required }}</mat-error>
+      </mat-form-field>
+      <fieldset [disabled]="busy()">
+        <legend>{{ t.permissions }} · {{ permissions.size }}</legend>
+        @for (option of options(); track option.key) {
+          <mat-checkbox
+            [checked]="permissions.has(option.key)"
+            (change)="toggle(permissions, option.key, $event.checked)"
+          >
+            {{ option.name }}<small>{{ option.key }}</small>
+          </mat-checkbox>
+        } @empty {
+          <small>{{ t.noPermissions }}</small>
+        }
+        @for (key of removed; track key) {
+          <mat-checkbox
+            [checked]="permissions.has(key)"
+            (change)="toggle(permissions, key, $event.checked)"
+          >
+            {{ key }}<small>{{ t.removedPermission }}</small>
+          </mat-checkbox>
+        }
+      </fieldset>
+      <fieldset [disabled]="busy()">
+        <legend>{{ t.recipients }} · {{ tenantIds.size }}</legend>
+        @for (tenant of data.tenants; track tenant.id) {
+          <mat-checkbox
+            [checked]="tenantIds.has(tenant.id)"
+            (change)="toggle(tenantIds, tenant.id, $event.checked)"
+          >
+            {{ tenant.name }}{{ tenant.enabled ? '' : ' · ' + t.disabled }}
+            <small>{{ tenant.host }} · #{{ tenant.id }}</small>
+          </mat-checkbox>
+        } @empty {
+          <small>{{ t.noTenants }}</small>
+        }
+      </fieldset>
+      @if (error(); as key) {
+        <p role="alert">
+          {{
+            key === 'duplicateKey'
+              ? t.duplicatePackage
+              : key === 'invalid'
+                ? t.invalidPackage
+                : t[key]
+          }}
+        </p>
+      }
+    </div>
+  </mat-dialog-content>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-dialog-actions align="end">
+    <button matButton mat-dialog-close type="button" [disabled]="!canDismiss()">
+      {{ t.cancel }}
+    </button>
+    <button matButton="filled" type="submit" [disabled]="busy() || hasRemoved()">
+      {{ item === 'new' ? t.create : t.save }}
+    </button>
+  </mat-dialog-actions>
+</form>

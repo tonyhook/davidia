@@ -28,6 +28,7 @@ import { BusinessDomains } from '#features/business-domains/business-domains';
 import { businessDomainTranslations } from '#features/business-domains/translations';
 import { BusinessAccounts } from '#features/tenants/business-accounts';
 import { Members } from '#features/tenants/members';
+import { Packages } from '#features/tenants/packages';
 import { Tenants } from '#features/tenants/tenants';
 import { tenantTranslations } from '#features/tenants/translations';
 
@@ -61,6 +62,16 @@ const adminPages: Page[] = [
       label: (language) => tenantTranslations.messages[language].accounts,
     },
     component: BusinessAccounts,
+  },
+  {
+    path: 'packages',
+    access: { audience: 'BIZ_ADMIN' },
+    menu: {
+      id: 'packages',
+      icon: 'inventory_2',
+      label: (language) => tenantTranslations.messages[language].packages,
+    },
+    component: Packages,
   },
   {
     path: 'members',
