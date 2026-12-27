@@ -26,6 +26,7 @@ import { admitPlugins, type SelectedPlugin } from '#core/plugins/registry';
 import { AccountPanel } from '#features/auth/account-panel';
 import { BusinessDomains } from '#features/business-domains/business-domains';
 import { businessDomainTranslations } from '#features/business-domains/translations';
+import { BusinessAccounts } from '#features/tenants/business-accounts';
 import { Tenants } from '#features/tenants/tenants';
 import { tenantTranslations } from '#features/tenants/translations';
 
@@ -49,6 +50,16 @@ const adminPages: Page[] = [
       label: (language) => tenantTranslations.messages[language].tenants,
     },
     component: Tenants,
+  },
+  {
+    path: 'accounts',
+    access: { audience: 'BIZ_ADMIN' },
+    menu: {
+      id: 'accounts',
+      icon: 'manage_accounts',
+      label: (language) => tenantTranslations.messages[language].accounts,
+    },
+    component: BusinessAccounts,
   },
 ];
 

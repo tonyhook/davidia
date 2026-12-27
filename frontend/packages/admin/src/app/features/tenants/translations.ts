@@ -2,6 +2,18 @@ import { defineTranslations } from '@davidia/plugin-api';
 
 export const tenantTranslations = defineTranslations({
   en: {
+    accounts: 'Accounts',
+    managementRole: 'Management role',
+    bizAdmin: 'Business administrator',
+    noRole: 'None',
+    enable: 'Enable account',
+    disable: 'Disable account',
+    disableNotice:
+      'This account will lose access to all its tenants. Existing sessions will be revoked. Memberships and grants will be preserved.',
+    enableNotice: 'This account can sign in again with its existing memberships and grants.',
+    business: 'Create business account',
+    accountName: 'Username',
+
     administrator: 'First administrator',
     newAccount: 'Create account',
     required: 'Enter a name.',
@@ -48,6 +60,18 @@ export const tenantTranslations = defineTranslations({
     denied: 'Access unavailable. Sign in again at the correct address.',
   },
   'zh-CN': {
+    accounts: '账号管理',
+    managementRole: '管理角色',
+    bizAdmin: '业务管理员',
+    noRole: '无',
+    enable: '启用账号',
+    disable: '停用账号',
+    disableNotice:
+      '停用后，该账号将无法访问已加入的所有租户，已有登录会话将失效。成员关系和授权将保留。',
+    enableNotice: '启用后，该账号可以重新登录，原有成员关系和授权继续生效。',
+    business: '新建业务域账号',
+    accountName: '用户名',
+
     administrator: '首位管理员',
     newAccount: '新建账号',
     required: '请输入名称',

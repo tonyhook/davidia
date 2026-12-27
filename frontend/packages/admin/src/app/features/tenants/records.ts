@@ -1,6 +1,17 @@
 export const tenantsPath = '/api/tenants';
 export const tenantEntriesPath = tenantsPath + '/entries';
 
+export const accountsPath = '/api/business-accounts';
+
+export interface BusinessAccount {
+  id: number;
+  username: string | null;
+  host: string;
+  administrator: boolean;
+  enabled: boolean;
+  version: number;
+}
+
 export interface TenantEntry {
   namespaceId: number;
   host: string;

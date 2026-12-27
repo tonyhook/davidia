@@ -1,0 +1,26 @@
+@let t = text();
+@let action = account.enabled ? t.disable : t.enable;
+<h2 mat-dialog-title>{{ action }}</h2>
+<mat-dialog-content>
+  <strong>{{ account.username ?? '#' + account.id }} · {{ account.host }}</strong>
+  <p>{{ account.enabled ? t.disableNotice : t.enableNotice }}</p>
+  @if (error(); as key) {
+    <p role="alert">{{ t[key] }}</p>
+  }
+</mat-dialog-content>
+@if (busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close type="button" [disabled]="!canDismiss()">
+    {{ t.cancel }}
+  </button>
+  <button
+    matButton="filled"
+    type="button"
+    [disabled]="busy() || error() === 'staleVersion'"
+    (click)="save()"
+  >
+    {{ action }}
+  </button>
+</mat-dialog-actions>
