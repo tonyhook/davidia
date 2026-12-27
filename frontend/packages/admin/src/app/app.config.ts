@@ -26,6 +26,8 @@ import { admitPlugins, type SelectedPlugin } from '#core/plugins/registry';
 import { AccountPanel } from '#features/auth/account-panel';
 import { BusinessDomains } from '#features/business-domains/business-domains';
 import { businessDomainTranslations } from '#features/business-domains/translations';
+import { Tenants } from '#features/tenants/tenants';
+import { tenantTranslations } from '#features/tenants/translations';
 
 const adminPages: Page[] = [
   {
@@ -37,6 +39,16 @@ const adminPages: Page[] = [
       label: (language) => businessDomainTranslations.messages[language].domains,
     },
     component: BusinessDomains,
+  },
+  {
+    path: 'tenants',
+    access: { audience: 'BIZ_ADMIN' },
+    menu: {
+      id: 'tenants',
+      icon: 'storefront',
+      label: (language) => tenantTranslations.messages[language].tenants,
+    },
+    component: Tenants,
   },
 ];
 
@@ -63,6 +75,7 @@ export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConf
       providePluginTranslations('core', shellTranslations),
       providePluginTranslations('core', accountTranslations),
       providePluginTranslations('core', businessDomainTranslations),
+      providePluginTranslations('core', tenantTranslations),
       providePages('core', adminPages),
       ...pluginProviders,
       provideDialogs(),
