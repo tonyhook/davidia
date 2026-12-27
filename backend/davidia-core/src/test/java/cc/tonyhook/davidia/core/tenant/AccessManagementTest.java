@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 import cc.tonyhook.davidia.core.auth.BusinessFixtures;
+import cc.tonyhook.davidia.core.auth.EntryAccess;
 import cc.tonyhook.davidia.core.error.InvalidInputException;
 import cc.tonyhook.davidia.core.error.ResourceConflictException;
 import cc.tonyhook.davidia.core.error.StaleVersionException;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -46,25 +48,28 @@ class AccessManagementTest {
     private long user;
     private long outsider;
     private JdbcClient jdbc;
+    private Permission read;
+    private Permission report;
+    private Plugin plugin;
 
     @BeforeEach
     void setup() {
-        var read = new Permission(
+        read = new Permission(
                 Permission.Scope.TENANT,
                 "record:read",
                 "Read records",
                 "查看记录");
-        var report = new Permission(
+        report = new Permission(
                 Permission.Scope.BUSINESS,
                 "report:read",
                 "Read reports",
                 "查看报表");
-        var alpha = new Plugin(
+        plugin = new Plugin(
                 new PluginDescriptor("alpha", "Alpha", "1"),
                 List.of(read, report));
 
         accounts.register(context);
-        context.registerBean(PluginRegistry.class, () -> new PluginRegistry(List.of(alpha)));
+        context.registerBean(PluginRegistry.class, () -> new PluginRegistry(List.of(plugin)));
         context.register(TenantManagementTest.Security.class,
                 TenantRepository.class,
                 MemberRepository.class,
@@ -334,5 +339,57 @@ class AccessManagementTest {
                 .update();
         assertThrows(AccessDeniedException.class,
                 () -> api.permissions(other, second, 1L, user));
+    }
+
+    @Test
+    void pluginChecksTheSelectedTenantAndCurrentGrantOnEveryCall() {
+        var request = new MockHttpServletRequest();
+        var session = request.getSession();
+        var access = new WorkspaceAccess(request, context.getBean(AccessManagement.class));
+        var foreign = new Plugin(new PluginDescriptor("beta", "Beta", "1"), List.of(read));
+
+        api.createRole(null, null, 1L, user, new EditRole("Analyst", Set.of(REPORT), null));
+        long analyst = api.roles(null, null, 1L, user).roles().getFirst().id();
+        api.assign(null, null, 1L, user, analyst, new EditGrants(Set.of(user), Set.of(), 0L));
+        assertEquals(user, access.requireBusinessUser(plugin, report).userId());
+
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireTenantMember(plugin, school));
+        session.setAttribute(EntryAccess.ACTIVE_TENANT, scope);
+        assertEquals(scope.memberId(), access.requireTenantMember(plugin, school).memberId());
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireTenantMember(foreign, school));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireTenantMember(plugin, other));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireBusinessUser(plugin, report));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireTenantMember(plugin, school, read));
+
+        packages.create(1,
+                new EditPackage("Basic", Set.of(READ), Set.of(school), null));
+        api.createRole(school, scope, 1L, user, new EditRole("Reader", Set.of(READ), null));
+        long role = api.roles(school, scope, 1L, user).roles().getFirst().id();
+        api.assign(school,
+                scope,
+                1L,
+                user,
+                role,
+                new EditGrants(Set.of(scope.memberId()), Set.of(), 0L));
+        assertEquals(user, access.requireTenantMember(plugin, school, read).userId());
+        var wrongScope = new Permission(
+                Permission.Scope.BUSINESS,
+                read.key(),
+                read.en(),
+                read.zh());
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireTenantMember(plugin, school, wrongScope));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireTenantMember(foreign, school, read));
+
+        api.deleteRole(school, scope, 1L, user, role, 1);
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireTenantMember(plugin, school, read));
+        assertEquals(school, access.requireTenantMember(plugin, school).tenantId());
     }
 }

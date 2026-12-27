@@ -29,6 +29,8 @@ Independent registration in a mini program and the console can create two accoun
 
 [ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) implements `BusinessPlugin`. `descriptor()` supplies an identifier, name and version. `permissions()` lists permissions and defaults to an empty list. The plugin uses `Permission.Scope.TENANT` for record access. The platform registers the relative permission `record:read` as `example:record:read`. This illustrates the permission catalog. The page itself displays a static message.
 
+Call `PluginAccess.requireTenantMember` to check membership. Use the overload with a permission to check access. Use `requireBusinessUser` for domain operations.
+
 The application depends on the business module in [example-server/pom.xml](../example/backend/example-server/pom.xml). [ExampleApplication](../example/backend/example-server/src/main/java/cc/tonyhook/example/ExampleApplication.java) selects the package to scan. The plugin uses the platform contracts without importing the application.
 
 ## Admin page

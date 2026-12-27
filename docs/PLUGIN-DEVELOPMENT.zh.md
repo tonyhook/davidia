@@ -29,6 +29,8 @@ cd ../records-demo
 
 [ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 实现 `BusinessPlugin`。`descriptor()` 提供标识、名称和版本。`permissions()` 列出权限，默认为空。Example 用 `Permission.Scope.TENANT` 声明租户级权限 `record:read`。平台将其登记为 `example:record:read`。这里声明的是权限目录，示例页面目前只显示静态提示。
 
+调用 `PluginAccess.requireTenantMember` 校验成员资格。需要校验权限时使用带权限参数的重载。业务域操作使用 `requireBusinessUser`。
+
 应用在 [example-server/pom.xml](../example/backend/example-server/pom.xml) 中依赖业务模块。[ExampleApplication](../example/backend/example-server/src/main/java/cc/tonyhook/example/ExampleApplication.java) 指定插件的组件扫描范围。插件只依赖平台契约，无需引用启动类。
 
 ## 后台页面
