@@ -5,6 +5,7 @@ import {
   accessEdit,
   accessPath,
   choices,
+  grantSelections,
 } from '../packages/admin/src/app/features/tenants/access-model.ts';
 
 test('workspace routes keep business and tenant operations separate', () => {
@@ -45,4 +46,26 @@ test('group choices preserve numeric identity across duplicate and missing usern
     name: 'Staff',
     people: [2],
   });
+});
+
+test('group grants do not select people with matching IDs or reactivate suspended accounts', () => {
+  const grants = {
+    directIds: [2],
+    groupIds: [1],
+    people: [
+      { id: 1, enabled: true },
+      { id: 2, enabled: false },
+      { id: 3, enabled: false },
+    ],
+  };
+  const { direct, groups, people } = grantSelections(grants);
+
+  assert.deepEqual(
+    people.map((person) => person.id),
+    [1, 2],
+  );
+  assert.deepEqual([...direct], [2]);
+  direct.delete(2);
+  assert.deepEqual([...groups], [1]);
+  assert.deepEqual(grants.directIds, [2]);
 });

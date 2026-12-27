@@ -35,7 +35,9 @@ import {
   type AccessEntry,
   type AccessKind,
   type Directory,
+  type RoleGrants,
 } from './access-model';
+import { RoleGrantsEditor, type RoleGrantsData } from './role-grants';
 import { tenantTranslations } from './translations';
 
 const notificationDurationMs = 3_000;
@@ -138,6 +140,34 @@ export class AccessList {
     }
   }
 
+  async assign(item: AccessEntry) {
+    const path = this.path + '/' + item.id + '/grants';
+    this.busy.set(true);
+
+    try {
+      const grants = await firstValueFrom(this.http.get<RoleGrants>(path));
+      this.dialog
+        .open<RoleGrantsEditor, RoleGrantsData, boolean>(RoleGrantsEditor, {
+          width: '32rem',
+          maxWidth: 'calc(100vw - 32px)',
+          data: {
+            path,
+            grants,
+          },
+        })
+        .afterClosed()
+        .subscribe((saved) => {
+          if (saved) {
+            this.notify(this.text().saved);
+          }
+        });
+    } catch (error) {
+      this.error.set(managementFailure(error) === 'denied' ? 'denied' : this.errors.resolve(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   open(item: AccessEntry | 'new', remove = false) {
     this.dialog
       .open<AccessEditor, AccessEditorData, boolean>(AccessEditor, {
@@ -158,10 +188,12 @@ export class AccessList {
         }
 
         const t = this.text();
-        this.notices.open(remove ? t.deleted : item === 'new' ? t.created : t.saved, undefined, {
-          duration: notificationDurationMs,
-        });
-        void this.refresh();
+        this.notify(remove ? t.deleted : item === 'new' ? t.created : t.saved);
       });
+  }
+
+  private notify(message: string) {
+    this.notices.open(message, undefined, { duration: notificationDurationMs });
+    void this.refresh();
   }
 }

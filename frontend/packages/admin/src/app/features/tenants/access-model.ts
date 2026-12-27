@@ -95,3 +95,22 @@ export function accessEdit(
     ...(item === 'new' ? {} : { version: item.version }),
   };
 }
+
+export interface RoleGrants {
+  role: Pick<AccessEntry, 'id' | 'name' | 'version'>;
+  people: Person[];
+  groups: { id: number; name: string }[];
+  directIds: number[];
+  groupIds: number[];
+}
+
+export function grantSelections(grants: RoleGrants) {
+  const direct = new Set(grants.directIds);
+  const groups = new Set(grants.groupIds);
+
+  return {
+    direct,
+    groups,
+    people: grants.people.filter((person) => person.enabled || direct.has(person.id)),
+  };
+}

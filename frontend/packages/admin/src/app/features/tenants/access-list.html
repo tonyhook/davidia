@@ -60,6 +60,17 @@
     <ng-container matColumnDef="actions">
       <th mat-header-cell *matHeaderCellDef>{{ t.actions }}</th>
       <td mat-cell *matCellDef="let row">
+        @if (roles) {
+          <button
+            matIconButton
+            [matTooltip]="t.assignRole"
+            [attr.aria-label]="t.assignRole + ' ' + row.name"
+            (click)="assign(row)"
+            [disabled]="busy() || !!error()"
+          >
+            <mat-icon>person_add</mat-icon>
+          </button>
+        }
         <button
           matIconButton
           [matTooltip]="t.edit"

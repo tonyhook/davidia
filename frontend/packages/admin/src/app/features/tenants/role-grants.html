@@ -1,0 +1,56 @@
+@let t = text();
+<h2 mat-dialog-title>{{ t.assignRole }} · {{ data.grants.role.name }}</h2>
+<form class="editor-form" (submit)="$event.preventDefault(); save()">
+  <mat-dialog-content>
+    <div class="fields">
+      <fieldset>
+        <legend>{{ t.directGrants }} · {{ selection.direct.size }}</legend>
+        @for (person of selection.people; track person.id) {
+          <mat-checkbox
+            [disabled]="busy()"
+            [checked]="selection.direct.has(person.id)"
+            (change)="toggle(selection.direct, person.id, $event.checked)"
+          >
+            {{ person.username ?? '#' + person.id }}
+            @if (person.host) {
+              <small>{{ person.host }}</small>
+            }
+            @if (!person.enabled) {
+              <small>{{ t.disabled }}</small>
+            }
+          </mat-checkbox>
+        } @empty {
+          <small>{{ t.noChoices }}</small>
+        }
+      </fieldset>
+      <fieldset>
+        <legend>{{ t.groups }} · {{ selection.groups.size }}</legend>
+        @for (group of data.grants.groups; track group.id) {
+          <mat-checkbox
+            [disabled]="busy()"
+            [checked]="selection.groups.has(group.id)"
+            (change)="toggle(selection.groups, group.id, $event.checked)"
+          >
+            {{ group.name }}
+          </mat-checkbox>
+        } @empty {
+          <small>{{ t.noChoices }}</small>
+        }
+      </fieldset>
+      @if (error(); as key) {
+        <p role="alert">
+          {{ key === 'invalid' || key === 'duplicateKey' ? t.invalidAccess : t[key] }}
+        </p>
+      }
+    </div>
+  </mat-dialog-content>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close [disabled]="!canDismiss()">
+      {{ t.cancel }}
+    </button>
+    <button matButton="filled" [disabled]="busy()" type="submit">{{ t.save }}</button>
+  </mat-dialog-actions>
+</form>
