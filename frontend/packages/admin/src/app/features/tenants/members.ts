@@ -9,6 +9,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
@@ -24,6 +25,7 @@ import { AuthService } from '#core/auth/auth.service';
 import { managementFailure } from '#core/http/management-failure';
 
 import { AccountEditor, type AccountAction } from './account-editor';
+import { MemberChange, type MemberChangeData, type MemberChangeResult } from './member-change';
 import { tenantTranslations } from './translations';
 
 interface Member {
@@ -32,6 +34,8 @@ interface Member {
   administrator: boolean;
   tenantOwned: boolean;
   enabled: boolean;
+  membershipEnabled: boolean;
+  accountEnabled: boolean;
 }
 
 type StatusFilter = 'all' | 'enabled' | 'disabled';
@@ -39,6 +43,7 @@ type StatusFilter = 'all' | 'enabled' | 'disabled';
 @Component({
   selector: 'app-members',
   imports: [
+    MatMenuModule,
     MatProgressBarModule,
     MatButtonModule,
     MatCardModule,
@@ -70,6 +75,7 @@ export class Members {
     'username',
     ...(!this.narrow()?.matches ? ['tenantOwned', 'administrator'] : []),
     'enabled',
+    'actions',
   ]);
   readonly rows = new MatTableDataSource<Member>();
   readonly query = signal('');
@@ -120,6 +126,33 @@ export class Members {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  change(member: Member, change: MemberChangeData['change']) {
+    const workspace = this.workspace();
+    if (!workspace?.administrator) {
+      return;
+    }
+
+    this.dialog
+      .open<MemberChange, MemberChangeData, MemberChangeResult>(MemberChange, {
+        width: '28rem',
+        maxWidth: 'calc(100vw - 32px)',
+        data: {
+          tenantId: workspace.id,
+          id: member.id,
+          name: member.username ?? '#' + member.id,
+          change,
+        },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.currentMember) {
+          window.location.replace('/');
+        } else if (result) {
+          void this.refresh();
+        }
+      });
   }
 
   open() {

@@ -1,0 +1,29 @@
+@let t = text();
+<h2 mat-dialog-title>{{ t[data.change] }}</h2>
+<mat-dialog-content>
+  <strong>{{ data.name }}</strong>
+  @switch (data.change) {
+    @case ('APPOINT') {
+      <p>{{ t.appointHint }}</p>
+    }
+    @case ('REVOKE') {
+      <p>{{ t.revokeHint }}</p>
+    }
+    @case ('SUSPEND') {
+      <p>{{ t.suspendHint }}</p>
+    }
+    @case ('RESTORE') {
+      <p>{{ t.restoreHint }}</p>
+    }
+  }
+  @if (error(); as key) {
+    <p role="alert">{{ key === 'duplicateKey' ? t.memberConflict : t[key] }}</p>
+  }
+</mat-dialog-content>
+@if (busy()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+<mat-dialog-actions align="end">
+  <button matButton mat-dialog-close [disabled]="!canDismiss()">{{ t.cancel }}</button>
+  <button matButton="filled" [disabled]="busy()" (click)="confirm()">{{ t[data.change] }}</button>
+</mat-dialog-actions>

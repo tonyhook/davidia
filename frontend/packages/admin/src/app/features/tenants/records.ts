@@ -19,6 +19,7 @@ export interface TenantEntry {
 }
 
 export interface Tenant {
+  activeAdministrators: number;
   namespaceId: number;
   host: string;
   id: number;

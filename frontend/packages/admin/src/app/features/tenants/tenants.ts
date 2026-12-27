@@ -62,7 +62,7 @@ export class Tenants {
   readonly narrow = toSignal(inject(BreakpointObserver).observe('(max-width: 740px)'));
   readonly columns = computed(() => [
     'name',
-    ...(!this.narrow()?.matches ? ['host'] : []),
+    ...(!this.narrow()?.matches ? ['host', 'activeAdministrators'] : []),
     'enabled',
     'actions',
   ]);
@@ -143,7 +143,7 @@ export class Tenants {
       });
   }
 
-  open(item: Tenant | 'new') {
+  open(item: Tenant | 'new', recovery = false) {
     this.dialog
       .open<TenantEditor, TenantEditorData, Tenant>(TenantEditor, {
         width: '32rem',
@@ -151,6 +151,7 @@ export class Tenants {
         data: {
           item,
           entries: this.entries(),
+          recovery,
         },
       })
       .afterClosed()

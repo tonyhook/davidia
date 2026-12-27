@@ -66,13 +66,17 @@
       <td mat-cell *matCellDef="let row">
         <strong>{{ row.name }}</strong>
         @if (narrow()?.matches) {
-          <small>{{ row.host }}</small>
+          <small>{{ row.host }} · {{ t.activeAdmins }} {{ row.activeAdministrators }}</small>
         }
       </td>
     </ng-container>
     <ng-container matColumnDef="host">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.entry }}</th>
       <td mat-cell *matCellDef="let row">{{ row.host }}</td>
+    </ng-container>
+    <ng-container matColumnDef="activeAdministrators">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.activeAdmins }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.activeAdministrators }}</td>
     </ng-container>
     <ng-container matColumnDef="enabled">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.status }}</th>
@@ -98,6 +102,17 @@
         >
           <mat-icon>edit</mat-icon>
         </button>
+        @if (row.enabled && row.activeAdministrators === 0) {
+          <button
+            matIconButton
+            [matTooltip]="t.recover"
+            [attr.aria-label]="t.recover + ' ' + row.name"
+            (click)="open(row, true)"
+            [disabled]="busy() || !!error()"
+          >
+            <mat-icon>admin_panel_settings</mat-icon>
+          </button>
+        }
       </td>
     </ng-container>
     <tr mat-header-row *matHeaderRowDef="columns()"></tr>

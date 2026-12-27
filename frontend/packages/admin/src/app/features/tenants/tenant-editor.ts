@@ -29,6 +29,7 @@ import { tenantTranslations } from './translations';
 export interface TenantEditorData {
   item: Tenant | 'new';
   entries: TenantEntry[];
+  recovery: boolean;
 }
 
 @Component({
@@ -51,6 +52,7 @@ export class TenantEditor implements DialogDismissal {
   readonly text = injectTranslations(tenantTranslations);
   private readonly data = inject<TenantEditorData>(MAT_DIALOG_DATA);
   readonly item = this.data.item;
+  readonly recovery = this.data.recovery;
   readonly entries = this.data.entries;
   readonly enabled = signal(this.item === 'new' || this.item.enabled);
   readonly busy = signal(false);
@@ -66,7 +68,9 @@ export class TenantEditor implements DialogDismissal {
   }
 
   ngOnInit() {
-    if (this.item === 'new' && this.entries.length === 1) {
+    if (this.item !== 'new' && this.recovery) {
+      void this.selectEntry(this.item.namespaceId);
+    } else if (this.item === 'new' && this.entries.length === 1) {
       void this.selectEntry(this.entries[0].namespaceId);
     }
   }
@@ -122,11 +126,16 @@ export class TenantEditor implements DialogDismissal {
               namespaceId:
                 this.entries.length === 1 ? this.entries[0].namespaceId : form.value.namespaceId,
             })
-          : this.http.put<Tenant>(tenantsPath + '/' + this.item.id, {
-              ...body,
-              enabled: this.enabled(),
-              version: this.item.version,
-            }),
+          : this.recovery
+            ? this.http.post<Tenant>(
+                tenantsPath + '/' + this.item.id + '/administrator',
+                firstAdministrator(this.administratorId(), form.value),
+              )
+            : this.http.put<Tenant>(tenantsPath + '/' + this.item.id, {
+                ...body,
+                enabled: this.enabled(),
+                version: this.item.version,
+              }),
       );
 
       this.ref.close(result);

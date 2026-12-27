@@ -82,6 +82,34 @@
         >
       </td>
     </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef>{{ t.actions }}</th>
+      <td mat-cell *matCellDef="let row">
+        <button
+          matIconButton
+          [matMenuTriggerFor]="actions"
+          [attr.aria-label]="t.actions + ' ' + row.username"
+          [disabled]="busy()"
+        >
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #actions="matMenu">
+          <button
+            mat-menu-item
+            [disabled]="!row.administrator && !row.enabled"
+            (click)="change(row, row.administrator ? 'REVOKE' : 'APPOINT')"
+          >
+            {{ row.administrator ? t.REVOKE : t.APPOINT }}
+          </button>
+          <button
+            mat-menu-item
+            (click)="change(row, row.membershipEnabled ? 'SUSPEND' : 'RESTORE')"
+          >
+            {{ row.membershipEnabled ? t.SUSPEND : t.RESTORE }}
+          </button>
+        </mat-menu>
+      </td>
+    </ng-container>
     <tr mat-header-row *matHeaderRowDef="columns()"></tr>
     <tr mat-row *matRowDef="let row; columns: columns()"></tr>
     <tr *matNoDataRow>
