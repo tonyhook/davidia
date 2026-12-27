@@ -66,6 +66,8 @@ class TenantPackagesTest {
         context.register(TenantManagementTest.Security.class,
                 TenantRepository.class,
                 TenantPackages.class,
+                MemberRepository.class,
+                TenantPermissionController.class,
                 PackageController.class);
         context.refresh();
 
@@ -136,6 +138,36 @@ class TenantPackagesTest {
         var foreign = new EditPackage("Other", Set.of(), Set.of(other), 1L);
         assertThrows(StaleVersionException.class, () -> api.update(plan.id(), foreign, 2L));
         assertEquals(Set.of(WRITE), packages.available(1, school).keySet());
+    }
+
+    @Test
+    void administratorSeesOnlyTheActiveTenantsCurrentPermissions() {
+        var jdbc = context.getBean(JdbcClient.class);
+        var tenants = context.getBean(TenantRepository.class);
+        var endpoint = context.getBean(TenantPermissionController.class);
+        long namespace = tenants.findEntries(1).getFirst().namespaceId();
+        long user = tenants.candidates(1, namespace).getFirst().id();
+        long member = tenants.insertMember(namespace, school, user);
+        var scope = new Workspaces(jdbc).requireScope(user, school);
+        var input = new EditPackage("Basic", Set.of(READ), Set.of(school), null);
+        var plan = api.create(input, 1L);
+
+        assertThrows(AccessDeniedException.class,
+                () -> endpoint.permissions(scope, school, user, 1L));
+        tenants.grantRole(member, TenantPlatformRole.TENANT_ADMIN);
+        assertThrows(AccessDeniedException.class,
+                () -> endpoint.permissions(null, school, user, 1L));
+        assertThrows(AccessDeniedException.class,
+                () -> endpoint.permissions(scope, other, user, 1L));
+        assertEquals(Set.of(READ), endpoint.permissions(scope, school, user, 1L).keySet());
+
+        api.update(plan.id(), new EditPackage("Basic", Set.of(READ), Set.of(), 0L), 1L);
+        assertTrue(endpoint.permissions(scope, school, user, 1L).isEmpty());
+
+        tenants.update(1, school, "School", false, 0);
+        tenants.update(1, school, "School", true, 1);
+        assertThrows(AccessDeniedException.class,
+                () -> endpoint.permissions(scope, school, user, 1L));
     }
 
     @Test
