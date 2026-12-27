@@ -1,0 +1,6 @@
+@use '../../../styles/management-list';
+
+.mat-column-name,
+.mat-column-key {
+  overflow-wrap: anywhere;
+}

@@ -29,6 +29,7 @@ import { businessDomainTranslations } from '#features/business-domains/translati
 import { BusinessAccounts } from '#features/tenants/business-accounts';
 import { Members } from '#features/tenants/members';
 import { Packages } from '#features/tenants/packages';
+import { TenantPermissions } from '#features/tenants/tenant-permissions';
 import { Tenants } from '#features/tenants/tenants';
 import { tenantTranslations } from '#features/tenants/translations';
 
@@ -82,6 +83,16 @@ const adminPages: Page[] = [
       label: (language) => tenantTranslations.messages[language].members,
     },
     component: Members,
+  },
+  {
+    path: 'permissions',
+    access: { audience: 'TENANT_ADMIN' },
+    menu: {
+      id: 'permissions',
+      icon: 'verified_user',
+      label: (language) => tenantTranslations.messages[language].availablePermissions,
+    },
+    component: TenantPermissions,
   },
 ];
 
