@@ -94,6 +94,16 @@ const adminPages: Page[] = [
     component: Members,
   },
   {
+    path: 'invitations',
+    access: { audience: 'TENANT_MEMBER' },
+    menu: {
+      id: 'invitations',
+      icon: 'group_add',
+      label: (language) => tenantTranslations.messages[language].invitations,
+    },
+    loadComponent: () => import('#features/tenants/invitations').then((m) => m.Invitations),
+  },
+  {
     path: 'permissions',
     access: { audience: 'TENANT_ADMIN' },
     menu: {

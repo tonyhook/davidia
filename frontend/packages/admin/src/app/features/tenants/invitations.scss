@@ -1,0 +1,10 @@
+@use '../../../styles/management-list';
+
+.mat-column-name,
+.mat-column-roles {
+  overflow-wrap: anywhere;
+}
+
+.mat-column-status {
+  white-space: nowrap;
+}
