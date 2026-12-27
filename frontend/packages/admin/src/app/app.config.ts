@@ -100,6 +100,13 @@ export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConf
           redirectTo: () => inject(Navigation).home(),
         },
         {
+          path: 'workspaces',
+          canMatch: [
+            () => inject(AuthService).businessAccount() || inject(Router).parseUrl('/account'),
+          ],
+          loadComponent: () => import('#features/tenants/workspaces').then((m) => m.Workspaces),
+        },
+        {
           path: 'account',
           component: AccountPanel,
         },
@@ -110,7 +117,7 @@ export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConf
         },
         {
           path: '**',
-          redirectTo: '',
+          redirectTo: () => inject(Navigation).home(),
         },
       ]),
     ],

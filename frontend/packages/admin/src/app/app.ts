@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -19,6 +20,7 @@ import { shellTranslations } from '#core/i18n/shell-translations';
 import { Navigation } from '#core/navigation/navigation';
 import { Appearance } from '#core/preferences/appearance';
 import { AccountPanel } from '#features/auth/account-panel';
+import { tenantTranslations } from '#features/tenants/translations';
 import { PreferenceActions } from '#shared/preferences/preference-actions';
 
 @Component({
@@ -47,6 +49,8 @@ export class AdminApp {
   readonly auth = inject(AuthService);
   readonly text = injectTranslations(shellTranslations);
   readonly account = injectTranslations(accountTranslations);
+  readonly tenantText = injectTranslations(tenantTranslations);
+  private readonly notices = inject(MatSnackBar);
   readonly navigation = inject(Navigation);
 
   constructor() {
@@ -64,5 +68,13 @@ export class AdminApp {
           ? this.text()['shell.header.productName']
           : this.account()['auth.login.actions.submit']);
     });
+  }
+
+  async switchWorkspace(id: number, action: 'enter' | 'exit' = 'enter') {
+    try {
+      await this.auth.changeWorkspace(id, action);
+    } catch {
+      this.notices.open(this.tenantText().failed, undefined, { duration: 3000 });
+    }
   }
 }

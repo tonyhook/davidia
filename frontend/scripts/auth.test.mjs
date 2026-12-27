@@ -95,6 +95,15 @@ function setup(value = null) {
     const item = pending.shift();
     assert.equal(item?.path, '/api/' + path);
     assert.equal(item.token, expected);
+    if (path === 'workspaces') {
+      return {
+        next: (body, authorization) =>
+          item.response.next({
+            body,
+            headers: new HttpHeaders(authorization ? { Authorization: authorization } : {}),
+          }),
+      };
+    }
     return item.response;
   }
 
@@ -112,6 +121,7 @@ const profile = (username) => ({
   bizId: null,
   pluginSlug: null,
   entryName: 'Davidia',
+  tenantOwned: false,
   platformRoles: ['GLOBAL_ADMIN'],
 });
 const failure = (status) => new HttpErrorResponse({ status });
@@ -132,6 +142,10 @@ test('the entry determines which platform role can open its administration menu'
       pluginSlug: bizId === null ? null : 'example',
       platformRoles,
     });
+    if (bizId !== null) {
+      await settle();
+      take('workspaces', 'A').next({ active: null, memberships: [] });
+    }
     await restore;
 
     assert.deepEqual(service.user().platformRoles, platformRoles);
@@ -390,4 +404,294 @@ test('login, profile and logout requests each use the authentication timeout', a
   assert.equal(pending[0].timeout, 8_000);
   take('logout', 'A').next(null);
   await logout;
+});
+
+test('entering a workspace stores the rotated token before reopening the page', async () => {
+  const { service, take, token, navigations } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({
+    ...profile('teacher'),
+    bizId: 7,
+    pluginSlug: 'example',
+    platformRoles: [],
+  });
+  await settle();
+  take('workspaces', 'A').next({
+    active: null,
+    memberships: [{ id: 9, name: 'School', administrator: true }],
+  });
+  await restore;
+
+  const enter = service.changeWorkspace(9, 'enter');
+  take('workspaces/9', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
+  await enter;
+
+  assert.equal(token.value, 'B');
+  assert.deepEqual(navigations, ['/']);
+});
+
+test('a delayed workspace switch cannot replace a newer session', async () => {
+  const { service, take, token, navigations } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({
+    ...profile('teacher'),
+    bizId: 7,
+    pluginSlug: 'example',
+    platformRoles: [],
+  });
+  await settle();
+  take('workspaces', 'A').next({
+    active: null,
+    memberships: [{ id: 9, name: 'School', administrator: true }],
+  });
+  await restore;
+
+  const enter = service.changeWorkspace(9, 'enter');
+  token.save('C');
+  take('workspaces/9', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
+
+  await assert.rejects(enter);
+  assert.equal(token.value, 'C');
+  assert.deepEqual(navigations, []);
+});
+
+test('login automatically enters only a sole membership and publishes the rotated session', async () => {
+  for (const count of [0, 1, 2]) {
+    const { service, issue, take, token, pending } = setup();
+    const login = service.login('teacher', 'password');
+    await issue('A');
+    take('me', 'A').next({
+      ...profile('teacher'),
+      bizId: 7,
+      pluginSlug: 'example',
+      platformRoles: [],
+    });
+    await settle();
+
+    const memberships = Array.from({ length: count }, (_, index) => ({
+      id: index + 1,
+      name: String(index),
+      administrator: true,
+    }));
+    take('workspaces', 'A').next({ active: null, memberships });
+    if (count === 1) {
+      await settle();
+      assert.equal(service.user(), null);
+      take('workspaces/1', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
+    }
+    await login;
+
+    assert.deepEqual(
+      service.memberships(),
+      memberships.map((item) => ({ ...item, label: item.name })),
+    );
+    assert.equal(service.workspace()?.id, count === 1 ? 1 : undefined);
+    assert.equal(token.value, count === 1 ? 'B' : 'A');
+    assert.equal(pending.length, 0);
+  }
+});
+
+test('workspace labels distinguish namesakes without changing tenant names', async () => {
+  const { service, take } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({
+    ...profile('teacher'),
+    bizId: 7,
+    pluginSlug: 'example',
+    tenantOwned: false,
+    platformRoles: [],
+  });
+  await settle();
+
+  take('workspaces', 'A').next({
+    active: 9,
+    memberships: [
+      { id: 4, name: 'School', administrator: true },
+      { id: 9, name: 'School', administrator: true },
+      { id: 12, name: 'College', administrator: false },
+    ],
+  });
+  await restore;
+
+  assert.deepEqual(
+    service.memberships().map((item) => item.label),
+    ['#4 · School', '#9 · School', 'College'],
+  );
+  assert.equal(service.workspace().label, '#9 · School');
+  assert.equal(service.workspace().name, 'School');
+});
+
+test('workspace choice follows account ownership even with identical memberships', async () => {
+  for (const tenantOwned of [true, false]) {
+    const { service, take } = setup('A');
+    const restore = service.restore();
+    take('me', 'A').next({
+      ...profile('teacher'),
+      bizId: 7,
+      pluginSlug: 'example',
+      tenantOwned,
+      platformRoles: [],
+    });
+    await settle();
+
+    take('workspaces', 'A').next({
+      active: 9,
+      memberships: [{ id: 9, name: 'School', administrator: true }],
+    });
+    await restore;
+
+    assert.equal(service.businessAccount(), !tenantOwned);
+    assert.equal(service.workspace().name, 'School');
+  }
+});
+
+test('restoring a tenant account without an active workspace enters its only tenant', async () => {
+  const { service, take, token } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({
+    ...profile('teacher'),
+    bizId: 7,
+    pluginSlug: 'example',
+    tenantOwned: true,
+    platformRoles: [],
+  });
+  await settle();
+
+  take('workspaces', 'A').next({
+    active: null,
+    memberships: [{ id: 9, name: 'School', administrator: true }],
+  });
+  await settle();
+  take('workspaces/9', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
+  await restore;
+
+  assert.equal(token.value, 'B');
+  assert.equal(service.workspace().id, 9);
+  assert.equal(service.businessAccount(), false);
+});
+
+test('exit rotates the login and refresh leaves the sole available tenant unselected', async () => {
+  const user = { ...profile('power'), bizId: 7, pluginSlug: 'example', platformRoles: [] };
+  const memberships = [{ id: 9, name: 'School', administrator: true }];
+  const current = setup('A');
+  const restore = current.service.restore();
+  current.take('me', 'A').next(user);
+  await settle();
+  current.take('workspaces', 'A').next({ active: 9, memberships });
+  await restore;
+
+  const exit = current.service.changeWorkspace(9, 'exit');
+  current.take('workspaces/9/exit', 'A').next({ headers: new HttpHeaders({ Authorization: 'B' }) });
+  await exit;
+  assert.equal(current.token.value, 'B');
+  assert.deepEqual(current.navigations, ['/']);
+
+  const next = setup(current.token.value);
+  const refresh = next.service.restore();
+  next.take('me', 'B').next(user);
+  await settle();
+  next.take('workspaces', 'B').next({ active: null, memberships });
+  await refresh;
+
+  assert.equal(next.service.user().username, 'power');
+  assert.equal(next.service.workspace(), undefined);
+  assert.equal(next.pending.length, 0);
+});
+
+test('domain operations and tenant administration are mutually exclusive', async () => {
+  const user = {
+    ...profile('operator'),
+    bizId: 7,
+    pluginSlug: 'example',
+    tenantOwned: false,
+    platformRoles: ['BIZ_ADMIN'],
+  };
+  const memberships = [{ id: 9, name: 'School', administrator: true }];
+  const current = setup();
+  const login = current.service.login('operator', 'password');
+  await current.issue('A');
+  current.take('me', 'A').next(user);
+  await settle();
+  current.take('workspaces', 'A').next({ active: null, memberships });
+  await login;
+
+  assert.equal(current.service.adminRole(), 'BIZ_ADMIN');
+  assert.equal(current.service.workspace(), undefined);
+
+  const next = setup('B');
+  const restore = next.service.restore();
+  next.take('me', 'B').next(user);
+  await settle();
+  next.take('workspaces', 'B').next({ active: 9, memberships });
+  await restore;
+
+  assert.equal(next.service.canOperateBusiness(), true);
+  assert.equal(next.service.adminRole(), 'TENANT_ADMIN');
+  assert.equal(next.service.workspace().administrator, true);
+
+  const member = setup('C');
+  const resume = member.service.restore();
+  member.take('me', 'C').next(user);
+  await settle();
+  member.take('workspaces', 'C').next({
+    active: 9,
+    memberships: [{ id: 9, name: 'School', administrator: false }],
+  });
+  await resume;
+
+  assert.equal(member.service.adminRole(), null);
+});
+
+test('a verified identity can have no local username', async () => {
+  const { service, take } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({ ...profile(null), bizId: 7, pluginSlug: 'example', platformRoles: [] });
+  await settle();
+  take('workspaces', 'A').next({ active: null, memberships: [] });
+  await restore;
+
+  assert.equal(service.user().username, null);
+  assert.equal(service.user().userId, 1);
+});
+
+test('restoring an expired workspace keeps the account only under the rotated token', async () => {
+  const { service, take, token } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({
+    ...profile('operator'),
+    bizId: 7,
+    pluginSlug: 'example',
+    platformRoles: ['BIZ_ADMIN'],
+  });
+  await settle();
+  take('workspaces', 'A').next({ active: null, memberships: [] }, 'B');
+  await restore;
+
+  assert.equal(service.workspace(), undefined);
+  assert.equal(service.adminRole(), 'BIZ_ADMIN');
+  assert.equal(service.authorization(), 'B');
+  assert.equal(token.value, 'B');
+});
+
+test('losing the workspace while signed in reloads the application with a fresh token', async () => {
+  const { service, take, token, navigations } = setup('A');
+  const restore = service.restore();
+  take('me', 'A').next({
+    ...profile('member'),
+    bizId: 7,
+    pluginSlug: 'example',
+    platformRoles: [],
+  });
+  await settle();
+  take('workspaces', 'A').next({
+    active: 9,
+    memberships: [{ id: 9, name: 'School', administrator: true }],
+  });
+  await restore;
+
+  const refresh = service.refreshWorkspaces();
+  take('workspaces', 'A').next({ active: null, memberships: [] }, 'B');
+  await refresh;
+  assert.equal(token.value, 'B');
+  assert.deepEqual(navigations, ['/']);
 });

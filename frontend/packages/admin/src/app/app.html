@@ -20,12 +20,63 @@
         }
         <img src="/favicon.png" width="34" height="34" alt="" (error)="icon.hidden = true" #icon />
         <span class="brand">{{ user.entryName || text()['shell.header.productName'] }}</span>
+        @let current = auth.workspace();
+        @let base = auth.canOperateBusiness() ? tenantText().operations : tenantText().chooseTenant;
+        @let workspaceLabel = current?.label ?? base;
+        @let workspaceCount = auth.memberships().length + (auth.canOperateBusiness() ? 1 : 0);
+        @if (auth.businessAccount() && workspaceCount > 1) {
+          <button
+            matButton
+            class="workspace-picker"
+            [matMenuTriggerFor]="picker"
+            [disabled]="auth.busy()"
+            [attr.aria-label]="tenantText().switchWorkspace + ' · ' + workspaceLabel"
+          >
+            <span class="workspace-name">{{ workspaceLabel }}</span>
+            <mat-icon iconPositionEnd>expand_more</mat-icon>
+          </button>
+          <mat-menu #picker="matMenu" xPosition="before">
+            @if (auth.canOperateBusiness()) {
+              <button
+                mat-menu-item
+                [attr.aria-current]="!current ? 'true' : null"
+                (click)="current && switchWorkspace(current.id, 'exit')"
+              >
+                <mat-icon>{{ current ? 'business' : 'check' }}</mat-icon>{{
+                  tenantText().operations
+                }}
+              </button>
+              <mat-divider />
+            }
+            @for (item of auth.memberships(); track item.id) {
+              <button
+                mat-menu-item
+                [attr.aria-current]="item.id === current?.id ? 'true' : null"
+                (click)="item.id !== current?.id && switchWorkspace(item.id)"
+              >
+                <mat-icon>{{ item.id === current?.id ? 'check' : 'storefront' }}</mat-icon>{{
+                  item.label
+                }}
+              </button>
+            }
+            <mat-divider />
+            <a mat-menu-item routerLink="/workspaces">
+              <mat-icon>groups</mat-icon>{{ tenantText().myWorkspaces }}
+            </a>
+          </mat-menu>
+        } @else if (current || auth.canOperateBusiness()) {
+          <span class="workspace-name fixed-workspace" [title]="workspaceLabel">{{
+            workspaceLabel
+          }}</span>
+        }
         <button
           matButton
           [matMenuTriggerFor]="menu"
-          [attr.aria-label]="a['account.profile.heading'] + ' · ' + user.username"
+          [attr.aria-label]="
+            a['account.profile.heading'] + ' · ' + (user.username ?? '#' + user.userId)
+          "
         >
-          <span class="account">{{ user.username }}</span>
+          <span class="account">{{ user.username ?? '#' + user.userId }}</span>
           <mat-icon iconPositionEnd>expand_more</mat-icon>
         </button>
         <mat-menu #menu="matMenu" xPosition="before">

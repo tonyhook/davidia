@@ -2,14 +2,14 @@ import type { Route } from '@angular/router';
 
 import type { Language } from '@davidia/plugin-api';
 
-import type { PlatformRole } from '#core/auth/auth.service';
+import type { AdminRole } from '#core/auth/auth.service';
 
 export interface Page extends Route {
-  access: { audience: PlatformRole };
+  access: { audience: AdminRole };
   menu?: Omit<NavigationItem, 'path'>;
 }
 
-export function canOpen(access: Page['access'], role: PlatformRole | null) {
+export function canOpen(access: Page['access'], role: AdminRole | null) {
   return access.audience === role;
 }
 

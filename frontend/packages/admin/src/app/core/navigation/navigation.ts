@@ -31,9 +31,13 @@ export class Navigation {
   });
 
   home() {
+    if (this.auth.businessAccount() && !this.auth.workspace() && !this.auth.canOperateBusiness()) {
+      return this.router.parseUrl('/workspaces');
+    }
+
     const first = this.items()[0];
     return first
       ? this.router.createUrlTree([first.path], { queryParams: first.queryParams })
-      : this.router.parseUrl('/account');
+      : this.router.parseUrl(this.auth.businessAccount() ? '/workspaces' : '/account');
   }
 }

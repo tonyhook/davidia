@@ -29,6 +29,7 @@ mat-toolbar {
   }
 }
 .brand,
+.workspace-name,
 .account {
   overflow: hidden;
   white-space: nowrap;
@@ -37,6 +38,31 @@ mat-toolbar {
 .brand {
   flex: 1;
   font: var(--mat-sys-title-large);
+}
+.workspace-name {
+  display: block;
+  max-width: min(28vw, 20rem);
+}
+.fixed-workspace {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface);
+  user-select: none;
+}
+@media (max-width: 600px) {
+  .workspace mat-toolbar {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+  .workspace-picker,
+  .fixed-workspace {
+    margin-left: auto;
+  }
+  .brand:has(+ :is(.workspace-picker, .fixed-workspace)) {
+    display: none;
+  }
+  :is(.workspace-picker, .fixed-workspace) ~ button .account {
+    max-width: 17vw;
+  }
 }
 .account {
   display: block;

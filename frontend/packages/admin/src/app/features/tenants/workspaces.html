@@ -1,0 +1,78 @@
+@let t = text();
+@let current = auth.workspace();
+@let busy = auth.busy() || loading();
+<header>
+  <h1>{{ t.myWorkspaces }}</h1>
+  @if (current && !auth.canOperateBusiness()) {
+    <button matButton [disabled]="busy" (click)="select(current.id, 'exit')">
+      {{ t.exitTenant }}
+    </button>
+  }
+  <button
+    matIconButton
+    [matTooltip]="t.retry"
+    [attr.aria-label]="t.retry"
+    [disabled]="busy"
+    (click)="refresh()"
+  >
+    <mat-icon>refresh</mat-icon>
+  </button>
+</header>
+@if (busy) {
+  <mat-progress-bar mode="indeterminate" />
+}
+@if (failed()) {
+  <p role="alert">{{ t.failed }}</p>
+}
+@if (auth.canOperateBusiness()) {
+  <mat-card appearance="outlined">
+    <div class="workspace-row">
+      <mat-icon>business</mat-icon>
+      <div>
+        <strong>{{ t.operations }}</strong>
+        <small>{{ auth.user()?.entryName }}</small>
+      </div>
+      @if (current) {
+        <button matButton [disabled]="busy" (click)="select(current.id, 'exit')">
+          {{ t.enterWorkspace }}
+        </button>
+      } @else {
+        <span>{{ t.currentWorkspace }}</span>
+      }
+    </div>
+  </mat-card>
+}
+@if (!auth.memberships().length) {
+  @if (!busy && !failed()) {
+    <mat-card appearance="outlined">
+      <div class="workspace-row">
+        <mat-icon>groups</mat-icon>
+        <div>
+          <strong>{{ t.noMemberships }}</strong>
+        </div>
+      </div>
+    </mat-card>
+  }
+} @else {
+  @if (!current && !auth.canOperateBusiness()) {
+    <p>{{ t.chooseTenant }}</p>
+  }
+  <mat-card appearance="outlined">
+    @for (tenant of auth.memberships(); track tenant.id) {
+      <div class="workspace-row">
+        <mat-icon>storefront</mat-icon>
+        <div>
+          <strong>{{ tenant.label }}</strong>
+          <small>{{ tenant.administrator ? t.tenantAdmin : t.ordinary }}</small>
+        </div>
+        @if (current?.id === tenant.id) {
+          <span>{{ t.currentWorkspace }}</span>
+        } @else {
+          <button matButton [disabled]="busy" (click)="select(tenant.id, 'enter')">
+            {{ t.enterWorkspace }}
+          </button>
+        }
+      </div>
+    }
+  </mat-card>
+}

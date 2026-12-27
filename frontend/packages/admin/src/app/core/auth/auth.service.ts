@@ -28,22 +28,36 @@ function throwRequestError(error: unknown, key: AccountErrorKey): never {
 
 const platformRoles = ['GLOBAL_ADMIN', 'BIZ_ADMIN'] as const;
 export type PlatformRole = (typeof platformRoles)[number];
+export type AdminRole = PlatformRole | 'TENANT_ADMIN';
 
 interface CurrentUserProfile {
   userId: number;
-  username: string;
+  username: string | null;
   bizId: number | null;
   pluginSlug: string | null;
   entryName: string;
+  tenantOwned: boolean;
   platformRoles: readonly PlatformRole[];
 }
 
+interface Workspace {
+  id: number;
+  name: string;
+  administrator: boolean;
+}
+
+interface Selection {
+  active: number | null;
+  memberships: Workspace[];
+}
+
 interface Session {
+  selection: Selection;
   token: string;
   user: CurrentUserProfile;
 }
 
-type AuthOperation = 'idle' | 'restoring' | 'signingIn' | 'signingOut';
+type AuthOperation = 'idle' | 'restoring' | 'signingIn' | 'signingOut' | 'switching';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -67,10 +81,37 @@ export class AuthService {
 
   readonly authorization = computed(() => this.session()?.token ?? null);
   readonly user = computed(() => this.session()?.user ?? null);
-  readonly adminRole = computed(() => {
+  readonly businessAccount = computed(() => {
+    const user = this.user();
+    return user?.bizId != null && user.tenantOwned === false;
+  });
+  readonly memberships = computed(() => {
+    const memberships = this.session()?.selection.memberships ?? [];
+    const counts = new Map<string, number>();
+    for (const { name } of memberships) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+
+    return memberships.map((item) => ({
+      ...item,
+      label: counts.get(item.name) === 1 ? item.name : `#${item.id} · ${item.name}`,
+    }));
+  });
+  readonly workspace = computed(() =>
+    this.memberships().find((item) => item.id === this.session()?.selection.active),
+  );
+  readonly canOperateBusiness = computed(
+    () => this.businessAccount() && this.user()?.platformRoles.includes('BIZ_ADMIN') === true,
+  );
+  readonly adminRole = computed<AdminRole | null>(() => {
     const user = this.user();
     if (!user) {
       return null;
+    }
+
+    const workspace = this.workspace();
+    if (workspace) {
+      return workspace.administrator ? 'TENANT_ADMIN' : null;
     }
 
     const required = user.bizId === null ? 'GLOBAL_ADMIN' : 'BIZ_ADMIN';
@@ -80,7 +121,7 @@ export class AuthService {
   readonly error = this.failure.asReadonly();
 
   async restore() {
-    const token = this.token.value;
+    let token = this.token.value;
     if (!token || this.operation() !== 'idle' || this.session()) {
       return;
     }
@@ -88,13 +129,39 @@ export class AuthService {
     const revision = this.begin('restoring');
     try {
       const user = await this.loadUser(token);
-      if (revision === this.revision) {
-        this.hasOpenedSession = true;
-        this.session.set({
-          token,
-          user,
-        });
+      const nextSession = await this.loadSelection(token, user);
+      if (revision !== this.revision || this.token.value !== token) {
+        if (nextSession.token !== token) {
+          this.retire(nextSession.token);
+        }
+        return;
       }
+
+      const selection = nextSession.selection;
+      if (nextSession.token !== token) {
+        token = nextSession.token;
+        this.token.save(token);
+      }
+
+      if (user.tenantOwned && selection.active === null && selection.memberships.length === 1) {
+        const only = selection.memberships[0];
+        const next = await this.rotate(token, only.id);
+        if (revision !== this.revision || this.token.value !== token) {
+          this.retire(next);
+          return;
+        }
+
+        token = next;
+        this.token.save(token);
+        selection.active = only.id;
+      }
+
+      this.hasOpenedSession = true;
+      this.session.set({
+        token,
+        user,
+        selection,
+      });
     } catch (error) {
       if (revision !== this.revision) {
         return;
@@ -138,6 +205,56 @@ export class AuthService {
 
     this.signingIn = undefined;
     this.begin(this.signingOut ? 'signingOut' : 'idle');
+  }
+
+  async refreshWorkspaces() {
+    const current = this.session();
+    if (!current || this.busy()) {
+      return;
+    }
+
+    const next = await this.loadSelection(current.token, current.user);
+    if (this.session() !== current || this.token.value !== current.token || this.busy()) {
+      if (next.token !== current.token) {
+        this.retire(next.token);
+      }
+      return;
+    }
+
+    if (next.token !== current.token) {
+      this.token.save(next.token);
+      this.document.location.replace('/');
+      return;
+    }
+
+    this.session.set({
+      ...current,
+      selection: next.selection,
+    });
+  }
+
+  async changeWorkspace(id: number, action: 'enter' | 'exit') {
+    const token = this.authorization();
+    if (!token || this.busy()) {
+      throw new Error('No active session');
+    }
+
+    const revision = this.begin('switching');
+    try {
+      const next = await this.rotate(token, id, action);
+      if (revision !== this.revision || token !== this.token.value) {
+        this.retire(next);
+        throw new Error('Session changed');
+      }
+
+      this.token.save(next);
+      this.document.location.replace('/');
+    } catch (error) {
+      if (revision === this.revision) {
+        this.operation.set('idle');
+      }
+      throw error;
+    }
   }
 
   logout() {
@@ -185,6 +302,26 @@ export class AuthService {
         return;
       }
 
+      const restored = await this.loadSelection(candidate, user);
+      candidate = restored.token;
+      const selection = restored.selection;
+      if (revision !== this.revision) {
+        return;
+      }
+
+      if (
+        !user.platformRoles.includes('BIZ_ADMIN') &&
+        selection.active === null &&
+        selection.memberships.length === 1
+      ) {
+        const only = selection.memberships[0];
+        candidate = await this.rotate(candidate, only.id);
+        if (revision !== this.revision) {
+          return;
+        }
+        selection.active = only.id;
+      }
+
       const previous = this.session()?.token ?? this.token.value;
       const token = candidate;
       this.token.save(token);
@@ -205,6 +342,7 @@ export class AuthService {
       this.session.set({
         token,
         user,
+        selection,
       });
     } catch (error) {
       if (revision === this.revision) {
@@ -271,7 +409,7 @@ export class AuthService {
 
       if (
         !user ||
-        typeof user.username !== 'string' ||
+        (user.username !== null && typeof user.username !== 'string') ||
         typeof user.userId !== 'number' ||
         (user.bizId === null
           ? user.pluginSlug !== null
@@ -294,6 +432,52 @@ export class AuthService {
   }
 
   // Failed cleanup of a superseded session must not affect the active one.
+  private async loadSelection(
+    token: string,
+    user: CurrentUserProfile,
+  ): Promise<Pick<Session, 'token' | 'selection'>> {
+    if (user.bizId === null) {
+      return {
+        token,
+        selection: {
+          active: null,
+          memberships: [],
+        },
+      };
+    }
+
+    const response = await firstValueFrom(
+      this.http.get<Selection>('/api/workspaces', {
+        headers: { Authorization: token },
+        observe: 'response',
+      }),
+    );
+    if (!response.body) {
+      throw new AccountError('account.profile.errors.loadFailed');
+    }
+
+    return {
+      token: response.headers.get('Authorization') ?? token,
+      selection: response.body,
+    };
+  }
+
+  private async rotate(token: string, id: number, action: 'enter' | 'exit' = 'enter') {
+    const response = await firstValueFrom(
+      this.http.post('/api/workspaces/' + id + (action === 'exit' ? '/exit' : ''), null, {
+        headers: { Authorization: token },
+        observe: 'response',
+        responseType: 'text',
+      }),
+    );
+    const next = response.headers.get('Authorization');
+    if (!next || next === token) {
+      throw new Error('Missing rotated session');
+    }
+
+    return next;
+  }
+
   private retire(token: string) {
     if (token !== this.token.value) {
       void this.revoke(token, true).catch(() => {});

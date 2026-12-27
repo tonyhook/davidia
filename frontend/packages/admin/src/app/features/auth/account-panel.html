@@ -5,10 +5,10 @@
     <section class="panel" [attr.aria-label]="t['account.profile.fields.username']">
       <div class="identity">
         <span class="avatar" aria-hidden="true">{{
-          current.username.charAt(0).toUpperCase()
+          (current.username ?? '#' + current.userId).charAt(0).toUpperCase()
         }}</span>
         <div class="details">
-          <h2>{{ current.username }}</h2>
+          <h2>{{ current.username ?? '#' + current.userId }}</h2>
           <div class="metadata">
             <span role="group" [attr.aria-label]="t['account.profile.fields.role']">{{
               roles()

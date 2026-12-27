@@ -12,6 +12,7 @@ import { injectTranslations, requestErrors } from '@davidia/plugin-api';
 import { accountTranslations } from '#core/auth/account-translations';
 import { AuthService } from '#core/auth/auth.service';
 import { shellTranslations } from '#core/i18n/shell-translations';
+import { tenantTranslations } from '#features/tenants/translations';
 import { Preferences } from '#shared/preferences/preferences';
 
 @Component({
@@ -33,6 +34,7 @@ export class AccountPanel {
   readonly auth = inject(AuthService);
   private readonly accountText = injectTranslations(accountTranslations);
   private readonly requestText = inject(requestErrors).text;
+  private readonly tenantText = injectTranslations(tenantTranslations);
   readonly shellText = injectTranslations(shellTranslations);
 
   readonly reveal = signal(false);
@@ -46,6 +48,11 @@ export class AccountPanel {
   }));
 
   readonly roles = computed(() => {
+    const tenant = this.auth.workspace();
+    if (tenant) {
+      return tenant.administrator ? this.tenantText().tenantAdmin : this.tenantText().ordinary;
+    }
+
     const text = this.accountText();
     const names = {
       GLOBAL_ADMIN: text['account.roles.globalAdmin'],
