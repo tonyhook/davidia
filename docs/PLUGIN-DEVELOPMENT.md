@@ -60,4 +60,4 @@ Link the platform and refresh the lockfile in the new project. Regular builds ch
 java -jar backend/orchard-server/target/orchard.jar --spring.config.additional-location=file:./conf/application.yml
 ```
 
-Follow the Example setup for MySQL and Redis. In Core, select `orchard` when creating the domain. If you chose `orchard.localhost`, sign in there as the business administrator and open the [Orchard records page](http://orchard.localhost:8080/biz/orchard/records). Check the title, route and messages in both languages.
+Follow the Example setup for MySQL and Redis. In Core, select `orchard` when creating the domain. If you chose `orchard.localhost`, follow the Example steps to grant a tenant member `orchard:record:read`. Enter the tenant as that member and open the [Orchard records page](http://orchard.localhost:8080/biz/orchard/records). Check the title, route and messages in both languages.

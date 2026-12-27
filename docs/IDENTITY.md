@@ -27,17 +27,22 @@ Only domain-owned accounts in the primary namespace can receive `BIZ_ADMIN`. Adm
 
 An account may hold zero, one, or several roles. The entry point determines the username namespace. Each grant applies only within its assigned scope. Creating a child scope grants no access to it. For example, Core and a soundtrack business can each have an `admin` account with independent credentials and grants.
 
+For example, a content editor on a digital avatar platform signs in to the console and receives an editing role through tenant membership. The editor needs no administrative privileges. A tenant administrator can also receive business roles through the same membership.
+
 The `BIZ_ADMIN` for each domain manages [domain operations](ARCHITECTURE.md#administrative-responsibilities). The table below covers access within a tenant workspace.
 
 | Level | Key | Checks |
 | --- | --- | --- |
 | Business domain account | Never-reused `iam_user.id` | The account is active, the credential is valid, and the session version is current. |
+| Tenant member | `tenant_member.id`, unique per account and tenant | The account and tenant share a namespace, membership is active and grants apply only in that tenant. |
+
+Organizations manage only their own accounts. A teacher account created by one school cannot accept another school’s invitation. A domain-owned account can belong to both schools. Suspending its membership at one school leaves the other membership intact. Disabling the account at domain level blocks access to both. See [Tenants and authorization](AUTHORIZATION.md) for invitations and administrative recovery.
 
 Console hostnames select entries. Each business entry resolves to one namespace in one domain. Scope queries, writes, and cache keys by both tenant and business domain. When the context changes, recalculate permissions and rotate the session. Reject writes from pages that still use the old context. Global administrators do not inherit tenant permissions.
 
 ## Sign-out and membership
 
-Signing out ends only the current session. Leaving a tenant revokes the membership and its permissions without affecting other tenants.
+Signing out ends only the current session. Switching workspaces preserves membership. Leaving a tenant revokes the membership and its permissions without affecting other tenants.
 
 ## Design constraints for account deletion
 
@@ -67,7 +72,7 @@ If the platform needs to identify individuals, review that capability separately
 
 ## Admin sessions and entry changes
 
-The console uses a bearer token to access a server-side session in Redis. Each protected request checks the current entry, account status, session version and administrative grants. Removing a grant preserves access to the account profile. Users without an administrative menu land on their account page.
+The console uses a bearer token to access a server-side session in Redis. Each protected request checks the current entry, account status, session version and administrative grants. Removing a grant preserves access to the account profile. When no menu is available, domain-owned accounts land on **My workspaces** and other accounts land on their profile. See [Workspaces and endpoints](AUTHORIZATION.md#workspaces-and-endpoints).
 
 Forms use `version` to detect conflicting edits. The server maintains a separate `session_version` for each scope. At sign-in it records the account and domain session versions. A mismatch in either invalidates the login. Clients never send these counters.
 

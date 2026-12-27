@@ -23,7 +23,7 @@ A plugin can declare operations for role-based access. Each key is unique within
 
 At build time Maven resolves the server dependencies and the packaging step compares business modules with the console's declared packages. At startup the server collects plugins from the Spring context and builds the permission catalog. When the browser loads the console, the shared entry point registers routes and translations for the selected plugins.
 
-Each console page declares a path, access requirements and an optional menu entry. Menu filtering and direct navigation use the same requirements.
+Each console page declares a path, access requirements and an optional menu entry. Menu filtering and direct navigation use the same requirements.Separators distinguish plugin menus from platform menus. Additional plugin route guards still apply. The server authorizes each request independently.
 
 ## Joint deployment with Garden
 
@@ -50,6 +50,8 @@ For example, two schools can be tenants in the same domain. A teacher who accept
 ### Permissions and data scope
 
 Roles grant permissions to members directly or through groups. Data scope limits the records an action can affect. For example, a teacher with permission to read running records may be limited to the classes they teach. The platform checks membership and operation permissions. The plugin enforces record access within the active tenant.
+
+Groups support bulk role assignments. See [Tenants and authorization](AUTHORIZATION.md) for the relationship between packages, roles and membership grants.
 
 ## Data and module collaboration
 

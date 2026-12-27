@@ -38,6 +38,7 @@ Each plugin maintains its own database tables and Flyway migration history. The 
 
 - [Architecture](docs/ARCHITECTURE.md) — Platform libraries, applications, plugins and tenants.
 - [Account and identity model](docs/IDENTITY.md) — Account ownership, sign-in identities and the account lifecycle.
+- [Tenants and authorization](docs/AUTHORIZATION.md) — Administration, invitations, packages, roles and workspaces.
 - [Contributing](CONTRIBUTING.md) — Coding conventions, isolation checks and commit guidelines.
 - [Server setup](docs/SERVER.md) — Ubuntu, databases, TLS, Nginx and systemd.
 - [Local development](docs/DEVELOPMENT.md) — Source layout, setup, debugging and tests.

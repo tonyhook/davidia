@@ -60,4 +60,4 @@ cd ../records-demo
 java -jar backend/orchard-server/target/orchard.jar --spring.config.additional-location=file:./conf/application.yml
 ```
 
-按 Example 的说明配置独立的 MySQL 和 Redis。在 Core 选择 `orchard` 插件创建业务域。假设入口域名填的是 `orchard.localhost`，用业务管理员账号登录该入口，访问 [Orchard 记录页](http://orchard.localhost:8080/biz/orchard/records)，检查页面标题、路由和中英文提示。
+按 Example 的说明配置独立的 MySQL 和 Redis。在 Core 选择 `orchard` 插件创建业务域。假设入口域名填的是 `orchard.localhost`，按 Example 的授权步骤为租户成员授予 `orchard:record:read`，再以该成员身份进入租户，访问 [Orchard 记录页](http://orchard.localhost:8080/biz/orchard/records)，检查页面标题、路由和中英文提示。
