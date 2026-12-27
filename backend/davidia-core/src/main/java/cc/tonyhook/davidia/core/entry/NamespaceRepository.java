@@ -13,9 +13,17 @@ public class NamespaceRepository {
     }
 
     public long insertPrimaryNamespace(long bizId) {
+        return insert(bizId, true);
+    }
+
+    public long insertAdditionalNamespace(long bizId) {
+        return insert(bizId, false);
+    }
+
+    private long insert(long bizId, boolean primary) {
         var keys = new GeneratedKeyHolder();
-        jdbc.sql("INSERT INTO iam_namespace(biz_id, is_primary) VALUES (?, TRUE)")
-                .param(bizId)
+        jdbc.sql("INSERT INTO iam_namespace(biz_id, is_primary) VALUES (?, ?)")
+                .params(bizId, primary)
                 .update(keys, "id");
 
         return keys.getKey().longValue();

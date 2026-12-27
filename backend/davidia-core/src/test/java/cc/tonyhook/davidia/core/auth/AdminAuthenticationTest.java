@@ -53,6 +53,7 @@ class AdminAuthenticationTest {
                 CREATE TABLE iam_user (
                     id BIGINT PRIMARY KEY,
                     username VARCHAR(64),
+                    owner_tenant_id BIGINT,
                     password_hash VARCHAR(255),
                     namespace_id BIGINT NOT NULL REFERENCES iam_namespace(id),
                     enabled BOOLEAN DEFAULT TRUE,
@@ -235,6 +236,7 @@ class AdminAuthenticationTest {
                         null,
                         null,
                         "Davidia",
+                        false,
                         Set.of(PlatformRole.GLOBAL_ADMIN)),
                 controller.me(principal, request));
         assertTrue(controller.me(new AccountPrincipal(2, null, 0, 0), request)

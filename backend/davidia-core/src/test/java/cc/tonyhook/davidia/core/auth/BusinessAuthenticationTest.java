@@ -24,6 +24,28 @@ class BusinessAuthenticationTest {
     private final JdbcClient jdbc = accounts.jdbc;
 
     @Test
+    void profileReportsAccountOwnershipIndependentlyOfRoles() {
+        long namespace = accounts.seedBusiness(1, "alpha", "business-test");
+        var host = "alpha.localhost";
+        var principal = (AccountPrincipal) accounts.login(host).getPrincipal();
+        jdbc.sql("DELETE FROM platform_role_grant").update();
+        assertFalse(access.profile(principal, host).orElseThrow().tenantOwned());
+
+        jdbc.sql("INSERT INTO tenant_info (namespace_id, name) VALUES (?, 'School')")
+                .param(namespace)
+                .update();
+        long tenant = jdbc.sql("SELECT id FROM tenant_info").query(Long.class).single();
+        jdbc.sql("""
+                INSERT INTO iam_user (namespace_id, username, password_hash, owner_tenant_id)
+                SELECT namespace_id, 'teacher', password_hash, ? FROM iam_user WHERE id = ?
+                """).param(tenant).param(principal.userId()).update();
+
+        var teacher = (AccountPrincipal) accounts.login(host, "teacher", "business-test")
+                .getPrincipal();
+        assertTrue(access.profile(teacher, host).orElseThrow().tenantOwned());
+    }
+
+    @Test
     void removingThePluginBlocksLoginAndExistingSessionsWithoutDeletingTheDomain() {
         accounts.seedBusiness(1, "alpha", "business-test");
         var host = "alpha.localhost";
@@ -48,7 +70,7 @@ class BusinessAuthenticationTest {
         var users = new UserRepository(jdbc);
 
         assertThrows(DuplicateKeyException.class,
-                () -> users.insertAccount(namespaceId, "admin", "unused"));
+                () -> users.insertAccount(namespaceId, "admin", "unused", null));
         assertThrows(DuplicateKeyException.class,
                 () -> new NamespaceRepository(jdbc).insertPrimaryNamespace(1));
 

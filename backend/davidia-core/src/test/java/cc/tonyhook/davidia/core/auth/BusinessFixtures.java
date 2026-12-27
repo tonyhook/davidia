@@ -9,7 +9,9 @@ import cc.tonyhook.davidia.core.entry.EntryResolver;
 import cc.tonyhook.davidia.core.entry.NamespaceRepository;
 import org.h2.jdbcx.JdbcDataSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -65,6 +67,10 @@ public final class BusinessFixtures {
                 )
                 """).update();
 
+        new ResourceDatabasePopulator(
+                new ClassPathResource(
+                        "db/migration/core/V5__tenant_provisioning.sql"))
+                .execute(db);
         EntryFixtures.createEntries(jdbc);
         access = new EntryAccess(
                 new UserRepository(jdbc),
@@ -89,7 +95,7 @@ public final class BusinessFixtures {
                 UsernamePasswordAuthenticationToken.unauthenticated(username, password));
     }
 
-    long seedBusiness(long bizId, String name, String password) {
+    public long seedBusiness(long bizId, String name, String password) {
         jdbc.sql("INSERT INTO biz_domain(id, plugin_slug, name) VALUES (?, ?, ?)")
                 .param(bizId)
                 .param(name)

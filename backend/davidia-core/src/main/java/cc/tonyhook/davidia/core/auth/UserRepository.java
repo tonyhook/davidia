@@ -27,7 +27,7 @@ class UserRepository {
                 JOIN iam_namespace n ON n.id = u.namespace_id
                 LEFT JOIN biz_domain b ON b.id = n.biz_id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
-                    AND (n.is_primary OR g.role_code <> ?)
+                    AND ((n.is_primary AND u.owner_tenant_id IS NULL) OR g.role_code <> ?)
                 WHERE n.id = ?
                   AND u.enabled AND u.username = ?
                   AND u.password_hash IS NOT NULL
@@ -66,7 +66,7 @@ class UserRepository {
                 JOIN platform_entry e ON e.namespace_id = n.id
                 JOIN biz_domain b ON b.id = n.biz_id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
-                    AND (n.is_primary OR g.role_code <> ?)
+                    AND ((n.is_primary AND u.owner_tenant_id IS NULL) OR g.role_code <> ?)
                 WHERE u.id = ? AND b.id = ? AND b.enabled AND b.session_version = ?
                   AND e.host = ? AND u.enabled AND u.session_version = ?
                 """)
@@ -89,13 +89,13 @@ class UserRepository {
             AccountPrincipal principal,
             long namespaceId) {
         return jdbc.sql("""
-                SELECT u.id, u.username, n.biz_id, g.role_code,
+                SELECT u.id, u.username, n.biz_id, g.role_code, u.owner_tenant_id,
                        b.plugin_slug, COALESCE(b.name, 'Davidia') AS entry_name
                 FROM iam_user u
                 JOIN iam_namespace n ON n.id = u.namespace_id
                 LEFT JOIN biz_domain b ON b.id = n.biz_id
                 LEFT JOIN platform_role_grant g ON g.user_id = u.id
-                    AND (n.is_primary OR g.role_code <> ?)
+                    AND ((n.is_primary AND u.owner_tenant_id IS NULL) OR g.role_code <> ?)
                 WHERE u.id = ?
                   AND u.enabled AND u.session_version = ? AND u.namespace_id = ?
                   AND (n.biz_id IS NULL OR (b.enabled AND b.session_version = ?))
@@ -144,12 +144,18 @@ class UserRepository {
                 .single();
     }
 
-    long insertAccount(long namespaceId, String username, String passwordHash) {
+    long insertAccount(
+            long namespaceId,
+            String username,
+            String passwordHash,
+            Long ownerTenantId) {
         var keys = new GeneratedKeyHolder();
-        jdbc.sql("INSERT INTO iam_user(namespace_id, username, password_hash) VALUES (?,?,?)")
+        jdbc.sql(
+                "INSERT INTO iam_user(namespace_id, username, password_hash, owner_tenant_id) VALUES (?,?,?,?)")
                 .param(namespaceId)
                 .param(username)
                 .param(passwordHash)
+                .param(ownerTenantId)
                 .update(keys, "id");
 
         return keys.getKey().longValue();
@@ -199,6 +205,7 @@ class UserRepository {
                         bizId,
                         rows.getString("plugin_slug"),
                         entryName,
+                        rows.getObject("owner_tenant_id") != null,
                         roles(rows)));
     }
 

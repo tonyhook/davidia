@@ -56,6 +56,24 @@ public class EntryRepository {
         return keys.getKey().longValue();
     }
 
+    public Optional<String> lockAdditionalHost(long bizId, long namespaceId) {
+        return jdbc.sql("""
+                SELECT e.host FROM platform_entry e
+                JOIN iam_namespace n ON n.id = e.namespace_id
+                WHERE n.biz_id = ? AND n.id = ? AND NOT n.is_primary
+                FOR UPDATE
+                """).params(bizId, namespaceId).query(String.class).optional();
+    }
+
+    public void updateAdditionalHost(long bizId, long namespaceId, String host) {
+        jdbc.sql("""
+                UPDATE platform_entry SET host = ?
+                WHERE namespace_id = (
+                    SELECT id FROM iam_namespace WHERE biz_id = ? AND id = ? AND NOT is_primary
+                )
+                """).params(host, bizId, namespaceId).update();
+    }
+
     public void updateHost(long bizId, String host) {
         jdbc.sql(
                 """

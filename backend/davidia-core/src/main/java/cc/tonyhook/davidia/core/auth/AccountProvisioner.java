@@ -24,14 +24,29 @@ public final class AccountProvisioner {
                     "A business administrator requires the primary namespace");
         }
 
-        long userId = createAccount(namespaceId, username, password);
+        long userId = createAccount(namespaceId, username, password, null);
         users.grantRole(userId, PlatformRole.BIZ_ADMIN);
     }
 
-    long createAccount(long namespaceId, String username, String password) {
+    public long createTenantAccount(
+            long namespaceId,
+            long tenantId,
+            String username,
+            String password) {
+        return createAccount(namespaceId, username, password, tenantId);
+    }
+
+    private long createAccount(
+            long namespaceId,
+            String username,
+            String password,
+            Long ownerTenantId) {
         require(username != null && username.matches("[a-zA-Z0-9_.-]{1,64}"));
 
-        return users.insertAccount(namespaceId, username, validateAndHash(password, encoder));
+        return users.insertAccount(namespaceId,
+                username,
+                validateAndHash(password, encoder),
+                ownerTenantId);
     }
 
     static String validateAndHash(String password, PasswordEncoder encoder) {
