@@ -2,6 +2,7 @@ package cc.tonyhook.davidia.core.tenant;
 
 import java.util.List;
 
+import cc.tonyhook.davidia.core.error.ResourceNotFoundException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Repository;
@@ -11,7 +12,7 @@ class MemberRepository {
     record Administrator(long namespaceId, long memberId) {
     }
     record Member(long id, String username, boolean tenantOwned, boolean administrator,
-            boolean enabled) {
+            boolean enabled, boolean membershipEnabled, boolean accountEnabled) {
     }
 
     private final JdbcClient jdbc;
@@ -48,7 +49,8 @@ class MemberRepository {
         return jdbc.sql("""
                 SELECT m.id, u.username, u.owner_tenant_id IS NOT NULL AS tenant_owned,
                        g.member_id IS NOT NULL AS administrator,
-                       m.enabled AND u.enabled AS enabled
+                       m.enabled AND u.enabled AS enabled,
+                       m.enabled AS membership_enabled, u.enabled AS account_enabled
                 FROM tenant_member m
                 JOIN iam_user u ON u.id = m.user_id
                 LEFT JOIN tenant_platform_role_grant g
@@ -59,5 +61,33 @@ class MemberRepository {
                 .param(tenantId)
                 .query(Member.class)
                 .list();
+    }
+
+    boolean lockMember(long tenantId, long memberId) {
+        return jdbc.sql("""
+                SELECT m.enabled AND u.enabled
+                FROM tenant_member m JOIN iam_user u ON u.id = m.user_id
+                WHERE m.tenant_id = ? AND m.id = ? FOR UPDATE
+                """)
+                .param(tenantId)
+                .param(memberId)
+                .query(Boolean.class)
+                .optional()
+                .orElseThrow(ResourceNotFoundException::new);
+    }
+
+    void revokeAdministrator(long memberId) {
+        jdbc.sql(
+                "DELETE FROM tenant_platform_role_grant WHERE member_id = ? AND role_code = 'TENANT_ADMIN'")
+                .param(memberId)
+                .update();
+    }
+
+    void changeStatus(long memberId, boolean enabled) {
+        jdbc.sql("""
+                UPDATE tenant_member SET enabled = ?,
+                    session_version = session_version + CASE WHEN ? THEN 0 ELSE 1 END
+                WHERE id = ? AND enabled <> ?
+                """).param(enabled).param(enabled).param(memberId).param(enabled).update();
     }
 }

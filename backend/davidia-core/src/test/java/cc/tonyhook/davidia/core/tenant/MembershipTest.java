@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cc.tonyhook.davidia.core.auth.BusinessFixtures;
 import cc.tonyhook.davidia.core.error.ResourceConflictException;
+import cc.tonyhook.davidia.core.tenant.MembershipService.Change;
+import cc.tonyhook.davidia.core.tenant.TenantManagement.AppointAdministrator;
 import cc.tonyhook.davidia.core.tenant.TenantManagement.CreateTenant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,5 +105,56 @@ class MembershipTest {
         assertThrows(AccessDeniedException.class, () -> api.members(scope, tenant, operator));
         assertThrows(AccessDeniedException.class,
                 () -> api.members(scope, tenant + 1, teacher));
+    }
+
+    @Test
+    void lastAdministratorIsProtectedAndSuspensionInvalidatesOnlyTheTargetScope() {
+        long self = scope.memberId();
+        assertThrows(ResourceConflictException.class,
+                () -> service.change(scope, teacher, self, Change.REVOKE));
+        assertThrows(ResourceConflictException.class,
+                () -> service.change(scope, teacher, self, Change.SUSPEND));
+
+        service.create(scope, teacher, new CreateAccount("second", "business-test"));
+        long user = jdbc.sql("SELECT id FROM iam_user WHERE username = 'second'")
+                .query(Long.class)
+                .single();
+        var second = new Workspaces(jdbc).requireScope(user, tenant);
+        service.change(scope, teacher, second.memberId(), Change.APPOINT);
+        assertTrue(service.change(second, user, second.memberId(), Change.REVOKE));
+        assertThrows(AccessDeniedException.class, () -> service.list(second, user));
+
+        service.change(scope, teacher, second.memberId(), Change.APPOINT);
+        service.change(scope, teacher, second.memberId(), Change.SUSPEND);
+        assertThrows(ResourceConflictException.class,
+                () -> service.change(scope, teacher, self, Change.REVOKE));
+        service.change(scope, teacher, second.memberId(), Change.RESTORE);
+        assertThrows(AccessDeniedException.class, () -> service.list(second, user));
+        assertEquals(2,
+                service.list(new Workspaces(jdbc).requireScope(user, tenant), user).size());
+    }
+
+    @Test
+    void recoveryRequiresVacancyAndReusesAnActiveMembership() {
+        var management = context.getBean(TenantManagementService.class);
+        var candidate = new AppointAdministrator(operator, null, null);
+        assertThrows(ResourceConflictException.class,
+                () -> management.recover(1, tenant, candidate));
+        var repository = context.getBean(TenantRepository.class);
+        var namespace = management.list(1).getFirst().namespaceId();
+        long member = repository.insertMember(namespace, tenant, operator);
+
+        jdbc.sql("UPDATE iam_user SET enabled = FALSE WHERE id = ?").param(teacher).update();
+        assertEquals(0, management.list(1).getFirst().activeAdministrators());
+        jdbc.sql("UPDATE tenant_member SET enabled = FALSE WHERE id = ?")
+                .param(member)
+                .update();
+        assertThrows(ResourceConflictException.class,
+                () -> management.recover(1, tenant, candidate));
+        jdbc.sql("UPDATE tenant_member SET enabled = TRUE WHERE id = ?").param(member).update();
+        assertEquals(1, management.recover(1, tenant, candidate).activeAdministrators());
+        assertThrows(ResourceConflictException.class,
+                () -> management.recover(1, tenant, candidate));
+        assertEquals(member, new Workspaces(jdbc).requireScope(operator, tenant).memberId());
     }
 }

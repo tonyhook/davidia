@@ -11,6 +11,7 @@ import cc.tonyhook.davidia.core.entry.NamespaceRepository;
 import cc.tonyhook.davidia.core.error.ResourceConflictException;
 import cc.tonyhook.davidia.core.error.ResourceNotFoundException;
 import cc.tonyhook.davidia.core.error.StaleVersionException;
+import cc.tonyhook.davidia.core.tenant.TenantManagement.AppointAdministrator;
 import cc.tonyhook.davidia.core.tenant.TenantManagement.CreateEntry;
 import cc.tonyhook.davidia.core.tenant.TenantManagement.CreateTenant;
 import cc.tonyhook.davidia.core.tenant.TenantManagement.EditEntry;
@@ -93,7 +94,12 @@ class TenantManagementService {
         long namespaceId = namespaceId(bizId, input.namespaceId());
 
         long tenantId = tenants.insert(namespaceId, name(input.name()));
-        long userId = administrator(namespaceId, tenantId, input);
+        long userId = administrator(namespaceId,
+                tenantId,
+                new AppointAdministrator(
+                        input.administratorId(),
+                        input.username(),
+                        input.password()));
         long memberId = tenants.insertMember(namespaceId, tenantId, userId);
         tenants.grantRole(memberId, TenantPlatformRole.TENANT_ADMIN);
 
@@ -114,7 +120,21 @@ class TenantManagementService {
         return result;
     }
 
-    private long administrator(long namespaceId, long tenantId, CreateTenant input) {
+    @Transactional
+    public Tenant recover(long bizId, long id, AppointAdministrator input) {
+        long namespaceId = tenants.lockEnabled(id);
+        tenant(bizId, id);
+        if (!tenants.lockAdministrators(id).isEmpty()) {
+            throw new ResourceConflictException();
+        }
+
+        long userId = administrator(namespaceId, id, input);
+        long memberId = tenants.ensureMember(namespaceId, id, userId);
+        tenants.grantRole(memberId, TenantPlatformRole.TENANT_ADMIN);
+        return tenant(bizId, id);
+    }
+
+    private long administrator(long namespaceId, long tenantId, AppointAdministrator input) {
         if (input.administratorId() == null) {
             try {
                 return accounts.createTenantAccount(namespaceId,

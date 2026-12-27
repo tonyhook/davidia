@@ -2,6 +2,7 @@ package cc.tonyhook.davidia.core.tenant;
 
 import java.util.List;
 
+import cc.tonyhook.davidia.core.tenant.TenantManagement.AppointAdministrator;
 import cc.tonyhook.davidia.core.tenant.TenantManagement.CreateEntry;
 import cc.tonyhook.davidia.core.tenant.TenantManagement.CreateTenant;
 import cc.tonyhook.davidia.core.tenant.TenantManagement.EditEntry;
@@ -78,5 +79,13 @@ class TenantManagementController {
             @RequestBody EditTenant input,
             @AuthenticationPrincipal(expression = "bizId") Long bizId) {
         return service.update(bizId, id, input);
+    }
+
+    @PostMapping("/{id}/administrator")
+    public Tenant recover(
+            @PathVariable long id,
+            @RequestBody AppointAdministrator input,
+            @AuthenticationPrincipal(expression = "bizId") Long bizId) {
+        return service.recover(bizId, id, input);
     }
 }

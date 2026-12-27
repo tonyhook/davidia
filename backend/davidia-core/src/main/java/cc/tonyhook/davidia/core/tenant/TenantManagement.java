@@ -5,7 +5,7 @@ final class TenantManagement {
     }
 
     record Tenant(long id, String name, boolean enabled, long namespaceId, String host,
-            long version) {
+            long version, long activeAdministrators) {
     }
 
     record TenantEntry(long namespaceId, String host, boolean primaryEntry) {
@@ -29,5 +29,12 @@ final class TenantManagement {
     }
 
     record EditTenant(String name, Boolean enabled, Long version) {
+    }
+
+    record AppointAdministrator(Long administratorId, String username, String password) {
+        @Override
+        public String toString() {
+            return "AppointAdministrator[administratorId=" + administratorId + "]";
+        }
     }
 }

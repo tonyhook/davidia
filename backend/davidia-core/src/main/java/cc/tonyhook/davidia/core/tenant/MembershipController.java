@@ -1,5 +1,7 @@
 package cc.tonyhook.davidia.core.tenant;
 
+import static cc.tonyhook.davidia.core.error.InvalidInputException.require;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -18,6 +20,12 @@ import org.springframework.web.bind.annotation.SessionAttribute;
 @RequestMapping("/api/workspaces/{tenantId}/members")
 @PreAuthorize("principal.bizId() != null and #active != null and #active.tenantId() == #tenantId")
 class MembershipController {
+    record EditMember(MembershipService.Change change) {
+    }
+
+    record Result(boolean currentMember) {
+    }
+
     private final MembershipService service;
 
     MembershipController(MembershipService service) {
@@ -40,5 +48,17 @@ class MembershipController {
             @AuthenticationPrincipal(expression = "userId") long userId,
             @RequestBody CreateAccount input) {
         service.create(active, userId, input);
+    }
+
+    @PostMapping("/{id}")
+    Result change(
+            @SessionAttribute(name = WorkspaceController.ACTIVE, required = false) Workspaces.Scope active,
+            @PathVariable long tenantId,
+            @AuthenticationPrincipal(expression = "userId") long userId,
+            @PathVariable long id,
+            @RequestBody EditMember input) {
+        require(input.change() != null);
+
+        return new Result(service.change(active, userId, id, input.change()));
     }
 }
