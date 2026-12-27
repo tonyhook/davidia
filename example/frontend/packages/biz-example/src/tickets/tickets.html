@@ -1,0 +1,10 @@
+<h1>{{ text()['tickets.title'] }}</h1>
+@if (tickets.error(); as error) {
+  <p role="alert">{{ message(error) }}</p>
+} @else if (tickets.hasValue()) {
+  @for (ticket of tickets.value(); track $index) {
+    <p>{{ ticket }}</p>
+  } @empty {
+    <p>{{ text()['tickets.empty'] }}</p>
+  }
+}

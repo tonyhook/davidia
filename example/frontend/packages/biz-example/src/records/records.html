@@ -1,1 +1,10 @@
-<p>{{ text()['records.empty'] }}</p>
+<h1>{{ text()['records.title'] }}</h1>
+@if (records.error(); as error) {
+  <p role="alert">{{ message(error) }}</p>
+} @else if (records.hasValue()) {
+  @for (record of records.value(); track $index) {
+    <p>{{ record }}</p>
+  } @empty {
+    <p>{{ text()['records.empty'] }}</p>
+  }
+}

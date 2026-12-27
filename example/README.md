@@ -27,7 +27,9 @@ In Core, create a domain for the `example` plugin. Confirm the display name and 
 
 The examples use `example.localhost`. Substitute the business hostname registered in Core.
 
-Sign in as the business administrator at http://example.localhost:4200/ and open the [example records page](http://example.localhost:4200/biz/example/records).
+1. Sign in at http://example.localhost:4200/ as the business administrator. Create a tenant and its first administrator. Assign the tenant a package containing `example:record:read`.
+2. Enter the tenant as its administrator. Create a role with **Read records**, choose **Assign role** in the role list, select yourself and save.
+3. Open the [example records page](http://example.localhost:4200/biz/example/records). The API returns an empty list. Revoke the role and revisit the page to verify access is denied.
 
 Stop the development server before building and running the JAR locally. The JAR serves the [example records page](http://example.localhost:8080/biz/example/records) on port `8080`.
 
@@ -47,6 +49,16 @@ Sign in at the address configured for Core. When creating the business domain, e
 The next build picks up edits to the linked sources.
 
 After linking the platform, open `example.code-workspace`. Run the default build task to package the JAR or select `Launch application` to start both services. For Java debugging, run `./launch --debug` in the terminal and select `Attach to Java`.
+
+## Business plugin development example
+
+The Example records page demonstrates tenant permission declarations, API authorization and page access control.
+
+1. Find the plugin slug `example` and tenant permission `record:read` in [ExamplePlugin.java](backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java). Together they form the package permission `example:record:read`.
+2. [RecordsController.java](backend/biz-example/src/main/java/cc/tonyhook/example/plugin/RecordsController.java) calls `requireTenantMember` to check the current account’s access to the requested tenant. Keep this check and replace the empty list with a query scoped to that tenant.
+3. The [frontend plugin entry](frontend/packages/biz-example/src/index.ts) uses the same `record:read` permission for menu visibility and routing. The [records page](frontend/packages/biz-example/src/records/records.ts) fetches and displays data. Hiding a menu cannot replace server-side checks.
+
+For a business domain page, compare [TicketsController.java](backend/biz-example/src/main/java/cc/tonyhook/example/plugin/TicketsController.java) and the `tickets` route. Add **Read support tickets** directly to a business domain role. No tenant package is required.
 
 ## Starting a new project
 

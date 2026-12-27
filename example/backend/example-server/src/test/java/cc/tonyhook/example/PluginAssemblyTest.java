@@ -9,14 +9,20 @@ import cc.tonyhook.davidia.core.plugin.Permission;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.web.bind.annotation.RestController;
 
 class PluginAssemblyTest {
     @Test
     void discoversTheRecordsPlugin() {
         var application = ExampleApplication.class.getAnnotation(SpringBootApplication.class);
         try (var context = new AnnotationConfigApplicationContext()) {
+            var scanner = new ClassPathBeanDefinitionScanner(context);
+            scanner.addExcludeFilter(new AnnotationTypeFilter(RestController.class));
+
             for (var entry : application.scanBasePackageClasses()) {
-                context.scan(entry.getPackageName());
+                scanner.scan(entry.getPackageName());
             }
             context.refresh();
 
@@ -27,7 +33,12 @@ class PluginAssemblyTest {
                             Permission.Scope.TENANT,
                             "record:read",
                             "Read records",
-                            "查看记录")),
+                            "查看记录"),
+                            new Permission(
+                                    Permission.Scope.BUSINESS,
+                                    "ticket:read",
+                                    "Read support tickets",
+                                    "查看客服工单")),
                     plugin.permissions());
         }
     }

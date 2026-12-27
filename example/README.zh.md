@@ -27,7 +27,9 @@
 
 以下示例使用业务入口域名 `example.localhost`。如果使用了其他域名，请将下列地址中的 `example.localhost` 换成实际填写的域名。
 
-用业务管理员账号登录[业务入口](http://example.localhost:4200/)，然后访问 [示例记录页](http://example.localhost:4200/biz/example/records)。
+1. 用业务管理员账号登录[业务入口](http://example.localhost:4200/)，创建租户和首位租户管理员。创建包含 `example:record:read` 的套餐并分配给该租户。
+2. 用租户管理员账号进入该租户。创建包含「查看记录」的角色，在角色列表点「分配角色」，选择自己并保存。
+3. 打开[示例记录页](http://example.localhost:4200/biz/example/records)。接口返回空列表。撤销角色后再次访问，记录页不再可用。
 
 停止开发服务后，可在本地打包并启动 JAR。此时由 JAR 提供管理后台，[示例记录页](http://example.localhost:8080/biz/example/records) 的端口相应改为 `8080`。
 
@@ -47,6 +49,16 @@ java -jar backend/example-server/target/example.jar --spring.config.additional-l
 修改关联的共享源码后，下一次构建会直接使用这些修改。
 
 关联平台后打开 `example.code-workspace`。使用默认构建任务打包 JAR，或在“运行和调试”中选择 `Launch application` 同时启动前后端。调试 Java 时，在终端运行 `./launch --debug`，再选择 `Attach to Java`。
+
+## 业务插件开发示例
+
+「示例记录」展示了租户权限的声明、接口鉴权和页面访问控制。
+
+1. 在 [ExamplePlugin.java](backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 找到插件标识 `example` 和租户权限 `record:read`。两者组合成套餐中的 `example:record:read`。
+2. [RecordsController.java](backend/biz-example/src/main/java/cc/tonyhook/example/plugin/RecordsController.java) 先用 `requireTenantMember` 校验当前账号对目标租户的访问权限。接入真实数据时，保留校验，用按该租户查询的结果替换空列表。
+3. [前端插件入口](frontend/packages/biz-example/src/index.ts) 用相同的 `record:read` 控制菜单和路由。[记录页](frontend/packages/biz-example/src/records/records.ts) 负责请求和展示。菜单隐藏不能代替服务端校验。
+
+业务域页面的实现见[客服工单接口](backend/biz-example/src/main/java/cc/tonyhook/example/plugin/TicketsController.java)和前端的 `tickets` 路由。「查看客服工单」权限直接分配给业务域角色，无需经过租户套餐。
 
 ## 用作新项目
 
