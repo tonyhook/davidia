@@ -18,9 +18,8 @@ import { managementFailure } from '#core/http/management-failure';
 import { accountsPath, type TenantEntry } from './records';
 import { tenantTranslations } from './translations';
 
-export interface AccountAction {
-  entries: readonly TenantEntry[];
-}
+export type AccountAction =
+  { kind: 'business'; entries: readonly TenantEntry[] } | { kind: 'member'; tenantId: number };
 
 @Component({
   selector: 'app-account-editor',
@@ -54,8 +53,9 @@ export class AccountEditor implements DialogDismissal {
 
     const action = this.action;
     const path =
-      accountsPath + '/entries/' + (form.value.namespaceId ?? action.entries[0].namespaceId);
-
+      action.kind === 'business'
+        ? accountsPath + '/entries/' + (form.value.namespaceId ?? action.entries[0].namespaceId)
+        : '/api/workspaces/' + action.tenantId + '/members';
     this.busy.set(true);
     this.error.set(null);
 

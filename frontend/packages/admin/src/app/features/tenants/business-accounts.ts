@@ -134,6 +134,7 @@ export class BusinessAccounts {
     this.dialog
       .open<AccountEditor, AccountAction, boolean>(AccountEditor, {
         data: {
+          kind: 'business',
           entries: this.entries(),
         },
         width: '32rem',
