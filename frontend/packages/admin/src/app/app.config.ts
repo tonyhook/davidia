@@ -26,12 +26,15 @@ import { admitPlugins, type SelectedPlugin } from '#core/plugins/registry';
 import { AccountPanel } from '#features/auth/account-panel';
 import { BusinessDomains } from '#features/business-domains/business-domains';
 import { businessDomainTranslations } from '#features/business-domains/translations';
+import { AccessList } from '#features/tenants/access-list';
 import { BusinessAccounts } from '#features/tenants/business-accounts';
 import { Members } from '#features/tenants/members';
 import { Packages } from '#features/tenants/packages';
 import { TenantPermissions } from '#features/tenants/tenant-permissions';
 import { Tenants } from '#features/tenants/tenants';
 import { tenantTranslations } from '#features/tenants/translations';
+
+const accessAudience = ['BIZ_ADMIN', 'TENANT_ADMIN'] as const;
 
 const adminPages: Page[] = [
   {
@@ -93,6 +96,28 @@ const adminPages: Page[] = [
       label: (language) => tenantTranslations.messages[language].availablePermissions,
     },
     component: TenantPermissions,
+  },
+  {
+    path: 'roles',
+    access: { audience: accessAudience },
+    menu: {
+      id: 'roles',
+      icon: 'badge',
+      label: (language) => tenantTranslations.messages[language].roles,
+    },
+    component: AccessList,
+    data: { kind: 'roles' },
+  },
+  {
+    path: 'groups',
+    access: { audience: accessAudience },
+    menu: {
+      id: 'groups',
+      icon: 'groups',
+      label: (language) => tenantTranslations.messages[language].groups,
+    },
+    component: AccessList,
+    data: { kind: 'groups' },
   },
 ];
 

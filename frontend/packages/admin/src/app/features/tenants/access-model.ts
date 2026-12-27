@@ -32,3 +32,66 @@ export function packageEdit(
     ...(item === 'new' ? {} : { version: item.version }),
   };
 }
+
+export type AccessKind = 'roles' | 'groups';
+export type ItemId = string | number;
+
+export interface AccessEntry<T extends ItemId = ItemId> {
+  id: number;
+  name: string;
+  version: number;
+  items: T[];
+}
+
+export interface Person {
+  id: number;
+  username: string | null;
+  host: string | null;
+  enabled: boolean;
+}
+
+export type Directory =
+  | { roles: AccessEntry<string>[]; permissions: PermissionCatalog }
+  | { groups: AccessEntry<number>[]; people: Person[] };
+
+export interface Choice {
+  id: ItemId;
+  name: string;
+  hint: string;
+  disabled: boolean;
+}
+
+export function accessPath(kind: AccessKind, tenantId?: number) {
+  return (tenantId === undefined ? '/api' : '/api/workspaces/' + tenantId) + '/access/' + kind;
+}
+
+export function choices(directory: Directory, language: Language): Choice[] {
+  if ('roles' in directory) {
+    return permissionLabels(directory.permissions, language).map(({ key, name }) => ({
+      id: key,
+      name,
+      hint: key,
+      disabled: false,
+    }));
+  }
+
+  return directory.people.map(({ id, username, host, enabled }) => ({
+    id,
+    name: username ?? '#' + id,
+    hint: host ?? '',
+    disabled: !enabled,
+  }));
+}
+
+export function accessEdit(
+  kind: AccessKind,
+  name: string,
+  selected: Set<ItemId>,
+  item: AccessEntry | 'new',
+) {
+  return {
+    name: name.trim(),
+    ...(kind === 'roles' ? { permissions: [...selected] } : { people: [...selected] }),
+    ...(item === 'new' ? {} : { version: item.version }),
+  };
+}

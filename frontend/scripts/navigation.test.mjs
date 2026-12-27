@@ -58,3 +58,11 @@ test('an administration page requires its declared audience', () => {
   assert.equal(canOpen(access, 'BIZ_ADMIN'), false);
   assert.equal(canOpen(access, null), false);
 });
+
+test('a shared administration page accepts either administrator', () => {
+  const access = { audience: ['BIZ_ADMIN', 'TENANT_ADMIN'] };
+  assert.equal(canOpen(access, 'BIZ_ADMIN'), true);
+  assert.equal(canOpen(access, 'TENANT_ADMIN'), true);
+  assert.equal(canOpen(access, 'GLOBAL_ADMIN'), false);
+  assert.equal(canOpen(access, null), false);
+});

@@ -5,12 +5,15 @@ import type { Language } from '@davidia/plugin-api';
 import type { AdminRole } from '#core/auth/auth.service';
 
 export interface Page extends Route {
-  access: { audience: AdminRole };
+  access: { audience: AdminRole | readonly AdminRole[] };
   menu?: Omit<NavigationItem, 'path'>;
 }
 
 export function canOpen(access: Page['access'], role: AdminRole | null) {
-  return access.audience === role;
+  const { audience } = access;
+  return typeof audience === 'string'
+    ? audience === role
+    : role !== null && audience.includes(role);
 }
 
 export interface NavigationItem {
