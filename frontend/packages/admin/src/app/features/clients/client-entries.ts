@@ -1,0 +1,131 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
+
+import { firstValueFrom } from 'rxjs';
+
+import { injectTranslations, requestErrors, type RequestErrorKey } from '@davidia/plugin-api';
+
+import { managementFailure } from '#core/http/management-failure';
+
+import { entriesPath, type ClientEntry } from './entries';
+import { EntryEditor } from './entry-editor';
+import { clientTranslations } from './translations';
+
+const notificationDurationMs = 3_000;
+
+@Component({
+  selector: 'app-client-entries',
+  imports: [
+    MatButtonModule,
+    MatCardModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatPaginatorModule,
+    MatProgressBarModule,
+    MatSortModule,
+    MatTableModule,
+    MatTooltipModule,
+  ],
+  templateUrl: './client-entries.html',
+  styleUrl: './client-entries.scss',
+})
+export class ClientEntries {
+  private readonly http = inject(HttpClient);
+  private readonly dialog = inject(MatDialog);
+  private readonly notices = inject(MatSnackBar);
+  private readonly paginator = viewChild(MatPaginator);
+  private readonly sort = viewChild(MatSort);
+  private readonly errors = inject(requestErrors);
+
+  readonly text = injectTranslations(clientTranslations);
+  readonly narrow = toSignal(inject(BreakpointObserver).observe('(max-width: 740px)'));
+  readonly columns = computed(() => [
+    'host',
+    ...(!this.narrow()?.matches ? ['enabled'] : []),
+    'actions',
+  ]);
+  readonly rows = new MatTableDataSource<ClientEntry>();
+  readonly query = signal('');
+  readonly busy = signal(false);
+  readonly error = signal<'denied' | RequestErrorKey | null>(null);
+  readonly requestText = this.errors.text;
+  private readonly search = computed(() => this.query().trim().toLowerCase());
+
+  constructor() {
+    effect(() => {
+      this.rows.paginator = this.paginator() ?? null;
+      this.rows.sort = this.sort() ?? null;
+    });
+
+    this.rows.filterPredicate = (row, query) => row.host.includes(query);
+
+    void this.refresh();
+  }
+
+  filter(query: string) {
+    this.query.set(query);
+    this.rows.filter = this.search();
+    this.rows.paginator?.firstPage();
+  }
+
+  async refresh() {
+    if (this.busy()) {
+      return;
+    }
+
+    this.busy.set(true);
+    this.error.set(null);
+
+    try {
+      this.rows.data = await firstValueFrom(this.http.get<ClientEntry[]>(entriesPath));
+    } catch (error) {
+      this.rows.data = [];
+      this.error.set(managementFailure(error) === 'denied' ? 'denied' : this.errors.resolve(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  open(item: ClientEntry | 'new') {
+    this.dialog
+      .open<EntryEditor, ClientEntry | 'new', ClientEntry>(EntryEditor, {
+        width: '32rem',
+        maxWidth: 'calc(100vw - 32px)',
+        data: item,
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+
+        this.rows.data =
+          item === 'new'
+            ? [...this.rows.data, result]
+            : this.rows.data.map((row) => (row.id === result.id ? result : row));
+
+        this.notices.open(
+          (item === 'new' ? this.text().created : this.text().saved) + ' · ' + result.host,
+          undefined,
+          { duration: notificationDurationMs },
+        );
+      });
+  }
+}
