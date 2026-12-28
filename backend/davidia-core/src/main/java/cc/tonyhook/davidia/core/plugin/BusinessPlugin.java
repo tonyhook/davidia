@@ -9,4 +9,8 @@ public interface BusinessPlugin {
     default List<Permission> permissions() {
         return List.of();
     }
+
+    default List<Client> clients() {
+        return List.of();
+    }
 }

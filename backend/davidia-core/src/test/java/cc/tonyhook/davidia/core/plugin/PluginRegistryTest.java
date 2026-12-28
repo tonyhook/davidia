@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
@@ -11,11 +12,11 @@ import org.junit.jupiter.api.Test;
 
 class PluginRegistryTest {
     private record Plugin(PluginDescriptor descriptor,
-            List<Permission> permissions) implements BusinessPlugin {
+            List<Permission> permissions, List<Client> clients) implements BusinessPlugin {
     }
 
     @Test
-    void acceptsZeroPluginsAndPluginsWithoutPermissions() {
+    void acceptsZeroPluginsAndEmptyDeclarations() {
         assertTrue(new PluginRegistry(List.of()).installed().isEmpty());
 
         BusinessPlugin empty = () -> new PluginDescriptor("empty", "Empty", "1");
@@ -23,6 +24,58 @@ class PluginRegistryTest {
 
         assertEquals(empty.descriptor(), registry.installed().get("empty"));
         assertTrue(registry.permissions().isEmpty());
+        assertTrue(registry.clients("empty").isEmpty());
+    }
+
+    @Test
+    void keepsClientDeclarationsLocalAndSeparateFromPermissions() {
+        var platforms = EnumSet.of(ClientPlatform.IOS, ClientPlatform.ANDROID);
+        var mobile = new Client("mobile", "Mobile", "移动应用", platforms);
+        platforms.clear();
+
+        var web = new Client("mobile", "Web", "移动网站", Set.of(ClientPlatform.WEB));
+        var read = new Permission(
+                Permission.Scope.TENANT,
+                "record:read",
+                "Read",
+                "查看");
+
+        var registry = new PluginRegistry(
+                List.of(new Plugin(
+                        new PluginDescriptor("alpha", "Alpha", "1"),
+                        List.of(read),
+                        List.of(mobile)),
+                        withClients("beta", web),
+                        plugin("empty")));
+
+        assertEquals(Set.of(ClientPlatform.IOS, ClientPlatform.ANDROID), mobile.platforms());
+        assertEquals(mobile, registry.clients("alpha").get("mobile"));
+        assertEquals(web, registry.clients("beta").get("mobile"));
+        assertTrue(registry.clients("empty").isEmpty());
+        assertTrue(registry.clients("missing").isEmpty());
+        assertEquals(Set.of("alpha:record:read"), registry.permissions());
+        assertThrows(UnsupportedOperationException.class, registry.clients("alpha")::clear);
+        assertThrows(UnsupportedOperationException.class, mobile.platforms()::clear);
+    }
+
+    @Test
+    void rejectsDuplicateOrInvalidClientDeclarations() {
+        var platforms = Set.of(ClientPlatform.WECHAT_MINI_PROGRAM);
+        var client = new Client("miniapp", "Mini Program", "小程序", platforms);
+        assertThrows(IllegalStateException.class,
+                () -> new PluginRegistry(List.of(withClients("example", client, client))));
+
+        for (var slug : List.of("", "other:app", "a/b", "a".repeat(33))) {
+            var invalid = new Client(slug, "Mini Program", "小程序", platforms);
+            assertThrows(IllegalArgumentException.class,
+                    () -> new PluginRegistry(List.of(withClients("example", invalid))));
+        }
+        assertThrows(IllegalArgumentException.class,
+                () -> new Client("app", " ", "小程序", platforms));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Client("app", "App", null, platforms));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Client("app", "App", "应用", Set.of()));
     }
 
     @Test
@@ -139,6 +192,16 @@ class PluginRegistryTest {
     }
 
     private static BusinessPlugin plugin(String slug, Permission... permissions) {
-        return new Plugin(new PluginDescriptor(slug, "Example", "1"), List.of(permissions));
+        return new Plugin(
+                new PluginDescriptor(slug, "Example", "1"),
+                List.of(permissions),
+                List.of());
+    }
+
+    private static BusinessPlugin withClients(String slug, Client... clients) {
+        return new Plugin(
+                new PluginDescriptor(slug, "Example", "1"),
+                List.of(),
+                List.of(clients));
     }
 }

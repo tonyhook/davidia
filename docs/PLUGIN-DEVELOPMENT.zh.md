@@ -27,7 +27,7 @@ cd ../records-demo
 
 ## 服务端权限
 
-[ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 实现 `BusinessPlugin`。`descriptor()` 提供标识、名称和版本。`permissions()` 列出权限，默认为空。Example 用 `Permission.Scope.TENANT` 声明租户级权限 `record:read`。平台将其登记为 `example:record:read`。记录接口调用 `PluginAccess.requireTenantMember`，传入插件、请求中的租户 ID 和注册时使用的 `ExamplePlugin.READ_RECORDS` 权限对象。平台核对会话中的工作区，按当前授权检查权限，返回业务域、租户、成员与账号标识。插件用这些标识限定数据范围。仅需成员资格时调用不带权限参数的 `requireTenantMember`，无需查询角色和套餐。业务域操作使用 `requireBusinessUser`。
+[ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 实现 `BusinessPlugin`。`descriptor()` 提供标识、名称和版本。`permissions()` 和 `clients()` 分别列出权限和客户端，默认均为空。Example 用 `Permission.Scope.TENANT` 声明租户级权限 `record:read`。平台将其登记为 `example:record:read`。记录接口调用 `PluginAccess.requireTenantMember`，传入插件、请求中的租户 ID 和注册时使用的 `ExamplePlugin.READ_RECORDS` 权限对象。平台核对会话中的工作区，按当前授权检查权限，返回业务域、租户、成员与账号标识。插件用这些标识限定数据范围。仅需成员资格时调用不带权限参数的 `requireTenantMember`，无需查询角色和套餐。业务域操作使用 `requireBusinessUser`。
 
 后台路由的 `permission` 与服务端使用同一相对标识。`menu` 提供菜单名称和图标。宿主按有效权限过滤菜单，进入页面时重新检查。撤销权限后，已打开的页面再次请求记录会收到 403。
 
