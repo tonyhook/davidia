@@ -8,7 +8,7 @@ Davidia is a modular monolith. Each application combines a Spring Boot service a
 
 | Layer | Backend | Admin console |
 | --- | --- | --- |
-| Platform contracts | `davidia-core` defines plugins and permissions | `@davidia/plugin-api` defines plugins, routes and translation resources |
+| Platform contracts | `davidia-core` defines plugins, permissions and clients | `@davidia/plugin-api` defines plugins, routes and translation resources |
 | Runtime | `davidia-starter` configures platform components and serves the console | `@davidia/admin` provides the shell, routing and language preferences |
 | Business plugin | Services, APIs and permissions | Pages, routes and translations |
 | Application entry point | The Spring Boot application selects business components to scan | The Angular entry point passes selected plugins to `bootstrapAdmin` |
@@ -52,6 +52,14 @@ For example, two schools can be tenants in the same domain. A teacher who accept
 Roles grant permissions to members directly or through groups. Data scope limits the records an action can affect. For example, a teacher with permission to read running records may be limited to the classes they teach. The platform checks membership and operation permissions. The plugin enforces record access within the active tenant.
 
 Groups support bulk role assignments. See [Tenants and authorization](AUTHORIZATION.md) for the relationship between packages, roles and membership grants.
+
+## Client source code and deployment configuration
+
+A plugin provides client source code (`Client`). The business domain registers each [client deployment](CLIENTS.md) (`ClientDeployment`) separately. For example, a district and a school can publish WeChat Mini Programs from the same codebase for tracking student runs and use the same API endpoint. Each has its own WeChat AppID and deployment key.
+
+The plugin slug is fixed in the source code. At release time, the developer configures the API endpoint and the public `deployment_key`. Requests carry the key in `X-Deployment-Key`. The server uses it to locate the deployment and check that the hostname and plugin match. The key does not authenticate the consumer. The server manages the WeChat AppSecret and the set of tenants served by the deployment. Operators can change either without republishing the client.
+
+Developers can fill in the configuration manually or use a build tool to combine the deployment key from the deployment record with the selected API endpoint. Both approaches use the same configuration format and request protocol without changes to client or plugin code.
 
 ## Data and module collaboration
 
