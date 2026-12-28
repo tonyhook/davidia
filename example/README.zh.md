@@ -79,3 +79,7 @@ cd ../my-app
 (cd frontend && corepack pnpm install --lockfile-only --no-frozen-lockfile)
 ./build
 ```
+
+## 微信小程序
+
+见[从 Example 创建独立小程序与联调](miniapp/README.zh.md)。

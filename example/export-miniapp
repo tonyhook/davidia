@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+if [ "$#" -ne 1 ]; then
+    echo "Usage: ./export-miniapp /path/to/new-directory" >&2
+    exit 1
+fi
+root=$(cd "$(dirname "$0")" && pwd)
+sdk="$root/platform/frontend/packages/wechat-miniprogram/src/index.ts"
+if [ ! -f "$sdk" ]; then
+    echo "Run ./use-platform /path/to/davidia first." >&2
+    exit 1
+fi
+target=$1
+mkdir "$target"
+mkdir -p "$target/miniprogram/pages/home"
+for file in README.md README.zh.md project.config.json tsconfig.json \
+    miniprogram/app.json miniprogram/app.ts miniprogram/native.d.ts miniprogram/config.ts \
+    miniprogram/pages/home/index.json miniprogram/pages/home/index.ts miniprogram/pages/home/index.wxml \
+    miniprogram/pages/home/index.wxss; do
+    cp "$root/miniapp/$file" "$target/$file"
+done
+cp "$sdk" "$target/miniprogram/sdk.ts"

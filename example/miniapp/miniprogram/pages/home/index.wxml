@@ -1,0 +1,20 @@
+<view class="page">
+  <view class="brand">DAVIDIA  /  EXAMPLE</view>
+  <view class="title">访问记录</view>
+  <view class="card">
+    <view class="label">当前身份</view>
+    <view class="state">{{signedIn ? '已登录' : connected ? '访客' : '未连接'}}</view>
+    <block wx:if="{{signedIn}}">
+      <picker wx:if="{{tenants.length}}" range="{{tenants}}" range-key="label" disabled="{{busy}}" bindchange="select">
+        <view class="picker">{{selected || '选择租户'}}<text>⌄</text></view>
+      </picker>
+      <view wx:elif="{{!busy && !error}}" class="label">当前没有可访问的租户</view>
+      <view wx:if="{{time}}" class="record">本次登录时间<text>{{time}}</text></view>
+    </block>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button wx:if="{{signedIn}}" bindtap="logout" disabled="{{busy}}" loading="{{busy}}">退出登录</button>
+    <button wx:elif="{{connected}}" bindtap="login" disabled="{{busy}}" loading="{{busy}}">微信登录</button>
+    <button wx:else bindtap="onLoad" disabled="{{busy}}" loading="{{busy}}">重新连接</button>
+    <button wx:if="{{signedIn && error}}" class="secondary" bindtap="onLoad" disabled="{{busy}}">刷新租户</button>
+  </view>
+</view>

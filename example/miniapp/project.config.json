@@ -1,0 +1,11 @@
+{
+  "appid": "touristappid",
+  "projectname": "davidia-example",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "setting": {
+    "es6": true,
+    "useCompilerPlugins": ["typescript"],
+    "urlCheck": true
+  }
+}

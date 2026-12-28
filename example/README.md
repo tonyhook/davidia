@@ -79,3 +79,7 @@ Run these commands once from the renamed project and commit the updated lockfile
 (cd frontend && corepack pnpm install --lockfile-only --no-frozen-lockfile)
 ./build
 ```
+
+## WeChat Mini Program
+
+See [creating and testing a standalone Mini Program from Example](miniapp/README.md).

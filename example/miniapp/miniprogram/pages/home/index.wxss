@@ -1,0 +1,12 @@
+page { background: #f4f7f3; color: #173c32; }
+.page { padding: 100rpx 40rpx; }
+.brand { color: #517168; font-size: 22rpx; letter-spacing: 4rpx; }
+.title { margin: 20rpx 0 60rpx; font-size: 58rpx; font-weight: 600; }
+.card { padding: 44rpx; border-radius: 32rpx; background: white; }
+.label { font-size: 26rpx; color: #517168; }
+.state { font-size: 40rpx; margin: 12rpx 0 36rpx; }
+.picker, .record { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 28rpx 0; border-top: 1rpx solid #d7e3dc; }
+.record { font-size: 26rpx; }
+.error { color: #a32c25; margin-top: 24rpx; }
+button { margin-top: 40rpx; background: #176349; color: white; border-radius: 48rpx; }
+.secondary { margin-top: 18rpx; color: #176349; background: #e5f2eb; }

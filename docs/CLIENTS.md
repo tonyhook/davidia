@@ -56,6 +56,6 @@ Validate new credentials in normal mode outside the write transaction, bypassing
 
 ## Independent delivery
 
-The optional WeChat SDK builds plugin paths and supplies the deployment key. Plugins define payloads and session protocols. The Example Mini Program includes standalone source code and a configuration template. It demonstrates anonymous access, WeChat sign-in, tenant selection within the deployment’s scope, viewing visit records and signing out. Other platforms support deployment registration without a bundled SDK.
+The optional WeChat SDK builds plugin paths and supplies the deployment key. Plugins define payloads and session protocols. The [Example Mini Program](../example/miniapp/README.md) includes standalone source code and a configuration template. It demonstrates anonymous access, WeChat sign-in, tenant selection within the deployment’s scope, viewing visit records and signing out. Other platforms support deployment registration without a bundled SDK.
 
 Independent traffic services may keep their own hosts and protocols. Plugins choose the data or messaging mechanism that connects them to managed components. External service configuration, automated releases, monitoring and business asset management fall outside the scope of client deployment management.
