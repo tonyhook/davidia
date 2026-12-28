@@ -21,6 +21,11 @@
         <dependencies>
             <dependency>
                 <groupId>cc.tonyhook</groupId>
+                <artifactId>davidia-wechat</artifactId>
+                <version>0.0.1-SNAPSHOT</version>
+            </dependency>
+            <dependency>
+                <groupId>cc.tonyhook</groupId>
                 <artifactId>davidia-core</artifactId>
                 <version>0.0.1-SNAPSHOT</version>
             </dependency>
