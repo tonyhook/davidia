@@ -1,5 +1,7 @@
 package cc.tonyhook.davidia.core.client;
 
+import java.util.List;
+
 import cc.tonyhook.davidia.core.entry.EntryResolver;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.ClientAccess;
@@ -86,6 +88,18 @@ class DeploymentAccess implements ClientAccess {
                 .map(ignored -> deployment)
                 .orElseThrow(
                         () -> new AccessDeniedException("Tenant outside deployment coverage"));
+    }
+
+    @Override
+    public List<Tenant> coveredTenants(BusinessPlugin plugin) {
+        var deployment = requireClientDeployment(plugin);
+        return jdbc.sql("""
+                SELECT t.id, t.name FROM client_deployment_tenant c
+                JOIN tenant_info t ON t.id = c.tenant_id
+                JOIN iam_namespace n ON n.id = t.namespace_id
+                WHERE c.deployment_id = ? AND n.biz_id = ? AND t.enabled
+                ORDER BY t.name, t.id
+                """).params(deployment.id(), deployment.bizId()).query(Tenant.class).list();
     }
 
     boolean isCurrent(ClientDeployment deployment) {

@@ -239,6 +239,7 @@ class DeploymentTest {
         request.addHeader("X-Deployment-Key", entry.deploymentKey());
         assertTrue(access.admit(request, "alpha"));
         assertEquals(entry.id(), access.requireClientDeployment(plugin).id());
+        assertEquals("A", access.coveredTenants(plugin).getFirst().name());
         assertEquals(entry.id(), access.requireClientDeployment(plugin, 11).id());
         assertThrows(AccessDeniedException.class,
                 () -> access.requireClientDeployment(plugin, 12));
@@ -250,6 +251,7 @@ class DeploymentTest {
 
         jdbc.sql("UPDATE tenant_info SET enabled = FALSE WHERE id = 11").update();
         assertTrue(access.admit(request, "alpha"));
+        assertTrue(access.coveredTenants(plugin).isEmpty());
         assertThrows(AccessDeniedException.class,
                 () -> access.requireClientDeployment(plugin, 11));
 

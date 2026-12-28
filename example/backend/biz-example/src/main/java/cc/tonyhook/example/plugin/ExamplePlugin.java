@@ -1,8 +1,11 @@
 package cc.tonyhook.example.plugin;
 
 import java.util.List;
+import java.util.Set;
 
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
+import cc.tonyhook.davidia.core.plugin.Client;
+import cc.tonyhook.davidia.core.plugin.ClientPlatform;
 import cc.tonyhook.davidia.core.plugin.Permission;
 import cc.tonyhook.davidia.core.plugin.PluginDescriptor;
 import org.springframework.stereotype.Component;
@@ -21,6 +24,12 @@ public class ExamplePlugin implements BusinessPlugin {
             "Read support tickets",
             "查看客服工单");
 
+    private static final Client MINIAPP = new Client(
+            "miniapp",
+            "Records",
+            "示例记录",
+            Set.of(ClientPlatform.WECHAT_MINI_PROGRAM));
+
     @Override
     public PluginDescriptor descriptor() {
         return new PluginDescriptor("example", "Example", "0.0.1-SNAPSHOT");
@@ -29,5 +38,10 @@ public class ExamplePlugin implements BusinessPlugin {
     @Override
     public List<Permission> permissions() {
         return List.of(READ_RECORDS, READ_TICKETS);
+    }
+
+    @Override
+    public List<Client> clients() {
+        return List.of(MINIAPP);
     }
 }
