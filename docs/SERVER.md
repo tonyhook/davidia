@@ -379,3 +379,9 @@ sudo systemctl enable --now davidia.service
 Set `davidia.global-host` to the Core hostname without a scheme or port. Preserve the request Host at the reverse proxy. Give independent deployments separate databases, Redis session spaces and working directories. Configure database credentials and check that the working directory is writable. If no initial password is supplied, use the service account to read `conf/initial_admin_password` in the working directory. Store the password securely and remove the file.
 
 In Core, sign in as the global administrator and select an installed plugin for each new domain. Each plugin can serve one domain per deployment. Configure DNS, certificates and proxy routes separately. Artwork generation is optional. Before configuring a Gemini key, confirm that domain descriptions may be sent to the service.
+
+## 4.4 Encryption key for managed credentials
+
+For managed WeChat credentials, set `davidia.secret-key-file` to a file outside the repository containing 32 cryptographically random bytes encoded as Base64. Restrict read access and back up the file separately. All instances sharing a database use the same key. Never use the public client `deployment_key` for encryption.
+
+The first committed credential write records the encryption key fingerprint in the database. If the file is missing or the fingerprint differs, restore the original key. Do not overwrite the file or clear the fingerprint. Replacing a WeChat AppSecret does not require changing the encryption key. When restoring the database, verify that the backed-up key decrypts existing credentials.
