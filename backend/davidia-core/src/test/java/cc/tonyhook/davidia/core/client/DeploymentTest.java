@@ -72,6 +72,16 @@ class DeploymentTest {
                         .write(response.getBytes(StandardCharsets.UTF_8));
             }
         });
+        server.createContext("/sns/jscode2session", exchange -> {
+            try (exchange) {
+                String query = exchange.getRequestURI().getQuery();
+                String visitor = query.contains("secret=next&") ? "new" : "old";
+                String response = "{\"openid\":\"" + visitor + "\"}";
+                exchange.sendResponseHeaders(200, response.length());
+                exchange.getResponseBody()
+                        .write(response.getBytes(StandardCharsets.UTF_8));
+            }
+        });
         server.start();
         var endpoint = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
 
@@ -261,6 +271,36 @@ class DeploymentTest {
             jdbc.sql("UPDATE " + table + " SET enabled = TRUE").update();
             assertTrue(access.admit(request, "alpha"));
         }
+    }
+
+    @Test
+    void suppliesOnlyTheCurrentDeploymentsClientAndReadsRotatedSecrets() {
+        var hosts = new ClientEntries(jdbc);
+        hosts.create(1, new ClientEntries.CreateEntry("school.test"));
+        var entry = api.create(miniapp("School", "first"), 1L);
+
+        var request = new MockHttpServletRequest();
+        request.setServerName("school.test");
+        request.addHeader("X-Deployment-Key", entry.deploymentKey());
+        var access = new DeploymentAccess(request, jdbc, context.getBean(PluginRegistry.class));
+        var managed = new DeploymentWechat(
+                access,
+                jdbc,
+                context.getBean(SecretCipher.class),
+                context.getBean(WechatService.class));
+        assertTrue(access.admit(request, "alpha"));
+        var clientDeployment = access.requireClientDeployment(plugin);
+        assertEquals("old",
+                managed.requireWechatClient(clientDeployment).login("one").openId());
+
+        api.replaceSecret(entry.id(), new ReplaceSecret("next", 0L), 1L);
+        assertEquals("new",
+                managed.requireWechatClient(clientDeployment).login("two").openId());
+
+        request.removeHeader("X-Deployment-Key");
+        assertFalse(access.admit(request, "alpha"));
+        assertThrows(AccessDeniedException.class,
+                () -> managed.requireWechatClient(clientDeployment));
     }
 
     private CreateDeployment miniapp(String name, String secret) {

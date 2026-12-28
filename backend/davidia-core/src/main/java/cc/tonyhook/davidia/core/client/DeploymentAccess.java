@@ -88,6 +88,11 @@ class DeploymentAccess implements ClientAccess {
                         () -> new AccessDeniedException("Tenant outside deployment coverage"));
     }
 
+    boolean isCurrent(ClientDeployment deployment) {
+        return request.getAttribute(DEPLOYMENT) instanceof Resolved resolved
+                && resolved.deployment().equals(deployment);
+    }
+
     private record Resolved(String slug, ClientDeployment deployment) {
     }
 }
