@@ -8,7 +8,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
 
 import cc.tonyhook.davidia.wechat.WechatException.Failure;
@@ -19,11 +22,13 @@ import tools.jackson.databind.json.JsonMapper;
 public final class WechatService implements AutoCloseable {
     private static final int MAX_LOGIN_CODE_LENGTH = 512;
     private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(8);
+    private static final int REFRESH_MARGIN_SECONDS = 60;
 
     private final URI endpoint;
     private final Duration timeout;
     private final HttpClient http;
     private final JsonMapper json = new JsonMapper();
+    private final AccessTokens tokens = new AccessTokens(Clock.systemUTC(), this::fetchToken);
 
     public WechatService() {
         this(URI.create("https://api.weixin.qq.com"), DEFAULT_TIMEOUT, DEFAULT_TIMEOUT);
@@ -46,6 +51,11 @@ public final class WechatService implements AutoCloseable {
         return new WechatClient(this, Objects.requireNonNull(credential));
     }
 
+    /** Registration and rotation must check the supplied secret even on a cache hit. */
+    public void verify(WechatCredential credential) {
+        fetchToken(credential);
+    }
+
     WechatClient.Identity login(WechatCredential credential, String code) {
         if (code == null || code.isBlank() || code.length() > MAX_LOGIN_CODE_LENGTH) {
             throw new IllegalArgumentException("Invalid login code");
@@ -58,6 +68,41 @@ public final class WechatService implements AutoCloseable {
         return new WechatClient.Identity(
                 required(result, "openid"),
                 result.path("unionid").asString(null));
+    }
+
+    private AccessTokens.Token fetchToken(WechatCredential credential) {
+        Instant start = Instant.now();
+        var result = response(post("/cgi-bin/stable_token",
+                Map.of(
+                        "grant_type",
+                        "client_credential",
+                        "appid",
+                        credential.appId(),
+                        "secret",
+                        credential.secret(),
+                        "force_refresh",
+                        false)));
+
+        var lifetime = result.path("expires_in");
+        if (!lifetime.isIntegralNumber() || !lifetime.canConvertToInt()
+                || lifetime.intValue() <= 0) {
+            throw new WechatException(Failure.PROTOCOL);
+        }
+
+        int seconds = lifetime.intValue();
+        int margin = Math.min(REFRESH_MARGIN_SECONDS, seconds / 2);
+        return new AccessTokens.Token(
+                required(result, "access_token"),
+                start.plusSeconds(seconds - margin));
+    }
+
+    private byte[] post(String path, Object body) {
+        var request = HttpRequest.newBuilder(endpoint.resolve(path))
+                .timeout(timeout)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body)))
+                .build();
+        return send(request);
     }
 
     private static String encode(String value) {

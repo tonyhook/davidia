@@ -99,6 +99,34 @@ class WechatServiceTest {
         assertTrue(requests.isEmpty());
     }
 
+    @Test
+    void verifiesEachSecretWithoutForcingRefresh() {
+        reply("""
+                {"access_token":"token","expires_in":7200}
+                """);
+        service.verify(credential);
+        assertTrue(requests.remove().contains("\"force_refresh\":false"));
+
+        reply("""
+                {"errcode":40125}
+                """);
+        assertEquals(40125,
+                assertThrows(WechatException.class,
+                        () -> service.verify(credential)).code());
+        assertTrue(requests.remove().startsWith("POST /cgi-bin/stable_token"));
+    }
+
+    @Test
+    void acceptsShortRemainingLifetimesButRejectsExpiredTokens() {
+        reply("{\"access_token\":\"short\",\"expires_in\":30}");
+        service.verify(credential);
+
+        reply("{\"access_token\":\"expired\",\"expires_in\":0}");
+        assertEquals(Failure.PROTOCOL,
+                assertThrows(WechatException.class, () -> service.verify(credential))
+                        .failure());
+    }
+
     private URI endpoint() {
         return URI.create("http://127.0.0.1:" + server.getAddress().getPort());
     }
