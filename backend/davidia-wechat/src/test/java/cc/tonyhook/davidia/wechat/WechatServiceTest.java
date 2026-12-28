@@ -1,5 +1,6 @@
 package cc.tonyhook.davidia.wechat;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -125,6 +126,65 @@ class WechatServiceTest {
         assertEquals(Failure.PROTOCOL,
                 assertThrows(WechatException.class, () -> service.verify(credential))
                         .failure());
+    }
+
+    @Test
+    void validatesPhoneWatermarkAndSharesTokensAcrossClients() {
+        replyToken("first");
+        reply("""
+                {"phone_info":{"phoneNumber":"+8612345","purePhoneNumber":"12345",
+                "countryCode":"86","watermark":{"appid":"demo"}}}
+                """);
+        var phone = client.phoneNumber("code");
+        assertEquals("12345", phone.purePhoneNumber());
+        assertEquals("86", phone.countryCode());
+        assertFalse(phone.toString().contains("12345"));
+
+        reply("""
+                {"phone_info":{"phoneNumber":"+8612345","purePhoneNumber":"12345",
+                "countryCode":"86","watermark":{"appid":"different"}}}
+                """);
+        var other = service.client(credential);
+        assertEquals(Failure.PROTOCOL,
+                assertThrows(WechatException.class, () -> other.phoneNumber("another"))
+                        .failure());
+        assertEquals(3, requests.size());
+        requests.remove();
+        assertTrue(requests.remove()
+                .startsWith("POST /wxa/business/getuserphonenumber?access_token=first"));
+        assertTrue(requests.remove().contains("access_token=first"));
+    }
+
+    @Test
+    void refreshesForExplicitTokenRejectionAndReadsBinaryCode() {
+        var options = new WechatClient.CodeOptions(
+                "invite",
+                "pages/home",
+                false,
+                WechatClient.Environment.TRIAL);
+        replyToken("first");
+        reply("{\"errcode\":42001}");
+        replyToken("second");
+        byte[] image = {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 1, 2};
+        responses.add(image);
+        assertArrayEquals(image, client.unlimitedQRCode(options));
+
+        assertTrue(requests.remove().contains("\"force_refresh\":false"));
+        assertTrue(requests.remove().contains("access_token=first"));
+        assertTrue(requests.remove().contains("\"force_refresh\":false"));
+        String retry = requests.remove();
+        assertTrue(retry.startsWith("POST /wxa/getwxacodeunlimit?access_token=second"));
+        assertTrue(retry.contains("\"env_version\":\"trial\""));
+        assertTrue(retry.contains("\"check_path\":false"));
+
+        reply("{}");
+        assertEquals(Failure.PROTOCOL,
+                assertThrows(WechatException.class, () -> client.unlimitedQRCode(options))
+                        .failure());
+    }
+
+    private void replyToken(String value) {
+        reply("{\"access_token\":\"" + value + "\",\"expires_in\":7200}");
     }
 
     private URI endpoint() {

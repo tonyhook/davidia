@@ -11,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -20,6 +22,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 public final class WechatService implements AutoCloseable {
+    private static final byte[] PNG = {(byte) 0x89, 80, 78, 71, 13, 10, 26, 10};
+    private static final byte[] JPEG = {(byte) 0xff, (byte) 0xd8, (byte) 0xff};
     private static final int MAX_LOGIN_CODE_LENGTH = 512;
     private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(8);
     private static final int REFRESH_MARGIN_SECONDS = 60;
@@ -68,6 +72,54 @@ public final class WechatService implements AutoCloseable {
         return new WechatClient.Identity(
                 required(result, "openid"),
                 result.path("unionid").asString(null));
+    }
+
+    WechatClient.PhoneNumber phoneNumber(WechatCredential credential, String code) {
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("Missing phone authorization code");
+        }
+
+        var result = tokens.use(credential,
+                token -> response(post(
+                        "/wxa/business/getuserphonenumber?access_token=" + encode(token),
+                        Map.of("code", code))));
+
+        var info = result.path("phone_info");
+        if (!credential.appId().equals(required(info.path("watermark"), "appid"))) {
+            throw new WechatException(Failure.PROTOCOL);
+        }
+
+        return new WechatClient.PhoneNumber(
+                required(info, "phoneNumber"),
+                required(info, "purePhoneNumber"),
+                required(info, "countryCode"));
+    }
+
+    byte[] unlimitedQRCode(WechatCredential credential, WechatClient.CodeOptions options) {
+        var body = Map.of("scene",
+                options.scene(),
+                "page",
+                options.page(),
+                "check_path",
+                options.checkPath(),
+                "env_version",
+                options.environment().name().toLowerCase(Locale.ROOT));
+
+        return tokens.use(credential, token -> {
+            byte[] bytes = post("/wxa/getwxacodeunlimit?access_token=" + encode(token), body);
+            if (startsWith(bytes, PNG) || startsWith(bytes, JPEG)) {
+                return bytes;
+            }
+
+            // WeChat can return a JSON error instead of an image with the same HTTP status.
+            response(bytes);
+            throw new WechatException(Failure.PROTOCOL);
+        });
+    }
+
+    private static boolean startsWith(byte[] bytes, byte[] signature) {
+        return bytes.length > signature.length
+                && Arrays.equals(bytes, 0, signature.length, signature, 0, signature.length);
     }
 
     private AccessTokens.Token fetchToken(WechatCredential credential) {
