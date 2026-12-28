@@ -32,6 +32,7 @@ import { admitPlugins, type SelectedPlugin } from '#core/plugins/registry';
 import { AccountPanel } from '#features/auth/account-panel';
 import { BusinessDomains } from '#features/business-domains/business-domains';
 import { businessDomainTranslations } from '#features/business-domains/translations';
+import { ClientDeployments } from '#features/clients/client-deployments';
 import { ClientEntries } from '#features/clients/client-entries';
 import { clientTranslations } from '#features/clients/translations';
 import { AccessList } from '#features/tenants/access-list';
@@ -94,6 +95,16 @@ const adminPages: Page[] = [
       label: (language) => clientTranslations.messages[language].entries,
     },
     component: ClientEntries,
+  },
+  {
+    path: 'client-deployments',
+    access: { audience: 'BIZ_ADMIN' },
+    menu: {
+      id: 'client-deployments',
+      icon: 'devices',
+      label: (language) => clientTranslations.messages[language].deployments,
+    },
+    component: ClientDeployments,
   },
   {
     path: 'members',

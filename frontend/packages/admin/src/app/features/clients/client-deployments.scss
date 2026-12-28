@@ -1,0 +1,11 @@
+@use '../../../styles/management-list';
+
+.mat-column-name {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .mat-column-actions {
+    white-space: normal;
+  }
+}
