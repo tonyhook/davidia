@@ -261,6 +261,8 @@ importers:
 
   packages/plugin-api: {}
 
+  packages/wechat-miniprogram: {}
+
 packages:
 
   '@ampproject/remapping@2.3.0':
