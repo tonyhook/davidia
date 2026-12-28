@@ -6,6 +6,6 @@ import org.springframework.context.annotation.Import;
 
 @AutoConfiguration
 @ComponentScan("cc.tonyhook.davidia.core")
-@Import({AdminWebConfiguration.class, ApiExceptionHandler.class})
+@Import({AdminWebConfiguration.class, PluginWebConfiguration.class, ApiExceptionHandler.class})
 public class PlatformAutoConfiguration {
 }

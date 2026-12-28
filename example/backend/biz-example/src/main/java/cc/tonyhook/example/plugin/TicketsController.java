@@ -2,13 +2,13 @@ package cc.tonyhook.example.plugin;
 
 import java.util.List;
 
+import cc.tonyhook.davidia.core.plugin.BusinessRestController;
 import cc.tonyhook.davidia.core.plugin.PluginAccess;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
-@RestController
-@RequestMapping("/api/biz/example/tickets")
+@BusinessRestController
+@RequestMapping("/tickets")
 class TicketsController {
     private final ExamplePlugin plugin;
     private final PluginAccess access;
