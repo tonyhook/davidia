@@ -14,10 +14,10 @@ For example, a school running program and an advertising service can share a dep
 
 ## Identity and access control
 
-Davidia aims to give web clients, WeChat Official Account web apps and WeChat Mini Programs a common session mechanism and API contracts. Plugins can manage consumer identities independently or bind verified credentials to existing accounts.
+Davidia aims to unify console accounts, sessions and authorization across clients. Business plugins independently manage consumer identities, sessions and resource access.
 
 - **Business domains and tenant membership.** Each business domain has its own entry point and account namespace. A domain-owned account can accept invitations from several tenants in its namespace, with separate roles and group memberships in each.
-- **Cross-client sessions.** Web clients, WeChat Official Account web apps and Mini Programs use bearer tokens to access server-side sessions. The server updates or revokes the session when a user switches tenants, their permissions change, or their access is revoked.
+- **Console and consumer sessions.** Core identifies console sessions by bearer token. For consumer requests, Core validates the client deployment and checks coverage when accessing tenant data. Consumer endpoints do not read console sessions.
 - **Permissions and data scope.** Roles determine which actions a member can perform. Members can receive roles directly or inherit them through groups. The business plugin determines which records a member can read or write.
 
 ## Module interactions

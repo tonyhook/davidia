@@ -26,6 +26,7 @@ class PluginWebConfigurationTest {
     void mountsIdenticalRelativePathsUnderTheirOwners() throws Exception {
         try (var context = application(AlphaPlugin.class,
                 AlphaPlugin.Records.class,
+                AlphaPlugin.Consumer.class,
                 BetaPlugin.class,
                 BetaPlugin.Records.class)) {
             context.refresh();
@@ -33,6 +34,8 @@ class PluginWebConfigurationTest {
 
             assertEquals(AlphaPlugin.Records.class,
                     controller(mappings, "/api/biz/alpha/records"));
+            assertEquals(AlphaPlugin.Consumer.class,
+                    controller(mappings, "/api/client/alpha/records"));
             assertEquals(BetaPlugin.Records.class,
                     controller(mappings, "/api/biz/beta/records"));
             assertNull(mappings.getHandler(new MockHttpServletRequest("GET", "/records")));

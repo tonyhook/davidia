@@ -31,6 +31,8 @@ Place console API controllers in the plugin entry class's package or a subpackag
 
 [ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) implements `BusinessPlugin`. `descriptor()` supplies an identifier, name and version. `permissions()` and `clients()` list permissions and clients separately. Both lists default to empty. The plugin uses `Permission.Scope.TENANT` for record access. The platform registers the relative permission `record:read` as `example:record:read`. The records endpoint calls `PluginAccess.requireTenantMember` with the plugin, requested tenant ID and the same `ExamplePlugin.READ_RECORDS` permission used at registration. Davidia checks the active workspace and current grants and returns the domain, tenant, member and user IDs. Scope data access to those IDs. Use the `requireTenantMember` overload without a permission for membership alone without querying roles or packages, and `requireBusinessUser` for domain permissions.
 
+Call `ClientAccess.requireClientDeployment` to obtain the current deployment. The overload with a tenant ID also requires coverage of that enabled tenant.
+
 The route uses the same relative key in `permission`. Its `menu` supplies a label and icon. The host filters menus by effective permission and checks again on navigation. After revocation, the next records request from an open page receives HTTP 403.
 
 The application depends on the business module in [example-server/pom.xml](../example/backend/example-server/pom.xml). [ExampleApplication](../example/backend/example-server/src/main/java/cc/tonyhook/example/ExampleApplication.java) selects the package to scan. The plugin uses the platform contracts without importing the application.

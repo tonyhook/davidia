@@ -3,6 +3,7 @@ package cc.tonyhook.davidia.alpha;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.BusinessRestController;
 import cc.tonyhook.davidia.core.plugin.PluginDescriptor;
+import cc.tonyhook.davidia.core.plugin.ClientRestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -31,6 +32,14 @@ public class AlphaPlugin implements BusinessPlugin {
     public static class Foreign {
         @GetMapping("/api/biz/beta/records")
         public void records() {
+        }
+    }
+
+    @ClientRestController
+    public static class Consumer {
+        @GetMapping("/records")
+        public String records() {
+            return "consumer";
         }
     }
 }

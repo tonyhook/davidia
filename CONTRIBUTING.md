@@ -25,7 +25,7 @@ Explain what the change guarantees about identity verification, data ownership o
 
 Use the same term for the same concept in constructor parameters, fields, local variables, and tests. For example, use `access` consistently for an injected `EntryAccess`. Distinguish error messages, HTTP requests, and a request error handler instead of calling all three `requests`.
 
-Keep full domain terms in plugin service contracts. Match the object in a method name to the return type and default to lower camel case for the variable. Use `require` to guarantee a qualifying result or throw an exception. Use overloads for extra checks. Use plural names for collections and qualify their scope when needed. Keep names and types consistent across interfaces for the same concept.
+Keep full domain terms in plugin service contracts. Match the object in a method name to the return type and default to lower camel case for the variable, as in `var clientDeployment = access.requireClientDeployment(...)`. Use `require` to guarantee a qualifying result or throw an exception. Use overloads for extra checks. Use plural names for collections and qualify their scope when needed. Keep names and types consistent across interfaces for the same concept.
 
 - Hostname normalization transforms a string. Entry resolution also identifies the global entry point or a business domain. Code serving both must handle the absence of a business domain.
 - Share definitions when their meaning, visibility, and reasons to change coincide. Identical fields can have different confidentiality requirements. Identical button labels may need different translations.

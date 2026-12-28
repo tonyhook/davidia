@@ -41,6 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import tools.jackson.databind.json.JsonMapper;
@@ -52,6 +53,7 @@ class DeploymentTest {
 
     private final BusinessFixtures accounts = new BusinessFixtures();
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+    private BusinessPlugin plugin;
     private HttpServer server;
     private DeploymentController api;
     private JdbcClient jdbc;
@@ -84,7 +86,7 @@ class DeploymentTest {
 
         accounts.register(context);
         var client = new Client("app", "App", "应用", EnumSet.allOf(ClientPlatform.class));
-        var plugin = new Plugin(new PluginDescriptor("alpha", "Alpha", "1"), List.of(client));
+        plugin = new Plugin(new PluginDescriptor("alpha", "Alpha", "1"), List.of(client));
         context.registerBean(PluginRegistry.class, () -> new PluginRegistry(List.of(plugin)));
         context.registerBean(WechatService.class,
                 () -> new WechatService(
@@ -204,6 +206,61 @@ class DeploymentTest {
         assertThrows(StaleVersionException.class,
                 () -> api.replaceSecret(entry.id(), new ReplaceSecret("late", 0L), 1L));
         assertEquals("next", secret(entry.id()));
+    }
+
+    @Test
+    void checksEntryPluginAndDeploymentBeforeOptionalTenantAccess() {
+        var entry = api.create(new CreateDeployment(
+                "app",
+                ClientPlatform.WEB,
+                "Site",
+                Set.of(11L),
+                null,
+                null), 1L);
+        var hosts = new ClientEntries(jdbc);
+        hosts.create(1, new ClientEntries.CreateEntry("shared.test"));
+        hosts.create(2, new ClientEntries.CreateEntry("other.test"));
+
+        var request = new MockHttpServletRequest();
+        var access = new DeploymentAccess(request, jdbc, context.getBean(PluginRegistry.class));
+
+        request.setServerName("SHARED.TEST.");
+        assertFalse(access.admit(request, "alpha"));
+        request.addHeader("X-Deployment-Key", entry.deploymentKey());
+        assertTrue(access.admit(request, "alpha"));
+        assertEquals(entry.id(), access.requireClientDeployment(plugin).id());
+        assertEquals(entry.id(), access.requireClientDeployment(plugin, 11).id());
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireClientDeployment(plugin, 12));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireClientDeployment(plugin, 21));
+
+        BusinessPlugin other = () -> new PluginDescriptor("beta", "Beta", "1");
+        assertThrows(AccessDeniedException.class, () -> access.requireClientDeployment(other));
+
+        jdbc.sql("UPDATE tenant_info SET enabled = FALSE WHERE id = 11").update();
+        assertTrue(access.admit(request, "alpha"));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireClientDeployment(plugin, 11));
+
+        assertFalse(access.admit(request, "beta"));
+        request.setServerName("other.test");
+        assertFalse(access.admit(request, "alpha"));
+        assertThrows(AccessDeniedException.class, () -> access.requireClientDeployment(plugin));
+
+        request.setServerName("shared.test");
+        request.addHeader("X-Deployment-Key", entry.deploymentKey());
+        assertFalse(access.admit(request, "alpha"));
+
+        request.removeHeader("X-Deployment-Key");
+        request.addHeader("X-Deployment-Key", entry.deploymentKey());
+
+        for (String table : List.of("client_entry", "client_deployment", "biz_domain")) {
+            jdbc.sql("UPDATE " + table + " SET enabled = FALSE").update();
+            assertFalse(access.admit(request, "alpha"));
+            jdbc.sql("UPDATE " + table + " SET enabled = TRUE").update();
+            assertTrue(access.admit(request, "alpha"));
+        }
     }
 
     private CreateDeployment miniapp(String name, String secret) {
