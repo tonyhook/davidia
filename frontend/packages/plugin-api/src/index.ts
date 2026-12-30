@@ -10,7 +10,8 @@ export type AudienceRole = 'GLOBAL_ADMIN' | 'BIZ_ADMIN' | 'TENANT_ADMIN' | 'TENA
 export type Audience = AudienceRole | readonly [AudienceRole, ...AudienceRole[]];
 
 export interface PluginRoute extends Route {
-  permission?: string;
+  /** Use null only when the plugin page requires no additional permission. */
+  permission: string | null;
   /** Any listed audience may enter, subject to the permission check. */
   audience?: Audience;
   menu?: {

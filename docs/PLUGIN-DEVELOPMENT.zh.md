@@ -39,6 +39,8 @@ cd ../records-demo
 
 后台路由的 `permission` 与服务端使用同一相对标识。`menu` 提供菜单名称和图标。宿主按有效权限过滤菜单，进入页面时重新检查。撤销权限后，已打开的页面再次请求记录会收到 403。
 
+每条顶层插件路由都要显式填写 `permission`，包括没有菜单的路由。仅当该插件的当前用户无需额外权限即可查看页面时，填写 `permission: null`。可选的 `audience` 同时约束菜单和路由。单个身份可写 `audience: 'TENANT_ADMIN'`。数组内任一身份匹配即可，例如 `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']`。同时声明权限点时还必须满足 `permission`。同一插件下的工作区仍可能不同，业务接口须独立校验请求目标和授权。
+
 ## 登记与打包
 
 在业务模块的 `src/main/resources/META-INF/services/cc.tonyhook.davidia.core.plugin.BusinessPlugin` 中写入唯一声明类的全限定名。声明类提供公共无参构造器，只放静态登记信息。不要加 `@Component`。
@@ -61,7 +63,9 @@ Example 插件无需单独的业务库。宿主仍需配置 MySQL 和 Redis。�
 
 [业务包入口](../example/frontend/packages/biz-example/src/index.ts) 提供相对路由 `records` 和中英文翻译。[应用入口](../example/frontend/apps/admin-web/src/main.ts) 将业务包交给 `bootstrapAdmin`。宿主拼出 `/biz/example/records`，访问时才加载记录组件。
 
-可选的 `audience` 同时约束菜单和路由。单个身份可写 `audience: 'TENANT_ADMIN'`。数组内任一身份匹配即可，例如 `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']`。同时声明权限点时还必须满足 `permission`。
+应用的 TypeScript 配置启用 `resolveJsonModule`。从应用自己的 `package.json` 导入 `dependencies`，传给 `bootstrapAdmin` 的第一个参数。第二个参数按菜单顺序列出包名与插件对象，如 `{ '@davidia/biz-example': example }`。所有 `@davidia/biz-*` 依赖都要登记。无业务插件的应用传入空对象。编译检查漏登项，启动时再次检查声明和插件标识，服务端打包时还会核对 Maven 依赖。
+
+业务包通过 `@davidia/plugin-api` 使用平台契约。应用入口负责引入 `@davidia/admin`。共享 ESLint 配置在 `packages/biz-*/` 的 TypeScript 文件中检查静态导入、再导出和使用字符串字面量的动态导入。相对路径应留在本包内。服务端打包时会执行检查。
 
 试着修改业务包里的两条 `records.empty` 文案。切换语言后，记录页应显示对应文案。同步更新翻译测试的预期值，在业务工程的 `frontend` 目录运行 `corepack pnpm test`。
 

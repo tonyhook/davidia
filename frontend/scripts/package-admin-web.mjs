@@ -32,4 +32,5 @@ for (const cwd of new Set([resolve(import.meta.dirname, '..'), process.cwd()])) 
   pnpm(cwd, 'install', '--frozen-lockfile');
 }
 
+pnpm(process.cwd(), 'exec', 'eslint', 'packages/biz-*/**/*.ts', '--no-error-on-unmatched-pattern');
 pnpm(process.cwd(), 'build');

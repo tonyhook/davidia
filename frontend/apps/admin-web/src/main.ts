@@ -1,3 +1,5 @@
 import { bootstrapAdmin } from '@davidia/admin';
 
-bootstrapAdmin().catch(console.error);
+import { dependencies } from '../package.json';
+
+bootstrapAdmin(dependencies, {}).catch(console.error);

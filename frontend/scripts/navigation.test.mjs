@@ -74,7 +74,17 @@ test('plugin menus use the route and permission in their own namespace', () => {
   assert.equal(item.access.key, 'sample:record:read');
   assert.throws(() => pluginMenu('sample', [{ permission: 'other:record:read' }]));
   assert.throws(() => pluginMenu('sample', [{ permission: '' }]));
-  assert.throws(() => pluginMenu('sample', [{ path: '../admin', menu }]));
+  assert.throws(() => pluginMenu('sample', [{ path: '../admin', permission: null, menu }]));
+});
+
+test('plugin routes require explicit access even without a menu', () => {
+  const menu = { id: 'settings', icon: 'settings', label: () => 'Settings' };
+  const route = { path: 'settings', menu };
+
+  assert.throws(() => pluginMenu('sample', [route]), /Invalid permission/);
+  assert.throws(() => pluginMenu('sample', [{ path: 'hidden' }]), /Invalid permission/);
+  const { items } = pluginMenu('sample', [{ ...route, permission: null }]);
+  assert.equal(items[0].access.key, undefined);
 });
 
 test('plugin menus preserve audience alternatives and still require the permission', () => {
@@ -112,7 +122,7 @@ test('the route and its menu entry share access requirements, including the plug
   assert.equal(inScope(page.access, { ...workspace, audience: ['TENANT_MEMBER'] }), false);
   assert.equal(inScope(entry.access, { ...workspace, pluginSlug: 'other' }), false);
   assert.equal(inScope(entry.access, { ...workspace, pluginSlug: null }), false);
-  const [hidden] = pluginPages('sample', [{ path: 'hidden' }]);
+  const [hidden] = pluginPages('sample', [{ path: 'hidden', permission: null }]);
   assert.deepEqual(pageMenus([hidden]), []);
   assert.equal(inScope(hidden.access, { ...workspace, pluginSlug: 'other' }), false);
 });

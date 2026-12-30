@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { admitPlugins } from '../packages/admin/src/app/core/plugins/registry.ts';
+import { admitPlugins, selectPlugins } from '../packages/admin/src/app/core/plugins/registry.ts';
 
 const sample = { descriptor: { slug: 'sample', name: 'Sample', version: '1' }, resources: [] };
 const selected = { packageName: '@davidia/biz-sample', plugin: sample };
+
+test('admin registration must match the application dependencies in both directions', () => {
+  const dependencies = { '@davidia/admin': 'workspace:*', [selected.packageName]: 'workspace:*' };
+  const plugins = { [selected.packageName]: sample };
+
+  assert.deepEqual(selectPlugins({ '@davidia/admin': 'workspace:*' }, {}), []);
+  assert.deepEqual(admitPlugins(selectPlugins(dependencies, plugins)), [sample]);
+  assert.throws(() => selectPlugins(dependencies, {}), /Missing admin plugin/);
+  assert.throws(() => selectPlugins({}, plugins), /Undeclared admin plugin/);
+});
 
 test('the host accepts an empty selection or a valid plugin', () => {
   assert.deepEqual(admitPlugins([]), []);

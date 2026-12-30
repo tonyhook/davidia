@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "experimentalDecorators": true,
+    "resolveJsonModule": true,
     "lib": ["ES2022", "DOM"]
   },
   "angularCompilerOptions": {

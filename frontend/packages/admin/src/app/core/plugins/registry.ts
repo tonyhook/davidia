@@ -7,6 +7,27 @@ export interface SelectedPlugin {
 
 const reserved = new Set(['core', 'platform', 'iam', 'tenant', 'flyway']);
 
+export function selectPlugins(
+  dependencies: Record<string, string>,
+  plugins: Record<string, BusinessPlugin>,
+): SelectedPlugin[] {
+  for (const name of Object.keys(dependencies)) {
+    if (name.startsWith('@davidia/biz-') && !Object.hasOwn(plugins, name)) {
+      throw new Error(`Missing admin plugin: ${name}`);
+    }
+  }
+
+  return Object.entries(plugins).map(([packageName, plugin]) => {
+    if (!packageName.startsWith('@davidia/biz-') || !Object.hasOwn(dependencies, packageName)) {
+      throw new Error(`Undeclared admin plugin: ${packageName}`);
+    }
+    return {
+      packageName,
+      plugin,
+    };
+  });
+}
+
 export function admitPlugins(selected: readonly SelectedPlugin[]): BusinessPlugin[] {
   const slugs = new Set<string>();
   const tokens = new Set<Translations['token']>();

@@ -85,7 +85,7 @@ export function renderNavigation(items: ReturnType<typeof assembleNavigation>, l
 export function pluginPages(slug: string, routes: PluginRoute[]): Page[] {
   return routes.map(({ permission, audience, menu, ...route }) => {
     if (
-      permission !== undefined &&
+      permission !== null &&
       (typeof permission !== 'string' || !/^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$/.test(permission))
     ) {
       throw new Error(`Invalid permission for ${slug}: ${permission}`);
@@ -102,7 +102,7 @@ export function pluginPages(slug: string, routes: PluginRoute[]): Page[] {
       access: {
         plugin: slug,
         audience,
-        key: permission === undefined ? undefined : slug + ':' + permission,
+        key: permission === null ? undefined : slug + ':' + permission,
       },
     };
   });

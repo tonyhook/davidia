@@ -1,5 +1,7 @@
 import tseslint from 'typescript-eslint';
 
+import { pluginImports } from './scripts/plugin-imports.mjs';
+
 export default [
   { ignores: ['**/.generated/**', '**/dist/**', '**/.angular/**', '**/coverage/**'] },
   {
@@ -22,6 +24,11 @@ export default [
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-import-type-side-effects': 'error',
     },
+  },
+  {
+    files: ['packages/biz-*/**/*.ts'],
+    plugins: { davidia: { rules: { 'plugin-imports': pluginImports } } },
+    rules: { 'davidia/plugin-imports': 'error' },
   },
   {
     files: ['packages/admin/src/app/**/*.ts'],

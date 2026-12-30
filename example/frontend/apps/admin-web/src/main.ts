@@ -1,9 +1,6 @@
 import { bootstrapAdmin } from '@davidia/admin';
 import example from '@davidia/biz-example';
 
-bootstrapAdmin([
-  {
-    packageName: '@davidia/biz-example',
-    plugin: example,
-  },
-]).catch(console.error);
+import { dependencies } from '../package.json';
+
+bootstrapAdmin(dependencies, { '@davidia/biz-example': example }).catch(console.error);

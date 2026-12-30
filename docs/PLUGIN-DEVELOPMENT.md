@@ -39,6 +39,8 @@ The host injects `PluginAccess` and `ClientAccess` bound to the calling plugin. 
 
 The route uses the same relative key in `permission`. Its `menu` supplies a label and icon. The host filters menus by effective permission and checks again on navigation. After revocation, the next records request from an open page receives HTTP 403.
 
+Declare `permission` on every top-level plugin route, including routes without a menu. Use `permission: null` only when users of the plugin may view the page without an additional grant. The optional `audience` applies to both menu visibility and routing. Use `audience: 'TENANT_ADMIN'` for one audience or `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']` to accept either. Any declared permission is still required. Workspaces can differ within one plugin. Each endpoint must check the target and current grants independently.
+
 ## Registration and packaging
 
 Put the fully qualified name of one declaration class in `src/main/resources/META-INF/services/cc.tonyhook.davidia.core.plugin.BusinessPlugin`. Give it a public no-argument constructor, keep it free of `@Component` and limit it to static declarations.
@@ -61,7 +63,9 @@ The Example plugin needs no separate business database. Its host still requires 
 
 The [plugin entry point](../example/frontend/packages/biz-example/src/index.ts) supplies the relative route `records` and translations in English and Chinese. The [application entry point](../example/frontend/apps/admin-web/src/main.ts) passes the plugin to `bootstrapAdmin`. The host mounts the page at `/biz/example/records` and loads its component on demand.
 
-The optional `audience` applies to both menu visibility and routing. Use `audience: 'TENANT_ADMIN'` for one audience or `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']` to accept either. Any declared permission is still required.
+Enable `resolveJsonModule` in the application's TypeScript configuration. Import `dependencies` from its own `package.json` and pass it as the first argument to `bootstrapAdmin`. The second argument maps package names to plugins in menu order, for example `{ '@davidia/biz-example': example }`. Register every `@davidia/biz-*` dependency. Applications without business plugins pass an empty object. Compilation catches missing entries. Startup checks the selection and plugin identities again. Server packaging also compares the Maven dependencies.
+
+Business packages consume platform contracts through `@davidia/plugin-api`. The application entry point imports `@davidia/admin`. The shared ESLint configuration checks static imports, re-exports and dynamic imports with string literals in TypeScript files under `packages/biz-*/`. Keep relative paths inside the package. Server packaging runs these checks.
 
 Edit both translations of `records.empty` and switch languages to see the changes. Update the expected messages in the translation test and run `corepack pnpm test` in the business workspace's `frontend` directory.
 
