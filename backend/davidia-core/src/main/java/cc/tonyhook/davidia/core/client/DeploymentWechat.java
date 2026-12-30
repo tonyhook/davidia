@@ -2,9 +2,10 @@ package cc.tonyhook.davidia.core.client;
 
 import cc.tonyhook.davidia.core.crypto.SecretCipher;
 import cc.tonyhook.davidia.core.error.ResourceNotFoundException;
-import cc.tonyhook.davidia.core.plugin.ClientDeployment;
+import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.ClientPlatform;
 import cc.tonyhook.davidia.core.plugin.ManagedWechatService;
+import cc.tonyhook.davidia.core.plugin.PluginCapability;
 import cc.tonyhook.davidia.wechat.WechatClient;
 import cc.tonyhook.davidia.wechat.WechatCredential;
 import cc.tonyhook.davidia.wechat.WechatService;
@@ -13,7 +14,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 @Service
-class DeploymentWechat implements ManagedWechatService {
+class DeploymentWechat implements PluginCapability<ManagedWechatService> {
     private final DeploymentAccess access;
     private final JdbcClient jdbc;
     private final SecretCipher cipher;
@@ -31,9 +32,18 @@ class DeploymentWechat implements ManagedWechatService {
     }
 
     @Override
-    public WechatClient requireWechatClient(ClientDeployment clientDeployment) {
-        if (!access.isCurrent(clientDeployment)
-                || clientDeployment.platform() != ClientPlatform.WECHAT_MINI_PROGRAM) {
+    public Class<ManagedWechatService> type() {
+        return ManagedWechatService.class;
+    }
+
+    @Override
+    public ManagedWechatService bind(BusinessPlugin plugin) {
+        return () -> requireWechatClient(plugin);
+    }
+
+    private WechatClient requireWechatClient(BusinessPlugin plugin) {
+        var clientDeployment = access.requireClientDeployment(plugin);
+        if (clientDeployment.platform() != ClientPlatform.WECHAT_MINI_PROGRAM) {
             throw new AccessDeniedException("Managed WeChat deployment required");
         }
 

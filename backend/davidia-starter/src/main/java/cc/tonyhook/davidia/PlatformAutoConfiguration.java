@@ -1,10 +1,14 @@
 package cc.tonyhook.davidia;
 
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
+import cc.tonyhook.davidia.core.client.DeploymentAccess;
 import cc.tonyhook.davidia.core.plugin.ClientAccess;
-import cc.tonyhook.davidia.core.plugin.ManagedWechatService;
 import cc.tonyhook.davidia.core.plugin.PluginAccess;
+import cc.tonyhook.davidia.core.plugin.PluginCapability;
+import cc.tonyhook.davidia.core.tenant.WorkspaceAccess;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -37,15 +41,25 @@ public class PlatformAutoConfiguration {
 
     @Bean
     PluginServices pluginServices(
-            PluginAccess workspace,
-            ClientAccess clients,
-            ManagedWechatService wechat) {
-        return plugin -> Map.of(
-                PluginAccess.class.getName(),
-                workspace,
-                ClientAccess.class.getName(),
-                clients,
-                ManagedWechatService.class.getName(),
-                wechat);
+            WorkspaceAccess workspace,
+            DeploymentAccess clients,
+            List<PluginCapability<?>> capabilities) {
+        return plugin -> {
+            var beans = new LinkedHashMap<String, Object>();
+            beans.put(PluginAccess.class.getName(),
+                    new PluginServices.Workspace(workspace, plugin));
+            beans.put(ClientAccess.class.getName(),
+                    new PluginServices.Clients(clients, plugin));
+
+            for (var capability : capabilities) {
+                var type = capability.type();
+                if (beans.containsKey(type.getName())) {
+                    throw new IllegalStateException(
+                            "Duplicate plugin service " + type.getName());
+                }
+                beans.put(type.getName(), type.cast(capability.bind(plugin)));
+            }
+            return Map.copyOf(beans);
+        };
     }
 }

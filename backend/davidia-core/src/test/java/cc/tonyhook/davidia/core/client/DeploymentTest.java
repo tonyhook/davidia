@@ -29,6 +29,7 @@ import cc.tonyhook.davidia.core.error.ResourceNotFoundException;
 import cc.tonyhook.davidia.core.error.StaleVersionException;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.Client;
+import cc.tonyhook.davidia.core.plugin.ClientAccess;
 import cc.tonyhook.davidia.core.plugin.ClientPlatform;
 import cc.tonyhook.davidia.core.plugin.PluginDescriptor;
 import cc.tonyhook.davidia.core.plugin.PluginRegistry;
@@ -239,7 +240,7 @@ class DeploymentTest {
         request.addHeader("X-Deployment-Key", entry.deploymentKey());
         assertTrue(access.admit(request, "alpha"));
         assertEquals(entry.id(), access.requireClientDeployment(plugin).id());
-        assertEquals("A", access.coveredTenants(plugin).getFirst().name());
+        assertEquals(List.of(new ClientAccess.Tenant(11, "A")), access.coveredTenants(plugin));
         assertEquals(entry.id(), access.requireClientDeployment(plugin, 11).id());
         assertThrows(AccessDeniedException.class,
                 () -> access.requireClientDeployment(plugin, 12));
@@ -285,24 +286,24 @@ class DeploymentTest {
         request.setServerName("school.test");
         request.addHeader("X-Deployment-Key", entry.deploymentKey());
         var access = new DeploymentAccess(request, jdbc, context.getBean(PluginRegistry.class));
-        var managed = new DeploymentWechat(
+        var capability = new DeploymentWechat(
                 access,
                 jdbc,
                 context.getBean(SecretCipher.class),
                 context.getBean(WechatService.class));
         assertTrue(access.admit(request, "alpha"));
-        var clientDeployment = access.requireClientDeployment(plugin);
-        assertEquals("old",
-                managed.requireWechatClient(clientDeployment).login("one").openId());
+        BusinessPlugin other = () -> new PluginDescriptor("beta", "Beta", "1");
+        assertThrows(AccessDeniedException.class,
+                () -> capability.bind(other).requireWechatClient());
+        var managed = capability.bind(plugin);
+        assertEquals("old", managed.requireWechatClient().login("one").openId());
 
         api.replaceSecret(entry.id(), new ReplaceSecret("next", 0L), 1L);
-        assertEquals("new",
-                managed.requireWechatClient(clientDeployment).login("two").openId());
+        assertEquals("new", managed.requireWechatClient().login("two").openId());
 
         request.removeHeader("X-Deployment-Key");
         assertFalse(access.admit(request, "alpha"));
-        assertThrows(AccessDeniedException.class,
-                () -> managed.requireWechatClient(clientDeployment));
+        assertThrows(AccessDeniedException.class, () -> managed.requireWechatClient());
     }
 
     private CreateDeployment miniapp(String name, String secret) {

@@ -4,7 +4,7 @@ import java.util.List;
 
 import cc.tonyhook.davidia.core.entry.EntryResolver;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
-import cc.tonyhook.davidia.core.plugin.ClientAccess;
+import cc.tonyhook.davidia.core.plugin.ClientAccess.Tenant;
 import cc.tonyhook.davidia.core.plugin.ClientDeployment;
 import cc.tonyhook.davidia.core.plugin.PluginRegistry;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,7 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 @Service
-class DeploymentAccess implements ClientAccess {
+public class DeploymentAccess {
     private static final String DEPLOYMENT = DeploymentAccess.class.getName();
     private static final String KEY_HEADER = "X-Deployment-Key";
     private static final int DEPLOYMENT_KEY_LENGTH = 36;
@@ -64,7 +64,6 @@ class DeploymentAccess implements ClientAccess {
         return true;
     }
 
-    @Override
     public ClientDeployment requireClientDeployment(BusinessPlugin plugin) {
         if (request.getAttribute(DEPLOYMENT) instanceof Resolved resolved
                 && resolved.slug().equals(plugin.descriptor().slug())) {
@@ -73,7 +72,6 @@ class DeploymentAccess implements ClientAccess {
         throw new AccessDeniedException("Client deployment required");
     }
 
-    @Override
     public ClientDeployment requireClientDeployment(BusinessPlugin plugin, long tenantId) {
         var deployment = requireClientDeployment(plugin);
         return jdbc.sql("""
@@ -90,7 +88,6 @@ class DeploymentAccess implements ClientAccess {
                         () -> new AccessDeniedException("Tenant outside deployment coverage"));
     }
 
-    @Override
     public List<Tenant> coveredTenants(BusinessPlugin plugin) {
         var deployment = requireClientDeployment(plugin);
         return jdbc.sql("""
@@ -100,11 +97,6 @@ class DeploymentAccess implements ClientAccess {
                 WHERE c.deployment_id = ? AND n.biz_id = ? AND t.enabled
                 ORDER BY t.name, t.id
                 """).params(deployment.id(), deployment.bizId()).query(Tenant.class).list();
-    }
-
-    boolean isCurrent(ClientDeployment deployment) {
-        return request.getAttribute(DEPLOYMENT) instanceof Resolved resolved
-                && resolved.deployment().equals(deployment);
     }
 
     private record Resolved(String slug, ClientDeployment deployment) {

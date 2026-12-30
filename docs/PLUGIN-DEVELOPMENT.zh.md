@@ -29,9 +29,11 @@ cd ../records-demo
 
 后台 API 的 Controller 放在插件入口类所在的包或其子包中。各插件使用互不重叠的包。用 `@BusinessRestController` 标记类，声明相对路径，例如 `/tenants/{tenantId}/records`。宿主按插件归属添加 `/api/biz/{slug}`，Example 的完整路径为 `/api/biz/example/tenants/{tenantId}/records`。启动时检查归属和映射。路径前缀只划分命名空间，接口仍须按需检查工作区授权。
 
-[ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 实现 `BusinessPlugin`。`descriptor()` 提供标识、名称和版本。`permissions()` 和 `clients()` 分别列出权限和客户端，默认均为空。Example 用 `Permission.Scope.TENANT` 声明租户级权限 `record:read`。平台将其登记为 `example:record:read`。记录接口调用 `PluginAccess.requireTenantMember`，传入插件、请求中的租户 ID 和注册时使用的 `ExamplePlugin.READ_RECORDS` 权限对象。平台核对会话中的工作区，按当前授权检查权限，返回业务域、租户、成员与账号标识。插件用这些标识限定数据范围。仅需成员资格时调用不带权限参数的 `requireTenantMember`，无需查询角色和套餐。业务域操作使用 `requireBusinessUser`。
+[ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 实现 `BusinessPlugin`。`descriptor()` 提供标识、名称和版本。`permissions()` 和 `clients()` 分别列出权限和客户端，默认均为空。Example 用 `Permission.Scope.TENANT` 声明租户级权限 `record:read`。平台将其登记为 `example:record:read`。记录接口调用 `PluginAccess.requireTenantMember`，传入请求中的租户 ID 和注册时使用的 `ExamplePlugin.READ_RECORDS` 权限对象。平台核对会话中的工作区，按当前授权检查权限，返回业务域、租户、成员与账号标识。插件用这些标识限定数据范围。仅需成员资格时调用不带权限参数的 `requireTenantMember`，无需查询角色和套餐。业务域操作使用 `requireBusinessUser`。
 
 客户端调用 `ClientAccess.requireClientDeployment` 获取当前部署。传入租户 ID 的重载还要求部署覆盖该启用租户。`coveredTenants` 返回部署覆盖的启用租户。`ManagedWechatService.requireWechatClient` 获取当前部署的托管微信客户端。
+
+宿主为每个插件注入已绑定该插件的 `PluginAccess` 和 `ClientAccess`。`ManagedWechatService` 只接受本插件当前请求的部署。Core 负责租户管理和工作区切换。后台插件从请求取得租户 ID，调用 `requireTenantMember` 校验当前工作区，再用返回的租户和成员标识限定业务资源。
 
 后台路由的 `permission` 与服务端使用同一相对标识。`menu` 提供菜单名称和图标。宿主按有效权限过滤菜单，进入页面时重新检查。撤销权限后，已打开的页面再次请求记录会收到 403。
 

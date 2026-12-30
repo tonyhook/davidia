@@ -11,17 +11,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @BusinessRestController
 @RequestMapping("/tenants/{tenantId}/records")
 class RecordsController {
-    private final ExamplePlugin plugin;
     private final PluginAccess access;
 
-    RecordsController(ExamplePlugin plugin, PluginAccess access) {
-        this.plugin = plugin;
+    RecordsController(PluginAccess access) {
         this.access = access;
     }
 
     @GetMapping
     List<String> records(@PathVariable long tenantId) {
-        access.requireTenantMember(plugin, tenantId, ExamplePlugin.READ_RECORDS);
+        access.requireTenantMember(tenantId, ExamplePlugin.READ_RECORDS);
 
         return List.of();
     }

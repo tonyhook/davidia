@@ -8,12 +8,9 @@ public interface PluginAccess {
     record TenantMember(long bizId, long userId, long tenantId, long memberId) {
     }
 
-    BusinessUser requireBusinessUser(BusinessPlugin plugin, Permission permission);
+    BusinessUser requireBusinessUser(Permission permission);
 
-    TenantMember requireTenantMember(BusinessPlugin plugin, long tenantId);
+    TenantMember requireTenantMember(long tenantId);
 
-    TenantMember requireTenantMember(
-            BusinessPlugin plugin,
-            long tenantId,
-            Permission permission);
+    TenantMember requireTenantMember(long tenantId, Permission permission);
 }

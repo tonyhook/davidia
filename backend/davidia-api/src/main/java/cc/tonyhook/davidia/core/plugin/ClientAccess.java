@@ -6,9 +6,9 @@ public interface ClientAccess {
     record Tenant(long id, String name) {
     }
 
-    ClientDeployment requireClientDeployment(BusinessPlugin plugin);
+    ClientDeployment requireClientDeployment();
 
-    ClientDeployment requireClientDeployment(BusinessPlugin plugin, long tenantId);
+    ClientDeployment requireClientDeployment(long tenantId);
 
-    List<Tenant> coveredTenants(BusinessPlugin plugin);
+    List<Tenant> coveredTenants();
 }

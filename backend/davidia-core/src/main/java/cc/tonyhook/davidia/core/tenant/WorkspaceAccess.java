@@ -4,7 +4,8 @@ import cc.tonyhook.davidia.core.auth.AccountPrincipal;
 import cc.tonyhook.davidia.core.auth.EntryAccess;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.Permission;
-import cc.tonyhook.davidia.core.plugin.PluginAccess;
+import cc.tonyhook.davidia.core.plugin.PluginAccess.BusinessUser;
+import cc.tonyhook.davidia.core.plugin.PluginAccess.TenantMember;
 import cc.tonyhook.davidia.core.tenant.AccessManagement.Actor;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
-class WorkspaceAccess implements PluginAccess {
+public class WorkspaceAccess {
     private final HttpServletRequest request;
     private final AccessManagement access;
 
@@ -23,7 +24,6 @@ class WorkspaceAccess implements PluginAccess {
         this.access = access;
     }
 
-    @Override
     public BusinessUser requireBusinessUser(BusinessPlugin plugin, Permission permission) {
         var actor = current();
         if (actor.active() != null) {
@@ -34,7 +34,6 @@ class WorkspaceAccess implements PluginAccess {
         return new BusinessUser(actor.bizId(), actor.userId());
     }
 
-    @Override
     public TenantMember requireTenantMember(BusinessPlugin plugin, long tenantId) {
         var actor = tenant(tenantId);
         if (!access.activePlugin(actor).equals(plugin.descriptor().slug())) {
@@ -48,7 +47,6 @@ class WorkspaceAccess implements PluginAccess {
                 actor.active().memberId());
     }
 
-    @Override
     public TenantMember requireTenantMember(
             BusinessPlugin plugin,
             long tenantId,

@@ -10,17 +10,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @BusinessRestController
 @RequestMapping("/tickets")
 class TicketsController {
-    private final ExamplePlugin plugin;
     private final PluginAccess access;
 
-    TicketsController(ExamplePlugin plugin, PluginAccess access) {
-        this.plugin = plugin;
+    TicketsController(PluginAccess access) {
         this.access = access;
     }
 
     @GetMapping
     List<String> tickets() {
-        access.requireBusinessUser(plugin, ExamplePlugin.READ_TICKETS);
+        access.requireBusinessUser(ExamplePlugin.READ_TICKETS);
 
         return List.of();
     }
