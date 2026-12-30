@@ -37,7 +37,7 @@ Run `./mvnw clean verify` in each backend and `corepack pnpm test` and `corepack
 
 ## Source layout
 
-Start with `backend/davidia-server` and `frontend/apps/admin-web` for the platform application. Follow the starter into `backend/davidia-core` for backend contracts and `bootstrapAdmin` into `frontend/packages/admin` for the console. Example links these sources with `use-platform`. Run it again after moving either directory.
+Start with `backend/davidia-server` and `frontend/apps/admin-web` for the platform application. Follow the starter into `backend/davidia-api` for backend contracts and `bootstrapAdmin` into `frontend/packages/admin` for the console. Example links these sources with `use-platform`. Run it again after moving either directory.
 
 ## Artwork generation
 

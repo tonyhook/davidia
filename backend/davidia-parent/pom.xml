@@ -26,6 +26,11 @@
             </dependency>
             <dependency>
                 <groupId>cc.tonyhook</groupId>
+                <artifactId>davidia-api</artifactId>
+                <version>0.0.1-SNAPSHOT</version>
+            </dependency>
+            <dependency>
+                <groupId>cc.tonyhook</groupId>
                 <artifactId>davidia-core</artifactId>
                 <version>0.0.1-SNAPSHOT</version>
             </dependency>
@@ -71,6 +76,7 @@
                                 <goal>run</goal>
                             </goals>
                             <configuration>
+                                <skip>${davidia.skipFrontend}</skip>
                                 <target>
                                     <property name="frontend" location="${project.basedir}/../../frontend"/>
                                     <exec executable="node" dir="${frontend}" failonerror="true">

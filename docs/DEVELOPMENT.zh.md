@@ -37,7 +37,7 @@ java -jar backend/davidia-server/target/davidia.jar --spring.config.additional-l
 
 ## 源码导读
 
-阅读平台应用先看 `backend/davidia-server` 和 `frontend/apps/admin-web` 两个入口。服务端沿 Starter 查看 `backend/davidia-core` 中的契约，后台从 `bootstrapAdmin` 进入 `frontend/packages/admin`。Example 通过 `use-platform` 关联这些源码。移动任一目录后重新执行关联命令。
+阅读平台应用先看 `backend/davidia-server` 和 `frontend/apps/admin-web` 两个入口。服务端沿 Starter 查看 `backend/davidia-api` 中的契约，后台从 `bootstrapAdmin` 进入 `frontend/packages/admin`。Example 通过 `use-platform` 关联这些源码。移动任一目录后重新执行关联命令。
 
 ## 品牌生成
 

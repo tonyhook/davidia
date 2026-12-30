@@ -18,6 +18,7 @@
     <modules>
         <module>../platform/backend/davidia-parent</module>
         <module>../platform/backend/davidia-wechat</module>
+        <module>../platform/backend/davidia-api</module>
         <module>../platform/backend/davidia-core</module>
         <module>../platform/backend/davidia-starter</module>
         <module>biz-example</module>
