@@ -6,7 +6,7 @@ if [ "$#" -ne 1 ]; then
 fi
 platform=$(cd -P "$1" && pwd -P)
 cd "$(dirname "$0")"
-for file in backend/davidia-parent/pom.xml backend/davidia-wechat/pom.xml backend/davidia-api/pom.xml backend/davidia-core/pom.xml \
+for file in backend/davidia-parent/pom.xml backend/davidia-wechat/pom.xml backend/davidia-api/pom.xml backend/davidia-plugin/pom.xml backend/davidia-core/pom.xml \
     backend/davidia-starter/pom.xml backend/mvnw backend/.mvn/wrapper/maven-wrapper.properties \
     backend/eclipse-formatter.xml frontend/packages/admin/package.json \
     frontend/packages/plugin-api/package.json frontend/scripts/launch.mjs \
@@ -18,7 +18,7 @@ for file in backend/davidia-parent/pom.xml backend/davidia-wechat/pom.xml backen
 done
 
 # A copied workspace can contain old links. Never overwrite local files.
-for path in platform/backend/davidia-parent platform/backend/davidia-wechat platform/backend/davidia-api platform/backend/davidia-core \
+for path in platform/backend/davidia-parent platform/backend/davidia-wechat platform/backend/davidia-api platform/backend/davidia-plugin platform/backend/davidia-core \
     platform/backend/davidia-starter backend/eclipse-formatter.xml backend/mvnw \
     backend/.mvn/wrapper platform/frontend; do
     if [ -e "$path" ] && [ ! -L "$path" ]; then
@@ -30,7 +30,7 @@ done
 # Keep the parent outside the aggregator so JDT LS can identify both projects on reimport.
 # Link just the libraries. Importing the platform application creates a second Maven root.
 mkdir -p platform/backend
-for part in davidia-parent davidia-wechat davidia-api davidia-core davidia-starter; do
+for part in davidia-parent davidia-wechat davidia-api davidia-plugin davidia-core davidia-starter; do
     ln -sfn "$platform/backend/$part" "platform/backend/$part"
 done
 ln -sfn "$platform/backend/eclipse-formatter.xml" backend/eclipse-formatter.xml
