@@ -4,7 +4,7 @@ import cc.tonyhook.davidia.core.crypto.SecretCipher;
 import cc.tonyhook.davidia.core.error.ResourceNotFoundException;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.ClientPlatform;
-import cc.tonyhook.davidia.core.plugin.ManagedWechatService;
+import cc.tonyhook.davidia.wechat.ManagedWechatService;
 import cc.tonyhook.davidia.core.plugin.PluginCapability;
 import cc.tonyhook.davidia.wechat.WechatClient;
 import cc.tonyhook.davidia.wechat.WechatCredential;

@@ -18,7 +18,7 @@ import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.ClientAccess;
 import cc.tonyhook.davidia.core.plugin.ClientDeployment;
 import cc.tonyhook.davidia.core.plugin.ClientPlatform;
-import cc.tonyhook.davidia.core.plugin.ManagedWechatService;
+import cc.tonyhook.davidia.wechat.ManagedWechatService;
 import cc.tonyhook.davidia.core.plugin.PluginAccess;
 import jakarta.servlet.http.MappingMatch;
 import org.junit.jupiter.api.Test;

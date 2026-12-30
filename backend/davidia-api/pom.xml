@@ -11,10 +11,6 @@
 
     <dependencies>
         <dependency>
-            <groupId>cc.tonyhook</groupId>
-            <artifactId>davidia-wechat</artifactId>
-        </dependency>
-        <dependency>
             <groupId>jakarta.servlet</groupId>
             <artifactId>jakarta.servlet-api</artifactId>
             <scope>provided</scope>

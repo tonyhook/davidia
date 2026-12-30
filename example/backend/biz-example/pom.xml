@@ -19,6 +19,11 @@
             <scope>${davidia.framework.scope}</scope>
         </dependency>
         <dependency>
+            <groupId>cc.tonyhook</groupId>
+            <artifactId>davidia-wechat</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>

@@ -7,7 +7,7 @@ import java.util.Map;
 import cc.tonyhook.davidia.core.crypto.SecretUnavailableException;
 import cc.tonyhook.davidia.core.plugin.ClientAccess;
 import cc.tonyhook.davidia.core.plugin.ClientRestController;
-import cc.tonyhook.davidia.core.plugin.ManagedWechatService;
+import cc.tonyhook.davidia.wechat.ManagedWechatService;
 import cc.tonyhook.davidia.wechat.WechatException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;

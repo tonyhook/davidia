@@ -33,6 +33,8 @@ Place console API controllers in the plugin entry class's package or a subpackag
 
 Call `ClientAccess.requireClientDeployment` to obtain the current deployment. The overload with a tenant ID also requires coverage of that enabled tenant. `coveredTenants` lists enabled tenants covered by the deployment. `ManagedWechatService.requireWechatClient` returns the managed WeChat client for the current deployment.
 
+For host-managed WeChat credentials, declare `davidia-wechat` explicitly and import `ManagedWechatService` from `cc.tonyhook.davidia.wechat`. Example uses `provided` because the host supplies the library at runtime. Plugins without WeChat can depend on `davidia-plugin` alone.
+
 The host injects `PluginAccess` and `ClientAccess` bound to the calling plugin. `ManagedWechatService` accepts only the current deployment of this plugin. Core manages tenants and workspace selection. Console plugins pass the requested tenant ID to `requireTenantMember` to verify the active workspace, then scope business resources to the returned tenant and member IDs.
 
 The route uses the same relative key in `permission`. Its `menu` supplies a label and icon. The host filters menus by effective permission and checks again on navigation. After revocation, the next records request from an open page receives HTTP 403.

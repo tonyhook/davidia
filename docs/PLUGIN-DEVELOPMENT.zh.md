@@ -33,6 +33,8 @@ cd ../records-demo
 
 客户端调用 `ClientAccess.requireClientDeployment` 获取当前部署。传入租户 ID 的重载还要求部署覆盖该启用租户。`coveredTenants` 返回部署覆盖的启用租户。`ManagedWechatService.requireWechatClient` 获取当前部署的托管微信客户端。
 
+需要宿主管理微信凭据的插件显式依赖 `davidia-wechat`，从 `cc.tonyhook.davidia.wechat` 导入 `ManagedWechatService`。Example 使用 `provided`，运行时由宿主提供该库。无需微信的插件只需引入 `davidia-plugin`。
+
 宿主为每个插件注入已绑定该插件的 `PluginAccess` 和 `ClientAccess`。`ManagedWechatService` 只接受本插件当前请求的部署。Core 负责租户管理和工作区切换。后台插件从请求取得租户 ID，调用 `requireTenantMember` 校验当前工作区，再用返回的租户和成员标识限定业务资源。
 
 后台路由的 `permission` 与服务端使用同一相对标识。`menu` 提供菜单名称和图标。宿主按有效权限过滤菜单，进入页面时重新检查。撤销权限后，已打开的页面再次请求记录会收到 403。
