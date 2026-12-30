@@ -1,9 +1,9 @@
 package cc.tonyhook.davidia.server;
 
+import cc.tonyhook.davidia.DavidiaHost;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-@SpringBootApplication
+@DavidiaHost
 public class DavidiaApplication {
     public static void main(String[] args) {
         SpringApplication.run(DavidiaApplication.class, args);

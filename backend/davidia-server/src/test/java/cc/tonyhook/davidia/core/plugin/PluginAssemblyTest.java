@@ -1,27 +1,21 @@
 package cc.tonyhook.davidia.core.plugin;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import cc.tonyhook.davidia.DavidiaHost;
 import cc.tonyhook.davidia.server.DavidiaApplication;
-import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
-import org.springframework.core.type.filter.AssignableTypeFilter;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 
 class PluginAssemblyTest {
     @Test
-    void discoversOnlyInstalledPlugins() {
-        try (var context = new AnnotationConfigApplicationContext()) {
-            var scanner = new ClassPathBeanDefinitionScanner(context, false);
-            scanner.addIncludeFilter(new AssignableTypeFilter(BusinessPlugin.class));
-            scanner.scan(DavidiaApplication.class.getPackageName());
-
-            context.register(PluginRegistry.class);
-            context.refresh();
-
-            var registry = context.getBean(PluginRegistry.class);
-            assertTrue(registry.installed().isEmpty());
-            assertTrue(registry.permissions().isEmpty());
-        }
+    void platformStartsWithoutBusinessImportsOrPackageScanning() {
+        var application = DavidiaApplication.class;
+        assertTrue(application.isAnnotationPresent(DavidiaHost.class));
+        assertFalse(application.isAnnotationPresent(Import.class));
+        assertFalse(AnnotatedElementUtils.hasAnnotation(application, ComponentScan.class));
     }
 }

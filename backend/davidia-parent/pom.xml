@@ -75,6 +75,61 @@
                     <version>3.2.0</version>
                     <executions>
                         <execution>
+                            <id>package-business</id>
+                            <phase>none</phase>
+                            <goals><goal>run</goal></goals>
+                            <configuration>
+                                <target>
+                                    <property name="bundle" location="${project.build.directory}/bundle/META-INF/davidia"/>
+                                    <delete dir="${bundle}"/>
+                                    <mkdir dir="${bundle}"/>
+                                    <jar destfile="${project.build.directory}/business.jar"
+                                         basedir="${project.build.outputDirectory}"
+                                         excludes="application*.yml,application*.yaml,application*.properties,config/application*"/>
+                                    <!-- A starter bringing its own Spring runtime needs a complete private stack. -->
+                                    <condition property="private.framework">
+                                        <available classname="org.springframework.core.SpringVersion"
+                                                   classpathref="maven.runtime.classpath" ignoresystemclasses="true"/>
+                                    </condition>
+                                    <loadresource property="framework.names">
+                                        <zipentry zipfile="${cc.tonyhook:davidia-plugin:jar}"
+                                                  name="META-INF/davidia/framework.list"/>
+                                        <filterchain>
+                                            <tokenfilter delimoutput="|">
+                                                <containsstring contains=".jar"/>
+                                            </tokenfilter>
+                                        </filterchain>
+                                    </loadresource>
+                                    <path id="plugin.libraries" xmlns:if="ant:if">
+                                        <path refid="maven.runtime.classpath"/>
+                                        <restrict if:set="private.framework">
+                                            <path refid="maven.compile.classpath"/>
+                                            <name regex="(^|[/\\])(${framework.names})$"/>
+                                        </restrict>
+                                    </path>
+                                    <zip destfile="${bundle}/plugin.zip" compress="false" duplicate="fail">
+                                        <fileset dir="${project.build.directory}" includes="business.jar"/>
+                                        <mappedresources>
+                                            <restrict>
+                                                <path refid="plugin.libraries"/>
+                                                <type type="file"/>
+                                                <not>
+                                                    <or>
+                                                        <name name="**/davidia-api-*.jar"/>
+                                                        <name name="**/davidia-wechat-*.jar"/>
+                                                        <name name="**/tomcat-embed-*.jar"/>
+                                                        <name name="**/logback-*.jar"/>
+                                                        <name name="**/slf4j-api-*.jar"/>
+                                                    </or>
+                                                </not>
+                                            </restrict>
+                                            <flattenmapper/>
+                                        </mappedresources>
+                                    </zip>
+                                </target>
+                            </configuration>
+                        </execution>
+                        <execution>
                             <id>package-admin-web</id>
                             <phase>prepare-package</phase>
                             <goals>
