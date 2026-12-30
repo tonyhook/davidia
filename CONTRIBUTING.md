@@ -85,13 +85,13 @@ Organize code by domain. Small domains can share one package. Prefer package-pri
 
 ## 5. Modules, plugins, and migrations
 
-- `davidia-core` owns shared contracts. `davidia-starter` configures the runtime. Each application selects its plugins. Shared libraries must remain independent of application entry points and business implementations.
+- `davidia-api` owns shared contracts. `davidia-starter` configures the runtime. Each application selects its plugins. Shared libraries must remain independent of application entry points and business implementations.
 - Declare dependencies in the module that needs them when the first use appears. The launcher selects deployment-wide implementations. Plugin-specific integrations travel with the plugin. Avoid loading a full starter for a hypothetical feature.
 - Plugins, business domains, and tenants have independent identities. Plugins describe their identity and resources. The host discovers, validates, and registers them. Reject duplicate, reserved, or mismatched slugs. A plugin declares only the resource types it provides.
 - Match server dependencies and admin packages by slug. Only the application selects business implementations. Keep direct imports out of shared libraries and unrelated plugins.
 - Plugins declare permissions and resources through extension contracts. The host applies shared security rules. Define resources near their owners and register them centrally where useful. When adding a resource type, check the type declaration, registration function, injection token, and consumer together.
-- Flyway migrates Core first, then installed plugins in slug order. Each module owns its history table. Version SQL and Java migrations together. Do not gate migrations on the hostname or call a specific version’s `migrate()` manually.
-- Deliver seed data through the owning module’s migrations. Include scripts, code, and required assets in the same commit. Prefix business tables by plugin. Avoid physical foreign keys and joins between plugins. Evolve released schemas through subsequent migrations.
+- Flyway migrates Core first. Each persistent plugin migrates its own database on startup. Version SQL and Java migrations together. Do not gate migrations on the hostname or call a specific version’s `migrate()` manually.
+- Deliver seed data through the owning module’s migrations. Include scripts, code, and required assets in the same commit. Avoid physical foreign keys and joins between plugins. Evolve released schemas through subsequent migrations.
 
 ## 6. TypeScript, Angular, and UI
 

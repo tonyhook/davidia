@@ -22,7 +22,7 @@ Davidia aims to unify console accounts, sessions and authorization across client
 
 ## Module interactions
 
-Each plugin maintains its own database tables and Flyway migration history. The core module publishes domain events, and plugins subscribe to the events they need. Clients can then receive a WebSocket notification after the transaction commits.
+Each persistent plugin manages its own connection pool and migrations. Operators choose databases and accounts. Plugins call platform services to access shared data. Transactions stay local to one database.
 
 ## Technology choices
 

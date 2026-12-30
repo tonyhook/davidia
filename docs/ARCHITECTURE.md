@@ -8,10 +8,10 @@ Davidia is a modular monolith. Each application combines a Spring Boot service a
 
 | Layer | Backend | Admin console |
 | --- | --- | --- |
-| Platform contracts | `davidia-core` defines plugins, permissions and clients | `@davidia/plugin-api` defines plugins, routes and translation resources |
+| Platform contracts | `davidia-api` defines plugins, permissions and clients | `@davidia/plugin-api` defines plugins, routes and translation resources |
 | Runtime | `davidia-starter` configures platform components and serves the console | `@davidia/admin` provides the shell, routing and language preferences |
 | Business plugin | Services, APIs and permissions | Pages, routes and translations |
-| Application entry point | The Spring Boot application selects business components to scan | The Angular entry point passes selected plugins to `bootstrapAdmin` |
+| Application entry point | The server POM selects business archives | The Angular entry point passes selected plugins to `bootstrapAdmin` |
 
 Davidia ships an application that uses only platform features. Example shares the platform libraries and owns its Spring Boot entry point, Angular workspace and release artifact. Both applications can compile the same platform sources directly.
 
@@ -21,15 +21,25 @@ Each plugin implements one business. Libraries provide reusable capabilities. A 
 
 A plugin can declare operations for role-based access. Each key is unique within the plugin and belongs to either the business domain or the tenant scope. Operators and tenant members receive separate grants. The example declares record access at tenant scope.
 
-At build time Maven resolves the server dependencies and the packaging step compares business modules with the console's declared packages. At startup the server collects plugins from the Spring context and builds the permission catalog. When the browser loads the console, the shared entry point registers routes and translations for the selected plugins.
+At build time Maven resolves the server dependencies and the packaging step compares business modules with the console's declared packages. At startup the host reads the declarations in selected business packages and builds the permission catalog. When the browser loads the console, the shared entry point registers routes and translations for the selected plugins.
 
 Each console page declares a path, access requirements and an optional menu entry. Menu filtering and direct navigation use the same requirements.Separators distinguish plugin menus from platform menus. Additional plugin route guards still apply. The server authorizes each request independently.
+
+The platform and host share the Spring Boot root context and Tomcat. After platform startup the host starts one independent Spring web context and DispatcherServlet per selected plugin in parallel. Plugins can reuse bean names. Each context has no parent and receives its own declaration, `PluginAccess` and `ClientAccess`. The host collects optional `PluginCapability<?>` implementations and binds their services to each plugin. Core provides `ManagedWechatService` by default.
+
+Each plugin owns its class loader, configuration and bean lifecycle. By default plugins bring their own Spring dependencies. They can opt into a shared framework to reduce duplication. Contexts still own their instances. Plugin dependencies determine auto-configuration. Platform contracts, servlet interfaces and logging types cross the boundary and must agree. Private libraries may use different versions.
+
+Only selected packages register declarations. Duplicate identities or malformed declarations prevent construction of an unambiguous permission catalog and invalidate the deployment. Once registered, a plugin can fail during configuration or startup independently. Isolation assumes trusted code. JVM globals, process termination and memory exhaustion can affect all businesses.
+
+Platform security filters run first. After admission, requests to a plugin that is starting or failed to start receive 503. Ready plugins continue serving requests. A failed Core migration aborts platform startup. A failed business migration affects only its plugin.
+
+Each plugin opens after its migrations, runners and synchronous ready listeners finish. The platform does not wait for all plugins to succeed. Shutdown stops incoming traffic, interrupts pending startup tasks, closes business contexts and finally releases platform services. Business code must respond to interruption. Resource owners close what they create. Borrowing a service does not transfer ownership.
 
 ## Joint deployment with Garden
 
 Suppose records and reporting live in separate repositories and each can ship independently. To run both in one JVM with a shared admin console, create a separate deployment project. In this example we call it Garden.
 
-Garden owns its Spring Boot application class, Angular workspace and build configuration. It imports shared libraries from Davidia and a backend plugin and admin package from each business repository. The Spring Boot application selects the plugins to load. The console entry point passes both plugins to `bootstrapAdmin`. The build produces a single `garden.jar` containing the console.
+Garden owns its Spring Boot application class, Angular workspace and build configuration. It imports shared libraries from Davidia and a backend plugin and admin package from each business repository. The server POM selects the plugins to load. The console entry point passes both plugins to `bootstrapAdmin`. The build produces a single `garden.jar` containing the console.
 
 Each business repository retains its implementation. If reporting needs to scale independently, build it with its own application entry points and remove the reporting plugin from Garden's backend and frontend dependencies and entry points. Davidia and the records plugin can remain unchanged.
 
@@ -63,13 +73,13 @@ Developers can fill in the configuration manually or use a build tool to combine
 
 ## Data and module collaboration
 
-The platform and each plugin maintain separate tables and Flyway histories. Core migrations run first, followed by installed plugins in identifier order. Removing a plugin preserves its data and history. Reinstalling it applies only pending migrations.
+Operators choose endpoints, credentials and grants for MySQL, Redis and other resources. Coordinate table names, migration history, key spaces and permissions on shared servers. Plugin Spring configuration controls connections and transactions. The host does not police addresses or migrate business data. See [server setup](SERVER.md#32-mysql-configuration).
 
-Plugins collaborate through shared contracts and domain events. The core publishes events and interested plugins subscribe. Operations that must commit atomically share a transaction. Client notifications follow a successful commit.
+The platform manages accounts, tenants and memberships. Plugins own their resource assignments, store stable identifiers and read current state through platform services. Transactions commit locally. A plugin can configure resources after the platform registers a tenant. Unassigned resource access stays denied.
 
 ## Provisioning a business domain
 
-Flyway migrates Core first and installed plugins in identifier order. Core creates its entry point, account namespace and first global administrator. The domain list starts empty, even when the application includes the example plugin. Plugin migrations maintain only their own business data.
+At first startup, Core creates its entry point, account namespace and first global administrator. The domain list starts empty, even when the application includes the example plugin. Plugin migrations maintain only their own business data.
 
 At the Core entry point, a global administrator selects an installed plugin without a domain, confirms the display name and supplies the hostname and initial administrator credentials. The domain, primary namespace, entry point, account and grant are created in one transaction. Any failure rolls back the entire operation. Hostnames must be unique and cannot use the Core hostname.
 
