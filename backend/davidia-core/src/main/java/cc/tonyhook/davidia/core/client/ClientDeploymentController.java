@@ -2,10 +2,10 @@ package cc.tonyhook.davidia.core.client;
 
 import java.util.List;
 
-import cc.tonyhook.davidia.core.client.DeploymentManagement.CreateDeployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.Deployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.EditDeployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.ReplaceSecret;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.CreateClientDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.ClientDeploymentDetails;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.EditClientDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.ReplaceWechatAppSecret;
 import cc.tonyhook.davidia.core.plugin.Client;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,10 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/client-deployments")
 @PreAuthorize("hasRole('BIZ_ADMIN') and principal.bizId() != null and #bizId == principal.bizId()")
-class DeploymentController {
-    private final DeploymentService service;
+class ClientDeploymentController {
+    private final ClientDeploymentService service;
 
-    DeploymentController(DeploymentService service) {
+    ClientDeploymentController(ClientDeploymentService service) {
         this.service = service;
     }
 
@@ -35,31 +35,32 @@ class DeploymentController {
     }
 
     @GetMapping
-    List<Deployment> list(@AuthenticationPrincipal(expression = "bizId") Long bizId) {
+    List<ClientDeploymentDetails> list(
+            @AuthenticationPrincipal(expression = "bizId") Long bizId) {
         return service.list(bizId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Deployment create(
-            @RequestBody CreateDeployment input,
+    ClientDeploymentDetails create(
+            @RequestBody CreateClientDeployment input,
             @AuthenticationPrincipal(expression = "bizId") Long bizId) {
         return service.create(bizId, input);
     }
 
     @PutMapping("/{id}")
-    Deployment update(
+    ClientDeploymentDetails update(
             @PathVariable long id,
-            @RequestBody EditDeployment input,
+            @RequestBody EditClientDeployment input,
             @AuthenticationPrincipal(expression = "bizId") Long bizId) {
         return service.update(bizId, id, input);
     }
 
     @PutMapping("/{id}/secret")
-    Deployment replaceSecret(
+    ClientDeploymentDetails replaceWechatAppSecret(
             @PathVariable long id,
-            @RequestBody ReplaceSecret input,
+            @RequestBody ReplaceWechatAppSecret input,
             @AuthenticationPrincipal(expression = "bizId") Long bizId) {
-        return service.replaceSecret(bizId, id, input);
+        return service.replaceWechatAppSecret(bizId, id, input);
     }
 }

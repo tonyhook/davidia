@@ -14,14 +14,14 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 @Service
-class DeploymentWechat implements PluginCapability<ManagedWechatService> {
-    private final DeploymentAccess access;
+class ManagedWechatCapability implements PluginCapability<ManagedWechatService> {
+    private final ClientDeploymentAccess access;
     private final JdbcClient jdbc;
     private final SecretCipher cipher;
     private final WechatService wechat;
 
-    DeploymentWechat(
-            DeploymentAccess access,
+    ManagedWechatCapability(
+            ClientDeploymentAccess access,
             JdbcClient jdbc,
             SecretCipher cipher,
             WechatService wechat) {
@@ -55,7 +55,8 @@ class DeploymentWechat implements PluginCapability<ManagedWechatService> {
                 .params(clientDeployment.id(), clientDeployment.bizId())
                 .query((rs, row) -> {
                     String appId = rs.getString("app_id");
-                    String context = DeploymentRepository.context(clientDeployment.id(), appId);
+                    String context = ClientDeploymentRepository
+                            .wechatSecretContext(clientDeployment.id(), appId);
                     return new WechatCredential(
                             appId,
                             cipher.decrypt(context, rs.getBytes("app_secret")));

@@ -13,8 +13,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 @Service
-public class DeploymentAccess {
-    private static final String DEPLOYMENT = DeploymentAccess.class.getName();
+public class ClientDeploymentAccess {
+    private static final String DEPLOYMENT = ClientDeploymentAccess.class.getName();
     private static final String KEY_HEADER = "X-Deployment-Key";
     private static final int DEPLOYMENT_KEY_LENGTH = 36;
 
@@ -22,7 +22,10 @@ public class DeploymentAccess {
     private final JdbcClient jdbc;
     private final PluginRegistry plugins;
 
-    DeploymentAccess(HttpServletRequest request, JdbcClient jdbc, PluginRegistry plugins) {
+    ClientDeploymentAccess(
+            HttpServletRequest request,
+            JdbcClient jdbc,
+            PluginRegistry plugins) {
         this.request = request;
         this.jdbc = jdbc;
         this.plugins = plugins;

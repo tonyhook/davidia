@@ -8,7 +8,7 @@ import java.util.List;
 
 import cc.tonyhook.davidia.alpha.AlphaPlugin;
 import cc.tonyhook.davidia.beta.BetaPlugin;
-import cc.tonyhook.davidia.core.client.DeploymentAccess;
+import cc.tonyhook.davidia.core.client.ClientDeploymentAccess;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.ClientAccess;
 import cc.tonyhook.davidia.core.plugin.PluginAccess;
@@ -59,7 +59,7 @@ class PluginServicesTest {
         @Bean
         PluginServices services(
                 @Lazy WorkspaceAccess workspace,
-                @Lazy DeploymentAccess clients,
+                @Lazy ClientDeploymentAccess clients,
                 List<PluginCapability<?>> capabilities) {
             return new PlatformAutoConfiguration()
                     .pluginServices(workspace, clients, capabilities);

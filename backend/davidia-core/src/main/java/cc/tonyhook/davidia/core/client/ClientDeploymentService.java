@@ -6,10 +6,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.LongSupplier;
 
-import cc.tonyhook.davidia.core.client.DeploymentManagement.CreateDeployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.Deployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.EditDeployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.ReplaceSecret;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.CreateClientDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.ClientDeploymentDetails;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.EditClientDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.ReplaceWechatAppSecret;
 import cc.tonyhook.davidia.core.error.InvalidInputException;
 import cc.tonyhook.davidia.core.error.ResourceConflictException;
 import cc.tonyhook.davidia.core.plugin.Client;
@@ -24,13 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
-class DeploymentService {
-    private final DeploymentRepository deployments;
+class ClientDeploymentService {
+    private final ClientDeploymentRepository deployments;
     private final WechatService wechat;
     private final TransactionTemplate writes;
 
-    DeploymentService(
-            DeploymentRepository deployments,
+    ClientDeploymentService(
+            ClientDeploymentRepository deployments,
             WechatService wechat,
             PlatformTransactionManager transactions) {
         this.deployments = deployments;
@@ -43,11 +43,11 @@ class DeploymentService {
     }
 
     @Transactional(readOnly = true)
-    public List<Deployment> list(long bizId) {
+    public List<ClientDeploymentDetails> list(long bizId) {
         return deployments.findAll(bizId);
     }
 
-    Deployment create(long bizId, CreateDeployment input) {
+    ClientDeploymentDetails create(long bizId, CreateClientDeployment input) {
         validate(input.name(), input.tenantIds());
         require(input.clientSlug() != null && input.platform() != null);
 
@@ -55,7 +55,7 @@ class DeploymentService {
         require(client != null && client.platforms().contains(input.platform()));
 
         if (input.platform() == ClientPlatform.WECHAT_MINI_PROGRAM) {
-            verify(input.appId(), input.appSecret());
+            verifyWechatCredential(input.appId(), input.appSecret());
         } else {
             require(input.appId() == null && input.appSecret() == null);
         }
@@ -63,7 +63,7 @@ class DeploymentService {
         return save(bizId, () -> deployments.insert(bizId, input));
     }
 
-    Deployment update(long bizId, long id, EditDeployment input) {
+    ClientDeploymentDetails update(long bizId, long id, EditClientDeployment input) {
         validate(input.name(), input.tenantIds());
         require(input.enabled() != null && input.version() != null);
 
@@ -73,14 +73,21 @@ class DeploymentService {
         });
     }
 
-    Deployment replaceSecret(long bizId, long id, ReplaceSecret input) {
+    ClientDeploymentDetails replaceWechatAppSecret(
+            long bizId,
+            long id,
+            ReplaceWechatAppSecret input) {
         require(input.version() != null);
 
-        String appId = deployments.appId(bizId, id);
-        verify(appId, input.appSecret());
+        String appId = deployments.wechatAppId(bizId, id);
+        verifyWechatCredential(appId, input.appSecret());
 
         return save(bizId, () -> {
-            deployments.replaceSecret(bizId, id, input.version(), appId, input.appSecret());
+            deployments.replaceWechatAppSecret(bizId,
+                    id,
+                    input.version(),
+                    appId,
+                    input.appSecret());
             return id;
         });
     }
@@ -91,9 +98,9 @@ class DeploymentService {
         require(tenantIds.stream().noneMatch(id -> id == null));
     }
 
-    private void verify(String appId, String secret) {
+    private void verifyWechatCredential(String appId, String appSecret) {
         try {
-            wechat.verify(new WechatCredential(appId, secret));
+            wechat.verify(new WechatCredential(appId, appSecret));
         } catch (IllegalArgumentException e) {
             throw new InvalidInputException();
         } catch (WechatException e) {
@@ -104,7 +111,7 @@ class DeploymentService {
         }
     }
 
-    private Deployment save(long bizId, LongSupplier write) {
+    private ClientDeploymentDetails save(long bizId, LongSupplier write) {
         try {
             return writes.execute(status -> deployments.get(bizId, write.getAsLong()));
         } catch (DuplicateKeyException e) {

@@ -14,7 +14,8 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 class ClientSecurity {
     @Bean
     @Order(1)
-    SecurityFilterChain clientApi(HttpSecurity http, DeploymentAccess access) throws Exception {
+    SecurityFilterChain clientApi(HttpSecurity http, ClientDeploymentAccess access)
+            throws Exception {
         var route = PathPatternRequestMatcher.pathPattern("/api/client/{slug}/**");
         return http.securityMatcher("/api/client/**")
                 .sessionManagement(session -> session

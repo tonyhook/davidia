@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import cc.tonyhook.davidia.core.client.DeploymentAccess;
+import cc.tonyhook.davidia.core.client.ClientDeploymentAccess;
 import cc.tonyhook.davidia.core.plugin.ClientAccess;
 import cc.tonyhook.davidia.core.plugin.PluginAccess;
 import cc.tonyhook.davidia.core.plugin.PluginCapability;
@@ -42,7 +42,7 @@ public class PlatformAutoConfiguration {
     @Bean
     PluginServices pluginServices(
             WorkspaceAccess workspace,
-            DeploymentAccess clients,
+            ClientDeploymentAccess clients,
             List<PluginCapability<?>> capabilities) {
         return plugin -> {
             var beans = new LinkedHashMap<String, Object>();

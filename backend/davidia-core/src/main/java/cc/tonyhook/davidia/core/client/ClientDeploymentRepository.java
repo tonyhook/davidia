@@ -9,9 +9,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import cc.tonyhook.davidia.core.client.DeploymentManagement.CreateDeployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.Deployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.EditDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.CreateClientDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.ClientDeploymentDetails;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.EditClientDeployment;
 import cc.tonyhook.davidia.core.crypto.SecretCipher;
 import cc.tonyhook.davidia.core.error.ResourceNotFoundException;
 import cc.tonyhook.davidia.core.error.StaleVersionException;
@@ -23,12 +23,12 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class DeploymentRepository {
+class ClientDeploymentRepository {
     private final JdbcClient jdbc;
     private final PluginRegistry plugins;
     private final SecretCipher cipher;
 
-    DeploymentRepository(JdbcClient jdbc, PluginRegistry plugins, SecretCipher cipher) {
+    ClientDeploymentRepository(JdbcClient jdbc, PluginRegistry plugins, SecretCipher cipher) {
         this.jdbc = jdbc;
         this.plugins = plugins;
         this.cipher = cipher;
@@ -43,17 +43,17 @@ class DeploymentRepository {
         return plugins.clients(slug);
     }
 
-    List<Deployment> findAll(long bizId) {
+    List<ClientDeploymentDetails> findAll(long bizId) {
         return find(bizId, null);
     }
 
-    Deployment get(long bizId, long id) {
+    ClientDeploymentDetails get(long bizId, long id) {
         return find(bizId, id).stream().findFirst().orElseThrow(ResourceNotFoundException::new);
     }
 
-    private List<Deployment> find(long bizId, Long id) {
+    private List<ClientDeploymentDetails> find(long bizId, Long id) {
         var clients = clients(bizId);
-        var deployments = new LinkedHashMap<Long, Deployment>();
+        var deployments = new LinkedHashMap<Long, ClientDeploymentDetails>();
         jdbc.sql("""
                 SELECT d.id, d.deployment_key, d.client_slug, d.platform, d.name, d.enabled,
                        d.version, w.app_id
@@ -63,7 +63,7 @@ class DeploymentRepository {
             String slug = rs.getString("client_slug");
             var platform = ClientPlatform.valueOf(rs.getString("platform"));
             Client client = clients.get(slug);
-            return new Deployment(
+            return new ClientDeploymentDetails(
                     rs.getLong("id"),
                     rs.getString("deployment_key"),
                     slug,
@@ -89,7 +89,7 @@ class DeploymentRepository {
         return List.copyOf(deployments.values());
     }
 
-    long insert(long bizId, CreateDeployment input) {
+    long insert(long bizId, CreateClientDeployment input) {
         var keys = new GeneratedKeyHolder();
         jdbc.sql("""
                 INSERT INTO client_deployment
@@ -106,7 +106,8 @@ class DeploymentRepository {
 
         insertCoverage(bizId, id, input.tenantIds());
         if (input.appId() != null) {
-            byte[] secret = cipher.encrypt(context(id, input.appId()), input.appSecret());
+            byte[] secret = cipher.encrypt(wechatSecretContext(id, input.appId()),
+                    input.appSecret());
             jdbc.sql("""
                     INSERT INTO wechat_credential (deployment_id, app_id, app_secret)
                     VALUES (?, ?, ?)
@@ -118,7 +119,7 @@ class DeploymentRepository {
         return id;
     }
 
-    void update(long bizId, long id, EditDeployment input) {
+    void update(long bizId, long id, EditClientDeployment input) {
         int updated = jdbc.sql("""
                 UPDATE client_deployment SET name = ?, enabled = ?, version = version + 1
                 WHERE biz_id = ? AND id = ? AND version = ?
@@ -133,7 +134,7 @@ class DeploymentRepository {
         insertCoverage(bizId, id, input.tenantIds());
     }
 
-    String appId(long bizId, long id) {
+    String wechatAppId(long bizId, long id) {
         return jdbc.sql("""
                 SELECT w.app_id FROM wechat_credential w
                 JOIN client_deployment d ON d.id = w.deployment_id
@@ -145,7 +146,12 @@ class DeploymentRepository {
                 .orElseThrow(ResourceNotFoundException::new);
     }
 
-    void replaceSecret(long bizId, long id, long version, String appId, String secret) {
+    void replaceWechatAppSecret(
+            long bizId,
+            long id,
+            long version,
+            String appId,
+            String appSecret) {
         int updated = jdbc.sql("""
                 UPDATE client_deployment SET version = version + 1
                 WHERE biz_id = ? AND id = ? AND version = ?
@@ -156,7 +162,7 @@ class DeploymentRepository {
                 UPDATE wechat_credential SET app_secret = ?
                 WHERE deployment_id = ? AND app_id = ?
                 """)
-                .params(cipher.encrypt(context(id, appId), secret), id, appId)
+                .params(cipher.encrypt(wechatSecretContext(id, appId), appSecret), id, appId)
                 .update() != 1) {
             throw new ResourceNotFoundException();
         }
@@ -185,7 +191,7 @@ class DeploymentRepository {
         }
     }
 
-    static String context(long id, String appId) {
+    static String wechatSecretContext(long id, String appId) {
         return "wechat:" + id + ":" + appId;
     }
 }

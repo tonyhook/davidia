@@ -19,9 +19,9 @@ import java.util.Map;
 import java.util.Set;
 
 import cc.tonyhook.davidia.core.auth.BusinessFixtures;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.CreateDeployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.EditDeployment;
-import cc.tonyhook.davidia.core.client.DeploymentManagement.ReplaceSecret;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.CreateClientDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.EditClientDeployment;
+import cc.tonyhook.davidia.core.client.ClientDeploymentManagement.ReplaceWechatAppSecret;
 import cc.tonyhook.davidia.core.crypto.SecretCipher;
 import cc.tonyhook.davidia.core.error.InvalidInputException;
 import cc.tonyhook.davidia.core.error.ResourceConflictException;
@@ -47,7 +47,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import tools.jackson.databind.json.JsonMapper;
 
-class DeploymentTest {
+class ClientDeploymentTest {
     private record Plugin(PluginDescriptor descriptor,
             List<Client> clients) implements BusinessPlugin {
     }
@@ -56,7 +56,7 @@ class DeploymentTest {
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
     private BusinessPlugin plugin;
     private HttpServer server;
-    private DeploymentController api;
+    private ClientDeploymentController api;
     private JdbcClient jdbc;
 
     @BeforeEach
@@ -106,12 +106,12 @@ class DeploymentTest {
                         Duration.ofSeconds(2)));
         context.register(ClientEntriesTest.Security.class,
                 SecretCipher.class,
-                DeploymentRepository.class,
-                DeploymentService.class,
-                DeploymentController.class);
+                ClientDeploymentRepository.class,
+                ClientDeploymentService.class,
+                ClientDeploymentController.class);
         context.refresh();
         jdbc = context.getBean(JdbcClient.class);
-        api = context.getBean(DeploymentController.class);
+        api = context.getBean(ClientDeploymentController.class);
 
         long alpha = accounts.seedBusiness(1, "alpha", "business-test");
         long beta = accounts.seedBusiness(2, "beta", "business-test");
@@ -131,7 +131,7 @@ class DeploymentTest {
 
     @Test
     void keepsStableKeysAndRollsBackInvalidCoverage() {
-        var input = new CreateDeployment(
+        var input = new CreateClientDeployment(
                 "app",
                 ClientPlatform.IOS,
                 "School",
@@ -139,7 +139,7 @@ class DeploymentTest {
                 null,
                 null);
         var ios = api.create(input, 1L);
-        var android = api.create(new CreateDeployment(
+        var android = api.create(new CreateClientDeployment(
                 "app",
                 ClientPlatform.ANDROID,
                 "School",
@@ -153,12 +153,12 @@ class DeploymentTest {
         for (var ids : List.of(Set.<Long>of(), Set.of(11L, 21L))) {
             assertThrows(InvalidInputException.class,
                     () -> api.update(ios.id(),
-                            new EditDeployment("Bad", false, ids, 0L),
+                            new EditClientDeployment("Bad", false, ids, 0L),
                             1L));
         }
         assertEquals(List.of(ios, android), api.list(1L));
 
-        var edit = new EditDeployment("New", false, Set.of(12L), 0L);
+        var edit = new EditClientDeployment("New", false, Set.of(12L), 0L);
         var changed = api.update(ios.id(), edit, 1L);
         assertFalse(changed.enabled());
         assertEquals(Set.of(12L), changed.tenantIds());
@@ -172,21 +172,21 @@ class DeploymentTest {
 
     @Test
     void preservesRegistrationsWhenClientSupportIsWithdrawn() {
-        var entry = api.create(new CreateDeployment(
+        var entry = api.create(new CreateClientDeployment(
                 "app",
                 ClientPlatform.WEB,
                 "Site",
                 Set.of(11L),
                 null,
                 null), 1L);
-        var other = new DeploymentRepository(
+        var other = new ClientDeploymentRepository(
                 jdbc,
                 new PluginRegistry(List.of()),
                 context.getBean(SecretCipher.class));
         assertFalse(other.get(1, entry.id()).available());
         assertTrue(api.list(1L).getFirst().available());
         assertThrows(InvalidInputException.class,
-                () -> api.create(new CreateDeployment(
+                () -> api.create(new CreateClientDeployment(
                         "unknown",
                         ClientPlatform.WEB,
                         "Site",
@@ -209,19 +209,24 @@ class DeploymentTest {
         assertEquals(List.of(entry), api.list(1L));
 
         assertThrows(InvalidInputException.class,
-                () -> api.replaceSecret(entry.id(), new ReplaceSecret("bad", 0L), 1L));
+                () -> api.replaceWechatAppSecret(entry.id(),
+                        new ReplaceWechatAppSecret("bad", 0L),
+                        1L));
         assertEquals("original", secret(entry.id()));
 
-        var updated = api.replaceSecret(entry.id(), new ReplaceSecret("next", 0L), 1L);
+        var updated = api
+                .replaceWechatAppSecret(entry.id(), new ReplaceWechatAppSecret("next", 0L), 1L);
         assertEquals(1L, updated.version());
         assertThrows(StaleVersionException.class,
-                () -> api.replaceSecret(entry.id(), new ReplaceSecret("late", 0L), 1L));
+                () -> api.replaceWechatAppSecret(entry.id(),
+                        new ReplaceWechatAppSecret("late", 0L),
+                        1L));
         assertEquals("next", secret(entry.id()));
     }
 
     @Test
     void checksEntryPluginAndDeploymentBeforeOptionalTenantAccess() {
-        var entry = api.create(new CreateDeployment(
+        var entry = api.create(new CreateClientDeployment(
                 "app",
                 ClientPlatform.WEB,
                 "Site",
@@ -233,7 +238,10 @@ class DeploymentTest {
         hosts.create(2, new ClientEntries.CreateEntry("other.test"));
 
         var request = new MockHttpServletRequest();
-        var access = new DeploymentAccess(request, jdbc, context.getBean(PluginRegistry.class));
+        var access = new ClientDeploymentAccess(
+                request,
+                jdbc,
+                context.getBean(PluginRegistry.class));
 
         request.setServerName("SHARED.TEST.");
         assertFalse(access.admit(request, "alpha"));
@@ -285,8 +293,11 @@ class DeploymentTest {
         var request = new MockHttpServletRequest();
         request.setServerName("school.test");
         request.addHeader("X-Deployment-Key", entry.deploymentKey());
-        var access = new DeploymentAccess(request, jdbc, context.getBean(PluginRegistry.class));
-        var capability = new DeploymentWechat(
+        var access = new ClientDeploymentAccess(
+                request,
+                jdbc,
+                context.getBean(PluginRegistry.class));
+        var capability = new ManagedWechatCapability(
                 access,
                 jdbc,
                 context.getBean(SecretCipher.class),
@@ -298,7 +309,7 @@ class DeploymentTest {
         var managed = capability.bind(plugin);
         assertEquals("old", managed.requireWechatClient().login("one").openId());
 
-        api.replaceSecret(entry.id(), new ReplaceSecret("next", 0L), 1L);
+        api.replaceWechatAppSecret(entry.id(), new ReplaceWechatAppSecret("next", 0L), 1L);
         assertEquals("new", managed.requireWechatClient().login("two").openId());
 
         request.removeHeader("X-Deployment-Key");
@@ -306,8 +317,8 @@ class DeploymentTest {
         assertThrows(AccessDeniedException.class, () -> managed.requireWechatClient());
     }
 
-    private CreateDeployment miniapp(String name, String secret) {
-        return new CreateDeployment(
+    private CreateClientDeployment miniapp(String name, String secret) {
+        return new CreateClientDeployment(
                 "app",
                 ClientPlatform.WECHAT_MINI_PROGRAM,
                 name,
@@ -324,6 +335,7 @@ class DeploymentTest {
                 .query(byte[].class)
                 .single();
         return context.getBean(SecretCipher.class)
-                .decrypt(DeploymentRepository.context(id, "wxExample"), bytes);
+                .decrypt(ClientDeploymentRepository.wechatSecretContext(id, "wxExample"),
+                        bytes);
     }
 }

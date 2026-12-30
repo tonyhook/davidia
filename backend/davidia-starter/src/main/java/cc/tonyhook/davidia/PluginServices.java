@@ -3,7 +3,7 @@ package cc.tonyhook.davidia;
 import java.util.List;
 import java.util.Map;
 
-import cc.tonyhook.davidia.core.client.DeploymentAccess;
+import cc.tonyhook.davidia.core.client.ClientDeploymentAccess;
 import cc.tonyhook.davidia.core.plugin.BusinessPlugin;
 import cc.tonyhook.davidia.core.plugin.ClientAccess;
 import cc.tonyhook.davidia.core.plugin.ClientDeployment;
@@ -31,7 +31,8 @@ interface PluginServices {
         }
     }
 
-    record Clients(DeploymentAccess access, BusinessPlugin plugin) implements ClientAccess {
+    record Clients(ClientDeploymentAccess access,
+            BusinessPlugin plugin) implements ClientAccess {
         @Override
         public ClientDeployment requireClientDeployment() {
             return access.requireClientDeployment(plugin);
