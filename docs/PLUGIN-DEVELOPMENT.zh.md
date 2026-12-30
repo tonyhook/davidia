@@ -37,7 +37,23 @@ cd ../records-demo
 
 后台路由的 `permission` 与服务端使用同一相对标识。`menu` 提供菜单名称和图标。宿主按有效权限过滤菜单，进入页面时重新检查。撤销权限后，已打开的页面再次请求记录会收到 403。
 
-应用在 [example-server/pom.xml](../example/backend/example-server/pom.xml) 中依赖业务模块。[ExampleApplication](../example/backend/example-server/src/main/java/cc/tonyhook/example/ExampleApplication.java) 指定插件的组件扫描范围。插件只依赖平台契约，无需引用启动类。
+## 登记与打包
+
+在业务模块的 `src/main/resources/META-INF/services/cc.tonyhook.davidia.core.plugin.BusinessPlugin` 中写入唯一声明类的全限定名。声明类提供公共无参构造器，只放静态登记信息。不要加 `@Component`。
+
+沿用 [biz-example 的打包配置](../example/backend/biz-example/pom.xml)。`package-business` 把业务代码和运行库放进独立归档。[服务端 POM](../example/backend/example-server/pom.xml) 以 `runtime` 引入业务包并排除所有传递依赖。启动类只需 `@DavidiaHost`。平台路径或模块发生变化时，重新运行 `./use-platform`。运行 `./build` 或 `./launch` 完成打包。
+
+默认保留私有 Spring。Example 可用 `-Ddavidia.framework.scope=provided` 借用同版本的 Web 框架。若其他依赖仍带入 Spring Core，打包会补齐私有框架，避免两套 Spring 混用。共享模式要求与宿主版本兼容。
+
+## 启动和配置
+
+声明类所在包及子包是组件和实体扫描范围。把启动类放在外面。保留业务的 `ApplicationRunner`、`ApplicationReadyEvent` 和 `@EnableScheduling`。定时任务可能早于 runner 执行，各副本独立调度。插件自行释放创建的资源。类加载器只隔离受信任的代码，JVM 全局状态仍然共享。
+
+把 `app.server` 写入服务器上的 `conf/plugins/reading-room.yml`，代码仍用 `@Value("${app.server}")`。各插件可使用相同键。部署配置和密钥留在服务器。
+
+## 业务数据库
+
+Example 插件无需单独的业务库。宿主仍需配置 MySQL 和 Redis。按需引入 `spring-boot-starter-data-jpa`、数据库驱动、`spring-boot-starter-flyway` 和对应数据库的 Flyway 模块。首个迁移可放在 `src/main/resources/db/migration/V1__create_books.sql`。共享库时单独配置 `spring.flyway.table`。Redis 同样由插件引入自己的 starter。见[服务器配置](SERVER.zh.md#32-mysql-配置)。
 
 ## 后台页面
 

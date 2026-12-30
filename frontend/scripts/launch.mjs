@@ -138,7 +138,9 @@ async function main(args) {
   const tasks = [];
   if (server) {
     await run(backend, './mvnw', [
-      'compile',
+      'package',
+      '-DskipTests',
+      '-Ddavidia.skipFrontend=true',
       'dependency:build-classpath',
       '-DincludeScope=runtime',
       '-Dmdep.outputFile=target/dev-classpath',

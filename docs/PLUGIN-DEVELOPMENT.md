@@ -37,7 +37,23 @@ The host injects `PluginAccess` and `ClientAccess` bound to the calling plugin. 
 
 The route uses the same relative key in `permission`. Its `menu` supplies a label and icon. The host filters menus by effective permission and checks again on navigation. After revocation, the next records request from an open page receives HTTP 403.
 
-The application depends on the business module in [example-server/pom.xml](../example/backend/example-server/pom.xml). [ExampleApplication](../example/backend/example-server/src/main/java/cc/tonyhook/example/ExampleApplication.java) selects the package to scan. The plugin uses the platform contracts without importing the application.
+## Registration and packaging
+
+Put the fully qualified name of one declaration class in `src/main/resources/META-INF/services/cc.tonyhook.davidia.core.plugin.BusinessPlugin`. Give it a public no-argument constructor, keep it free of `@Component` and limit it to static declarations.
+
+Copy the [biz-example packaging configuration](../example/backend/biz-example/pom.xml). The `package-business` execution bundles business classes and runtime libraries. The [server POM](../example/backend/example-server/pom.xml) selects each archive at runtime scope and excludes all transitive dependencies. Use `@DavidiaHost` on the entry point. Rerun `./use-platform` whenever the platform path or modules change. Both `./build` and `./launch` package the plugins.
+
+Spring is private by default. Example can borrow the matching web stack with `-Ddavidia.framework.scope=provided`. If another runtime dependency brings Spring Core, packaging completes the private stack to avoid mixing two Spring installations. Sharing requires versions compatible with the host.
+
+## Startup and configuration
+
+The declaration package and its descendants are the component and entity scan roots. Keep the entry point outside. Preserve existing `ApplicationRunner`, `ApplicationReadyEvent` and `@EnableScheduling` code. Jobs can run before runners finish. Each replica schedules independently. Close resources you create. Class loaders isolate trusted code. JVM-wide state is shared.
+
+Set `app.server` in `conf/plugins/reading-room.yml` on the server to keep using `@Value("${app.server}")`. Plugins can reuse keys. Keep deployment settings and secrets on the server.
+
+## Business database
+
+The Example plugin needs no separate business database. Its host still requires MySQL and Redis. Add `spring-boot-starter-data-jpa`, a driver, `spring-boot-starter-flyway` and the matching Flyway database module as needed. Put the first migration in `src/main/resources/db/migration/V1__create_books.sql`. Set a distinct `spring.flyway.table` when sharing a schema. For Redis add the starter in the plugin as well. See [server setup](SERVER.md#32-mysql-configuration).
 
 ## Admin page
 
