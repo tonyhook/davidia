@@ -74,6 +74,28 @@ EXIT;
 mysql -u root -p
 ```
 
+### 业务库与账号
+
+Core 沿用自己的配置。每个插件从进程工作目录下的 `conf/plugins/<slug>.yml` 读取可选配置。可通过宿主的 `davidia.plugin-config-directory` 指定目录。限制配置文件的读取权限，并确保 JVM 临时目录有空间解包插件。以下是 `conf/plugins/reading-room.yml` 的示例。
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/reading_room
+    username: reading_room
+    password: CHANGE_ME
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    table: flyway_history_reading_room
+  data:
+    redis:
+      host: localhost
+      database: 4
+```
+
+运维决定是否分库分账号，宿主不检查地址和用户名是否重复。共用库时协调表名、迁移历史、Redis 键空间和授权。需要强隔离时使用独立账号并验证权限。迁移失败会让该插件不可用。修复后重启。升级前备份数据及迁移历史并核对版本与校验值。平台不自动搬迁或清库。
+
 ## 3.3 Redis 配置
 关闭自动生成 RDB 磁盘快照的功能，并将更改写入配置文件。
 

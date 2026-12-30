@@ -74,6 +74,28 @@ EXIT;
 mysql -u root -p
 ```
 
+### Business databases and accounts
+
+Core keeps its own configuration. Each plugin reads an optional `conf/plugins/<slug>.yml` relative to the working directory. Override the directory with the host setting `davidia.plugin-config-directory`. Restrict access to configuration files and provide writable space in the JVM temporary directory for unpacking. For example, create `conf/plugins/reading-room.yml`.
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/reading_room
+    username: reading_room
+    password: CHANGE_ME
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    table: flyway_history_reading_room
+  data:
+    redis:
+      host: localhost
+      database: 4
+```
+
+Operators choose databases and credentials. The host permits repeated addresses and usernames. Coordinate table names, history tables, Redis key spaces and grants on shared infrastructure. For strict isolation use separate accounts and verify grants. Failed migrations leave that plugin unavailable. Correct the issue and restart. Back up data and migration history and check versions and checksums before upgrading. The platform never moves or clears data automatically.
+
 ## 3.3 Redis Configuration
 Disable RDB disk persistence snapshots and persist the change to the configuration file:
 

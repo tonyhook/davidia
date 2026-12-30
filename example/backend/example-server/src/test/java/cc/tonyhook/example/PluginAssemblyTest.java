@@ -10,24 +10,16 @@ import cc.tonyhook.davidia.core.plugin.Client;
 import cc.tonyhook.davidia.core.plugin.ClientPlatform;
 import cc.tonyhook.davidia.core.plugin.Permission;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.ClassPathBeanDefinitionScanner;
-import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.context.annotation.Import;
 import org.springframework.web.bind.annotation.RestController;
 
 class PluginAssemblyTest {
     @Test
-    void discoversTheRecordsPlugin() {
-        var application = ExampleApplication.class.getAnnotation(SpringBootApplication.class);
-        try (var context = new AnnotationConfigApplicationContext()) {
-            var scanner = new ClassPathBeanDefinitionScanner(context);
-            scanner.addExcludeFilter(new AnnotationTypeFilter(RestController.class));
-
-            for (var entry : application.scanBasePackageClasses()) {
-                scanner.scan(entry.getPackageName());
-            }
-            context.refresh();
+    void importsTheDeclarationWithoutItsControllers() {
+        var declarations = ExampleApplication.class.getAnnotation(Import.class);
+        try (var context = new AnnotationConfigApplicationContext(declarations.value())) {
+            assertEquals(0, context.getBeansWithAnnotation(RestController.class).size());
 
             var plugin = context.getBean(BusinessPlugin.class);
             assertEquals("example", plugin.descriptor().slug());

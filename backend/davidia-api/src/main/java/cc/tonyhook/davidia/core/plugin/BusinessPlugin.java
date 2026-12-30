@@ -2,7 +2,7 @@ package cc.tonyhook.davidia.core.plugin;
 
 import java.util.List;
 
-/** Spring discovers one entry bean per installed business plugin. */
+/** The host imports each declaration before starting its business components. */
 public interface BusinessPlugin {
     PluginDescriptor descriptor();
 

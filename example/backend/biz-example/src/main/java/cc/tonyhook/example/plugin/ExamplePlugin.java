@@ -8,9 +8,7 @@ import cc.tonyhook.davidia.core.plugin.Client;
 import cc.tonyhook.davidia.core.plugin.ClientPlatform;
 import cc.tonyhook.davidia.core.plugin.Permission;
 import cc.tonyhook.davidia.core.plugin.PluginDescriptor;
-import org.springframework.stereotype.Component;
 
-@Component
 public class ExamplePlugin implements BusinessPlugin {
     static final Permission READ_RECORDS = new Permission(
             Permission.Scope.TENANT,
