@@ -5,7 +5,8 @@ public record Permission(Scope scope, String key, String en,
         String zh) {
     public enum Scope {
         BUSINESS,
-        TENANT
+        TENANT,
+        CONSUMER
     }
 
     public Permission {
@@ -16,5 +17,9 @@ public record Permission(Scope scope, String key, String en,
         if (en == null || en.isBlank() || zh == null || zh.isBlank()) {
             throw new IllegalArgumentException("Permission labels required");
         }
+    }
+
+    public String qualifiedKey(String pluginSlug) {
+        return pluginSlug + (scope == Scope.CONSUMER ? ":consumer:" : ":") + key;
     }
 }

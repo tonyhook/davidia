@@ -29,6 +29,7 @@ class TenantPackagesTest {
             List<Permission> permissions) implements BusinessPlugin {
     }
 
+    private static final String CONSUMER_READ = "alpha:consumer:record:read";
     private static final String READ = "alpha:record:read";
     private static final String WRITE = "alpha:record:write";
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
@@ -55,9 +56,14 @@ class TenantPackagesTest {
                 "report:read",
                 "Report",
                 "报表");
+        var consumerRead = new Permission(
+                Permission.Scope.CONSUMER,
+                "record:read",
+                "Read records",
+                "查看记录");
         var alpha = new Plugin(
                 new PluginDescriptor("alpha", "Alpha", "1"),
-                List.of(read, write, report));
+                List.of(read, write, report, consumerRead));
         var beta = new Plugin(new PluginDescriptor("beta", "Beta", "1"), List.of(read));
 
         accounts.register(context);
@@ -87,7 +93,7 @@ class TenantPackagesTest {
 
     @Test
     void onlyBusinessAdministratorsCanManageTheirOwnTenantCatalog() {
-        assertEquals(Set.of(READ, WRITE), api.permissions(1L).keySet());
+        assertEquals(Set.of(READ, WRITE, CONSUMER_READ), api.permissions(1L).keySet());
         assertThrows(AccessDeniedException.class, () -> api.permissions(2L));
 
         for (String key : List
@@ -99,6 +105,22 @@ class TenantPackagesTest {
         assertTrue(api.list(1L).isEmpty());
         accounts.global();
         assertThrows(AccessDeniedException.class, () -> api.list(1L));
+    }
+
+    @Test
+    void packagesKeepConsumerAndAdminEntitlementsSeparate() {
+        var plan = api.create(new EditPackage("Basic", Set.of(READ), Set.of(school), null), 1L);
+        assertTrue(packages.availableForConsumers(1, school).isEmpty());
+        api.update(plan.id(),
+                new EditPackage("Basic", Set.of(CONSUMER_READ), Set.of(school), 0L),
+                1L);
+        assertTrue(packages.available(1, school).isEmpty());
+        assertEquals(Set.of(CONSUMER_READ), packages.availableForConsumers(1, school).keySet());
+        assertTrue(packages.availableForConsumers(1, other).isEmpty());
+        api.update(plan.id(),
+                new EditPackage("Basic", Set.of(CONSUMER_READ), Set.of(), 1L),
+                1L);
+        assertTrue(packages.availableForConsumers(1, school).isEmpty());
     }
 
     @Test

@@ -38,17 +38,22 @@ class TenantPackages {
     }
 
     Map<String, Permission> catalog(long bizId) {
-        return catalog(bizId, Permission.Scope.TENANT);
+        String slug = pluginSlug(bizId);
+        var catalog = new LinkedHashMap<>(plugins.catalog(slug, Permission.Scope.TENANT));
+        catalog.putAll(plugins.catalog(slug, Permission.Scope.CONSUMER));
+        return catalog;
     }
 
     Map<String, Permission> catalog(long bizId, Permission.Scope scope) {
-        String slug = jdbc.sql("SELECT plugin_slug FROM biz_domain WHERE id = ? AND enabled")
+        return plugins.catalog(pluginSlug(bizId), scope);
+    }
+
+    private String pluginSlug(long bizId) {
+        return jdbc.sql("SELECT plugin_slug FROM biz_domain WHERE id = ? AND enabled")
                 .param(bizId)
                 .query(String.class)
                 .optional()
                 .orElseThrow(ResourceNotFoundException::new);
-
-        return plugins.catalog(slug, scope);
     }
 
     @Transactional(readOnly = true)
@@ -176,6 +181,17 @@ class TenantPackages {
     }
 
     Map<String, Permission> available(long bizId, long tenantId) {
+        return available(bizId, tenantId, Permission.Scope.TENANT);
+    }
+
+    Map<String, Permission> availableForConsumers(long bizId, long tenantId) {
+        return available(bizId, tenantId, Permission.Scope.CONSUMER);
+    }
+
+    private Map<String, Permission> available(
+            long bizId,
+            long tenantId,
+            Permission.Scope scope) {
         var keys = jdbc.sql("""
                 SELECT DISTINCT k.permission_key FROM tenant_package g
                 JOIN biz_package p ON p.id = g.package_id
@@ -189,7 +205,7 @@ class TenantPackages {
                 .query(String.class)
                 .set();
 
-        var available = new LinkedHashMap<>(catalog(bizId));
+        var available = new LinkedHashMap<>(catalog(bizId, scope));
         available.keySet().retainAll(keys);
         return available;
     }

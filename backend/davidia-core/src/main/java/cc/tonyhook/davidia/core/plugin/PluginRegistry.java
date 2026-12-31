@@ -123,7 +123,7 @@ public final class PluginRegistry {
                     "Invalid relative permission for " + slug + ": " + relativeKey);
         }
 
-        String key = slug + ":" + relativeKey;
+        String key = permission.qualifiedKey(slug);
         if (key.length() > 255) {
             throw new IllegalArgumentException(
                     "Qualified permission exceeds 255 characters: " + key);

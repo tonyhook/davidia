@@ -65,7 +65,7 @@ public class WorkspaceAccess {
             Actor actor,
             BusinessPlugin plugin,
             Permission permission) {
-        String key = plugin.descriptor().slug() + ":" + permission.key();
+        String key = permission.qualifiedKey(plugin.descriptor().slug());
         var granted = access.effective(actor).get(key);
         if (granted == null || granted.scope() != permission.scope()) {
             throw new AccessDeniedException("Plugin permission required");

@@ -31,6 +31,8 @@ cd ../records-demo
 
 [ExamplePlugin](../example/backend/biz-example/src/main/java/cc/tonyhook/example/plugin/ExamplePlugin.java) 实现 `BusinessPlugin`。`descriptor()` 提供标识、名称和版本。`permissions()` 和 `clients()` 分别列出权限和客户端，默认均为空。Example 用 `Permission.Scope.TENANT` 声明租户级权限 `record:read`。平台将其登记为 `example:record:read`。记录接口调用 `PluginAccess.requireTenantMember`，传入请求中的租户 ID 和注册时使用的 `ExamplePlugin.READ_RECORDS` 权限对象。平台核对会话中的工作区，按当前授权检查权限，返回业务域、租户、成员与账号标识。插件用这些标识限定数据范围。仅需成员资格时调用不带权限参数的 `requireTenantMember`，无需查询角色和套餐。业务域操作使用 `requireBusinessUser`。
 
+在 `permissions()` 中以 `Permission.Scope.CONSUMER` 声明业务用户权限。相对键仍为 `resource:action`，平台将其登记为 `{slug}:consumer:resource:action`。套餐勾选只开放租户可用的操作，不会授予个人权限，也不能用作后台菜单或 `PluginAccess` 的授权依据。消费者认证、会话和资源检查由插件负责。
+
 客户端调用 `ClientAccess.requireClientDeployment` 获取当前部署。传入租户 ID 的重载还要求部署覆盖该启用租户。`coveredTenants` 返回部署覆盖的启用租户。`ManagedWechatService.requireWechatClient` 获取当前部署的托管微信客户端。
 
 需要宿主管理微信凭据的插件显式依赖 `davidia-wechat`，从 `cc.tonyhook.davidia.wechat` 导入 `ManagedWechatService`。Example 使用 `provided`，运行时由宿主提供该库。无需微信的插件只需引入 `davidia-plugin`。

@@ -35,6 +35,7 @@ class AccessManagementTest {
             List<Permission> permissions) implements BusinessPlugin {
     }
 
+    private static final String CONSUMER_READ = "alpha:consumer:record:read";
     private static final String READ = "alpha:record:read";
     private static final String REPORT = "alpha:report:read";
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
@@ -64,9 +65,14 @@ class AccessManagementTest {
                 "report:read",
                 "Read reports",
                 "查看报表");
+        var consumerRead = new Permission(
+                Permission.Scope.CONSUMER,
+                "record:read",
+                "Read records",
+                "查看记录");
         plugin = new Plugin(
                 new PluginDescriptor("alpha", "Alpha", "1"),
-                List.of(read, report));
+                List.of(read, report, consumerRead));
 
         accounts.register(context);
         context.registerBean(PluginRegistry.class, () -> new PluginRegistry(List.of(plugin)));
@@ -103,6 +109,20 @@ class AccessManagementTest {
     void close() {
         SecurityContextHolder.clearContext();
         context.close();
+    }
+
+    @Test
+    void tenantRolesCannotGrantConsumerPermissionsFromTheSamePackage() {
+        packages.create(1,
+                new EditPackage("Both", Set.of(READ, CONSUMER_READ), Set.of(school), null));
+        assertEquals(Set.of(READ), api.roles(school, scope, 1L, user).permissions().keySet());
+        assertThrows(InvalidInputException.class,
+                () -> api.createRole(school,
+                        scope,
+                        1L,
+                        user,
+                        new EditRole("Consumer", Set.of(CONSUMER_READ), null)));
+        assertTrue(api.roles(school, scope, 1L, user).roles().isEmpty());
     }
 
     @Test
