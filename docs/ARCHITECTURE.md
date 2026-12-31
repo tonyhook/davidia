@@ -23,7 +23,7 @@ A plugin can declare operations for role-based access. Each key is unique within
 
 At build time Maven resolves the server dependencies and the packaging step compares business modules with the console's declared packages. At startup the host reads the declarations in selected business packages and builds the permission catalog. When the browser loads the console, the shared entry point registers routes and translations for the selected plugins.
 
-Each console page declares a path, access requirements and an optional menu entry. Menu filtering and direct navigation use the same requirements.Separators distinguish plugin menus from platform menus. Additional plugin route guards still apply. The server authorizes each request independently.
+Each console page declares a path, access requirements and an optional menu entry. Menu filtering and direct navigation use the same requirements. Sections determine only ordering and separators. Features specify eligible plugins at registration so navigation stays independent of individual features. Additional plugin route guards still apply. The server authorizes each request independently.
 
 The platform and host share the Spring Boot root context and Tomcat. After platform startup the host starts one independent Spring web context and DispatcherServlet per selected plugin in parallel. Plugins can reuse bean names. Each context has no parent and receives its own declaration, `PluginAccess` and `ClientAccess`. The host collects optional `PluginCapability<?>` implementations and binds their services to each plugin. Core provides `ManagedWechatService` by default.
 
