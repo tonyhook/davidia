@@ -1,0 +1,158 @@
+@let t = text();
+<header>
+  <h1>{{ t.consumerUsers }}</h1>
+  @if (forms.create) {
+    <button matButton="filled" [disabled]="busy() || !!error()" (click)="openForm('create')">
+      <mat-icon>add</mat-icon>{{ t.newUser }}
+    </button>
+  }
+</header>
+<mat-card appearance="outlined" [attr.aria-busy]="busy()">
+  <div class="tools">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>{{ t.search }}</mat-label>
+      <input
+        matInput
+        type="text"
+        maxlength="255"
+        #search
+        [value]="query()"
+        (input)="filter(search.value)"
+      />
+      @if (query()) {
+        <button
+          matIconButton
+          matSuffix
+          [attr.aria-label]="t.clear"
+          (click)="filter(''); search.focus()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+    <button
+      matIconButton
+      [matTooltip]="t.retry"
+      [attr.aria-label]="t.retry"
+      [disabled]="busy()"
+      (click)="refresh()"
+    >
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </div>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (error(); as key) {
+    <p role="alert">
+      {{
+        key === 'consumerFormFailed' || key === 'consumerGrantsFailed' || key === 'denied'
+          ? t[key]
+          : requestText()[key]
+      }}
+    </p>
+  }
+  <div class="scroll">
+    <table
+      mat-table
+      matSort
+      matSortActive="key"
+      matSortDirection="asc"
+      matSortDisableClear
+      (matSortChange)="order($event)"
+      [dataSource]="rows()"
+      [attr.aria-label]="t.consumerUsers"
+    >
+      <ng-container matColumnDef="key">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.reference }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.key }}</td>
+      </ng-container>
+      <ng-container matColumnDef="display">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.displayName }}</th>
+        <td mat-cell *matCellDef="let row">
+          <strong>{{ row.display }}</strong>
+        </td>
+      </ng-container>
+      @for (field of fields(); track field.key) {
+        <ng-container [matColumnDef]="'field-' + field.key">
+          <th mat-header-cell *matHeaderCellDef [mat-sort-header]="field.key">
+            {{ fieldName(field) }}
+          </th>
+          <td mat-cell *matCellDef="let row">{{ row.values[field.key] }}</td>
+        </ng-container>
+      }
+      <ng-container matColumnDef="enabled">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t.status }}</th>
+        <td mat-cell *matCellDef="let row">
+          <mat-chip-set>
+            <mat-chip [class.active]="row.enabled">
+              <mat-icon matChipAvatar>{{ row.enabled ? 'check_circle' : 'pause_circle' }}</mat-icon>
+              {{ row.enabled ? t.enabled : t.disabled }}
+            </mat-chip>
+          </mat-chip-set>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>{{ t.actions }}</th>
+        <td mat-cell *matCellDef="let row">
+          @let name = description(row);
+          <button
+            matIconButton
+            [matTooltip]="t.grantAccess"
+            [attr.aria-label]="t.grantAccess + ' ' + name"
+            (click)="grant(row)"
+            [disabled]="busy()"
+          >
+            <mat-icon>key</mat-icon>
+          </button>
+          @if (forms.edit) {
+            <button
+              matIconButton
+              [matTooltip]="t.edit"
+              [attr.aria-label]="t.edit + ' ' + name"
+              (click)="openForm('edit', row)"
+              [disabled]="busy()"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+          }
+          @if (forms.remove) {
+            <button
+              matIconButton
+              [matTooltip]="t.delete"
+              [attr.aria-label]="t.delete + ' ' + name"
+              (click)="openForm('remove', row)"
+              [disabled]="busy()"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns()"></tr>
+      <tr *matNoDataRow>
+        <td [attr.colspan]="columns().length">
+          @if (!busy() && !error()) {
+            <div class="empty" role="status">
+              <mat-icon>{{ query() ? 'search_off' : 'badge' }}</mat-icon>
+              <h2>{{ query() ? t.noResults : t.empty }}</h2>
+              @if (query()) {
+                <button matButton (click)="filter('')">{{ t.reset }}</button>
+              }
+            </div>
+          }
+        </td>
+      </tr>
+    </table>
+  </div>
+  <mat-paginator
+    [attr.aria-label]="t.consumerUsers"
+    [hidePageSize]="!!narrow()?.matches"
+    [length]="total()"
+    [pageIndex]="index"
+    [pageSize]="size"
+    (page)="page($event)"
+  />
+</mat-card>

@@ -1,0 +1,68 @@
+@let t = text();
+@let selected = preview();
+<h2 mat-dialog-title>{{ t.grantTitle }} {{ user.name }}</h2>
+<form class="editor-form" (ngSubmit)="save()">
+  <mat-dialog-content>
+    <div class="fields">
+      <details>
+        <summary>{{ t.selectedSources }} · {{ selected.sources.size }}</summary>
+        @for (sourceEntry of selected.sources; track sourceEntry[0]) {
+          <p>{{ label(sourceEntry[0]) }}</p>
+          @for (path of sourceEntry[1]; track $index) {
+            <small>{{ source(path) }}</small>
+          }
+        } @empty {
+          <small>{{ t.noSelections }}</small>
+        }
+      </details>
+      <div role="status">
+        {{ t.effectiveNow }} {{ effectiveCount }} · {{ t.effectiveAfterSave }}
+        {{ selected.effectiveCount }}
+        @if (!user.userEnabled) {
+          <small>{{ t.disabledGrants }}</small>
+        }
+        @if (!user.grantsActive) {
+          <small>{{ t.pausedGrants }}</small>
+        }
+      </div>
+      <fieldset [disabled]="busy()">
+        <legend>{{ t.memberships }} · {{ memberships().length }}</legend>
+        @for (group of groups; track group.id) {
+          <mat-checkbox
+            [checked]="memberships().includes(group.id)"
+            (change)="toggleGroup(group.id, $event.checked)"
+          >
+            {{ group.name }}
+          </mat-checkbox>
+        } @empty {
+          <small>{{ t.noChoices }}</small>
+        }
+      </fieldset>
+      <app-consumer-assignments
+        [state]="data.state"
+        [original]="user.permissions"
+        [disabled]="busy()"
+        [(permissions)]="permissions"
+        [(roles)]="selectedRoles"
+      />
+      @if (error(); as key) {
+        <p role="alert">
+          {{
+            key === 'duplicateKey' ? t.duplicateName : key === 'invalid' ? t.invalidAccess : t[key]
+          }}
+        </p>
+      }
+    </div>
+  </mat-dialog-content>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-dialog-actions align="end">
+    <button matButton mat-dialog-close type="button" [disabled]="!canDismiss()">
+      {{ t.cancel }}
+    </button>
+    <button matButton="filled" type="submit" [disabled]="busy()">
+      {{ t.save }}
+    </button>
+  </mat-dialog-actions>
+</form>

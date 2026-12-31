@@ -47,6 +47,12 @@ cd ../records-demo
 
 插件可以注入 `ConsumerAccess`，启动时调用一次 `register(scope, directory)`。选择 `ConsumerAccess.IdentityScope.TENANT` 或 `ConsumerAccess.IdentityScope.BUSINESS` 声明标识归属。单人授权时，Core 调用目录的 `subject(tenantId, key)` 查询一名用户。主体不存在或不属于该租户时返回 `Optional.empty()`。有效结果提供稳定且不复用的标识、供人识别的显示文本和启用状态。标识为 1 至 128 个可见 ASCII 字符，区分大小写，不含空格。目录读取失败时抛出异常，避免把故障当成空目录。
 
+授权托管和界面托管可以独立选择。使用自有界面时省略前端的 `consumerUsers`。使用 Core 的业务用户列表时，后端实现 `ConsumerProfiles`。插件通过 `fields()` 按展示顺序提供辅助列的列名和唯一字段键，自行决定哪些字段参与身份匹配。插件实现 `search`，按租户分页、排序并搜索所有展示字段。每行 `Profile` 提供标识、显示名称、启用状态和按列键组织的辅助信息。
+
+前端通过 `BusinessPlugin.consumerUsers` 注册可选的 `create`、`edit`、`remove` 组件加载函数。Core 显示已注册的操作，空对象只启用列表和授权管理。多个操作可以共用一个组件。
+
+插件对话框从 `MAT_DIALOG_DATA` 取得 `ConsumerFormContext`，其中包含打开时已翻译的操作标题 `title` 和当前租户 ID，编辑或删除时另有主体标识。插件自主加载实体、处理联动、校验并调用自己的接口。每次读写都要在服务端核验 `requireAdministrator(tenantId)` 和目标归属。对话框关闭时无需返回数据。Core 在关闭后刷新当前列表，插件负责提示操作结果。
+
 普通资料变更无需通知。停用或恢复时，插件先校验管理员权限，在本地事务内持久化待通知状态，提交后调用 `ConsumerAccess.setEnabled(tenantId, key, enabled)`。失败时只重试最新状态，按用户串行投递。停用期间插件必须阻止访问，目录返回 `Subject.enabled=false`。Core 保留授权关系，恢复后按当前规则计算权限。租户管理员永久删除业务用户时，插件后端调用 `ConsumerAccess.retire(tenantId, key)` 清理该租户内的授权关系。调用可重试，注销后的标识不得复用。
 
 客户端请求中，插件根据已验证会话确认主体存在、属于当前租户且仍启用，再以稳定标识调用 `resolve(tenantId, key)`。Core 不回查插件目录。没有授权记录时，`active` 为真且权限集合为空，插件仍可检查自己的业务范围。平台核验部署覆盖范围，返回授权状态和完整权限键。只有 `active` 为真时才能继续检查权限和业务范围。调用失败时拒绝受限操作。详见[业务用户授权设计](BUSINESS-USERS.zh.md)。

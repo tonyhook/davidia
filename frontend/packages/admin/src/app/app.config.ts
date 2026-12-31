@@ -37,6 +37,7 @@ import { ClientEntries } from '#features/clients/client-entries';
 import { clientTranslations } from '#features/clients/translations';
 import { AccessList } from '#features/tenants/access-list';
 import { BusinessAccounts } from '#features/tenants/business-accounts';
+import { consumerPages } from '#features/tenants/consumer-pages';
 import { Members } from '#features/tenants/members';
 import { Packages } from '#features/tenants/packages';
 import { TenantPermissions } from '#features/tenants/tenant-permissions';
@@ -168,7 +169,8 @@ const resourceProviders: {
 };
 
 export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConfig {
-  const pluginProviders = admitPlugins(plugins).flatMap(({ descriptor, resources }) =>
+  const admitted = admitPlugins(plugins);
+  const pluginProviders = admitted.flatMap(({ descriptor, resources }) =>
     resources.map((resource) => registerResource(descriptor.slug, resource)),
   );
 
@@ -193,6 +195,7 @@ export function adminConfig(plugins: readonly SelectedPlugin[]): ApplicationConf
       providePluginTranslations('core', clientTranslations),
       providePluginTranslations('core', tenantTranslations),
       providePages('core', adminPages),
+      providePages('core', consumerPages(admitted), 'business-users'),
       ...pluginProviders,
       provideDialogs(),
       providePagination(),

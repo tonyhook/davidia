@@ -1,0 +1,59 @@
+@let t = text();
+@let role = data.kind === 'role';
+<h2 mat-dialog-title>
+  @if (data.remove) {
+    {{ role ? t.removeRole : t.removeGroup }}
+  } @else if (item) {
+    {{ role ? t.editRole : t.editGroup }}
+  } @else {
+    {{ role ? t.newRole : t.newGroup }}
+  }
+</h2>
+<form class="editor-form" #form="ngForm" (ngSubmit)="save(form)">
+  <mat-dialog-content>
+    <div class="fields">
+      @if (data.remove && item) {
+        <span>{{ t.consumerDeleteNotice.replace('{name}', item.name) }}</span>
+      } @else {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ t.name }}</mat-label>
+          <input
+            matInput
+            name="name"
+            pattern=".*\S.*"
+            required
+            maxlength="128"
+            [disabled]="busy()"
+            [ngModel]="item?.name ?? ''"
+          />
+          <mat-error>{{ t.required }}</mat-error>
+        </mat-form-field>
+        <app-consumer-assignments
+          [state]="data.state"
+          [original]="item?.permissions ?? []"
+          [disabled]="busy()"
+          [(permissions)]="permissions"
+          [(roles)]="selectedRoles"
+        />
+      }
+      @if (error(); as key) {
+        <p role="alert">
+          {{
+            key === 'duplicateKey' ? t.duplicateName : key === 'invalid' ? t.invalidAccess : t[key]
+          }}
+        </p>
+      }
+    </div>
+  </mat-dialog-content>
+  @if (busy()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  <mat-dialog-actions align="end">
+    <button matButton mat-dialog-close type="button" [disabled]="!canDismiss()">
+      {{ t.cancel }}
+    </button>
+    <button matButton="filled" type="submit" [disabled]="busy()">
+      {{ data.remove ? t.delete : item ? t.save : t.create }}
+    </button>
+  </mat-dialog-actions>
+</form>

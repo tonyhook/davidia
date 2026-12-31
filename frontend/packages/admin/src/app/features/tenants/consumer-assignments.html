@@ -1,0 +1,31 @@
+@let t = text();
+@if (roles(); as selected) {
+  <fieldset [disabled]="disabled()">
+    <legend>{{ t.grantRoles }} · {{ selected.length }}</legend>
+    @for (role of roleOptions(); track role.id) {
+      <mat-checkbox
+        [checked]="selected.includes(role.id)"
+        (change)="roles.set(toggle(selected, role.id, $event.checked))"
+      >
+        {{ role.name }}
+      </mat-checkbox>
+    } @empty {
+      <small>{{ t.noChoices }}</small>
+    }
+  </fieldset>
+}
+<fieldset [disabled]="disabled()">
+  <legend>
+    {{ roles() ? t.directPermissions : t.rolePermissions }} · {{ permissions().length }}
+  </legend>
+  @for (choice of choices(); track choice.key) {
+    <mat-checkbox
+      [checked]="permissions().includes(choice.key)"
+      (change)="permissions.set(toggle(permissions(), choice.key, $event.checked))"
+    >
+      {{ choice.name }}
+    </mat-checkbox>
+  } @empty {
+    <small>{{ t.noConsumerPermissions }}</small>
+  }
+</fieldset>

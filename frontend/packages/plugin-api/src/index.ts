@@ -1,4 +1,4 @@
-import { inject, InjectionToken, type Signal } from '@angular/core';
+import { inject, InjectionToken, type Signal, type Type } from '@angular/core';
 import type { Route } from '@angular/router';
 
 export const languages = ['en', 'zh-CN'] as const;
@@ -39,7 +39,23 @@ export interface PluginDescriptor {
   readonly version: string;
 }
 
+/** Passed as dialog data. Only the plugin loads and edits the entity. */
+export interface ConsumerFormContext {
+  readonly title: string;
+  readonly tenantId: number;
+  readonly key?: string;
+}
+
+export type ConsumerForm = () => Promise<Type<unknown>>;
+
+export interface ConsumerForms {
+  readonly create?: ConsumerForm;
+  readonly edit?: ConsumerForm;
+  readonly remove?: ConsumerForm;
+}
+
 export interface BusinessPlugin {
+  readonly consumerUsers?: ConsumerForms;
   readonly descriptor: PluginDescriptor;
   readonly resources: readonly PluginResource[];
 }

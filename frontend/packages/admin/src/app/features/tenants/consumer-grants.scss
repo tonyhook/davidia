@@ -1,0 +1,7 @@
+@use './selection-editor';
+
+summary {
+  cursor: pointer;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-title-small);
+}
