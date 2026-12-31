@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { setImmediate as settle } from 'node:timers/promises';
 
@@ -10,34 +8,14 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpRequest } from '@angula
 import { DOCUMENT, Injector, runInInjectionContext } from '@angular/core';
 
 import { Subject } from 'rxjs';
-import ts from 'typescript';
 
 import { timeoutInterceptor } from '../packages/admin/src/app/core/http/timeout.interceptor.ts';
 import { requestErrors } from '../packages/plugin-api/src/index.ts';
+import { importAdmin } from './import-admin.mjs';
 
-// Node strips types but cannot execute Angular decorators.
-const auth = new URL('../packages/admin/src/app/core/auth/', import.meta.url);
-const hooks = registerHooks({
-  resolve(id, context, next) {
-    return next(['./session-token', './auth.service'].includes(id) ? id + '.ts' : id, context);
-  },
-  load(url, context, next) {
-    if (!url.startsWith(auth.href) || !url.endsWith('.ts')) {
-      return next(url, context);
-    }
-
-    const source = ts.transpile(readFileSync(new URL(url), 'utf8'), {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      experimentalDecorators: true,
-    });
-    return { format: 'module', source, shortCircuit: true };
-  },
-});
-const { AuthService } = await import(new URL('auth.service.ts', auth));
-const { SessionToken } = await import(new URL('session-token.ts', auth));
-const { authInterceptor } = await import(new URL('auth.interceptor.ts', auth));
-hooks.deregister();
+const { AuthService } = await importAdmin('core/auth/auth.service.ts');
+const { SessionToken } = await importAdmin('core/auth/session-token.ts');
+const { authInterceptor } = await importAdmin('core/auth/auth.interceptor.ts');
 
 function setup(value = null) {
   const token = {

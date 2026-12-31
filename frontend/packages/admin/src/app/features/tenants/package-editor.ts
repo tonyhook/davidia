@@ -54,7 +54,20 @@ export class PackageEditor implements DialogDismissal {
   readonly item = this.data.item;
   readonly permissions = new Set(this.item === 'new' ? [] : this.item.permissions);
   readonly tenantIds = new Set(this.item === 'new' ? [] : this.item.tenantIds);
-  readonly options = computed(() => permissionLabels(this.data.catalog, this.language()));
+  readonly options = computed(() => {
+    const { catalog } = this.data;
+    const options = permissionLabels(catalog, this.language());
+    return [
+      {
+        label: 'packageMembers' as const,
+        items: options.filter(({ key }) => catalog[key].scope === 'TENANT'),
+      },
+      {
+        label: 'packageConsumers' as const,
+        items: options.filter(({ key }) => catalog[key].scope === 'CONSUMER'),
+      },
+    ].filter((group) => group.items.length > 0);
+  });
   readonly removed = [...this.permissions].filter((key) => !Object.hasOwn(this.data.catalog, key));
   readonly busy = signal(false);
   readonly error = signal<ReturnType<typeof managementFailure> | null>(null);

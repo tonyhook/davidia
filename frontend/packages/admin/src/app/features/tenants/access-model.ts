@@ -10,7 +10,10 @@ export interface Plan {
   version: number;
 }
 
-export type PermissionCatalog = Record<string, { en: string; zh: string }>;
+export type PermissionCatalog = Record<
+  string,
+  { scope: 'BUSINESS' | 'TENANT' | 'CONSUMER'; en: string; zh: string }
+>;
 
 export function permissionLabels(catalog: PermissionCatalog, language: Language) {
   return Object.entries(catalog).map(([key, names]) => ({

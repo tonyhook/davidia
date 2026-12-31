@@ -17,13 +17,16 @@
       </mat-form-field>
       <fieldset [disabled]="busy()">
         <legend>{{ t.permissions }} · {{ permissions.size }}</legend>
-        @for (option of options(); track option.key) {
-          <mat-checkbox
-            [checked]="permissions.has(option.key)"
-            (change)="toggle(permissions, option.key, $event.checked)"
-          >
-            {{ option.name }}<small>{{ option.key }}</small>
-          </mat-checkbox>
+        @for (group of options(); track group.label) {
+          <strong>{{ t[group.label] }}</strong>
+          @for (option of group.items; track option.key) {
+            <mat-checkbox
+              [checked]="permissions.has(option.key)"
+              (change)="toggle(permissions, option.key, $event.checked)"
+            >
+              {{ option.name }}<small>{{ option.key }}</small>
+            </mat-checkbox>
+          }
         } @empty {
           <small>{{ t.noPermissions }}</small>
         }
