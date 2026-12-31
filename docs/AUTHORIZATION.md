@@ -2,6 +2,8 @@
 
 [简体中文](AUTHORIZATION.zh.md)
 
+[Authorization design for business users](BUSINESS-USERS.md)
+
 ## Tenants and members
 
 A tenant operates independently. Two schools can share a sign-in page while managing their own members, roles and running records. A teacher who works at both schools can use a grant from one school only at that school.
@@ -76,7 +78,7 @@ Domain and tenant roles follow the same rules. A domain combines roles assigned 
 
 In **Packages**, domain administrators select permissions and recipient tenants. To withdraw a package, deselect the tenant and save. In the tenant workspace, administrators can search **Available permissions** by name or qualified key.
 
-Packages store qualified permission keys such as `example:record:read`. The server lists only tenant permissions declared by the domain’s plugin, using the names supplied by the plugin.
+Packages list plugin permissions separately for admin members and business users. Administrators can select `example:record:read` and `example:consumer:record:read` independently. Packages store the full keys. Admin role editors and effective member grants use only the admin member catalog. Domain permissions stay outside packages.
 
 The name, permissions and recipients share one edit version. A stale version or a tenant from another domain rejects the entire edit. Removing a recipient withdraws only that package. The tenant can use the union of its packages filtered by the plugin’s current tenant permissions. This set limits what roles can grant. Members still need a role grant.
 

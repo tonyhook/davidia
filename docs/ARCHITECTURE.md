@@ -19,7 +19,7 @@ Davidia ships an application that uses only platform features. Example shares th
 
 Each plugin implements one business. Libraries provide reusable capabilities. A shared identifier connects backend and frontend resources. For example, the backend of the `example` plugin declares the relative permission `record:read`. The platform registers it as `example:record:read`. The console mounts the relative route `records` at `/biz/example/records`. Other plugins can reuse these local names.
 
-A plugin can declare operations for role-based access. Each key is unique within the plugin and belongs to either the business domain or the tenant scope. Operators and tenant members receive separate grants. The example declares record access at tenant scope.
+Plugins can declare domain and tenant permissions for the admin app, plus consumer permissions. Domain and tenant keys share the admin namespace and must be unique within a plugin. Consumer keys occupy a separate namespace and can reuse admin keys.
 
 At build time Maven resolves the server dependencies and the packaging step compares business modules with the console's declared packages. At startup the host reads the declarations in selected business packages and builds the permission catalog. When the browser loads the console, the shared entry point registers routes and translations for the selected plugins.
 
