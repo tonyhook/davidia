@@ -6,7 +6,7 @@ import type { AccessContext } from '#core/auth/auth.service';
 
 export interface PageAccess {
   readonly audience?: Audience;
-  readonly plugin?: string;
+  readonly plugins?: readonly string[];
   readonly key?: string;
 }
 
@@ -26,6 +26,7 @@ export interface NavigationItem extends Menu {
 
 export interface NavigationSource {
   readonly owner: string;
+  readonly section?: string;
   readonly items: readonly NavigationItem[];
 }
 
@@ -36,7 +37,7 @@ export function canOpen(access: PageAccess, context: AccessContext) {
 }
 
 export function inScope(access: PageAccess, context: AccessContext) {
-  if (access.plugin && context.pluginSlug !== access.plugin) {
+  if (access.plugins && (!context.pluginSlug || !access.plugins.includes(context.pluginSlug))) {
     return false;
   }
 
@@ -50,7 +51,7 @@ export function inScope(access: PageAccess, context: AccessContext) {
 
 export function assembleNavigation(sources: readonly NavigationSource[]) {
   const ids = new Set<string>();
-  return sources.flatMap(({ owner, items }) =>
+  return sources.flatMap(({ owner, section, items }) =>
     items.map((item) => {
       if (!item.id.trim() || item.id.includes(':')) {
         throw new Error(`Invalid local menu ID: ${item.id}`);
@@ -64,7 +65,7 @@ export function assembleNavigation(sources: readonly NavigationSource[]) {
 
       return {
         ...item,
-        owner,
+        section: section ? owner + ':' + section : owner,
         id,
       };
     }),
@@ -72,8 +73,8 @@ export function assembleNavigation(sources: readonly NavigationSource[]) {
 }
 
 export function renderNavigation(items: ReturnType<typeof assembleNavigation>, language: Language) {
-  return items.map(({ id, icon, path, queryParams, label, owner }, index) => ({
-    dividerBefore: index > 0 && owner !== items[index - 1].owner,
+  return items.map(({ id, icon, path, queryParams, label, section }, index) => ({
+    dividerBefore: index > 0 && section !== items[index - 1].section,
     id,
     icon,
     path,
@@ -100,7 +101,7 @@ export function pluginPages(slug: string, routes: PluginRoute[]): Page[] {
       ...route,
       menu,
       access: {
-        plugin: slug,
+        plugins: [slug],
         audience,
         key: permission === null ? undefined : slug + ':' + permission,
       },

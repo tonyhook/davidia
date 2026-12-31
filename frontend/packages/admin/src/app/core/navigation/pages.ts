@@ -14,7 +14,7 @@ import {
 
 export const menus = new InjectionToken<readonly NavigationSource[]>('Page menus');
 
-export function providePages(owner: string, pages: readonly Page[]): Provider {
+export function providePages(owner: string, pages: readonly Page[], section?: string): Provider {
   const prefix = owner === 'core' ? '' : 'biz/' + owner;
   const children: Routes = pages.map(({ access, menu: _menu, ...route }) => ({
     ...route,
@@ -25,13 +25,14 @@ export function providePages(owner: string, pages: readonly Page[]): Provider {
         {
           path: prefix,
           // Redirects and unmatched child paths must also stay in the current plugin.
-          canMatch: [requireAccess({ plugin: owner })],
+          canMatch: [requireAccess({ plugins: [owner] })],
           children,
         },
       ]
     : children;
   const source: NavigationSource = {
     owner,
+    section,
     items: pageMenus(pages, prefix ? prefix + '/' : ''),
   };
   return [

@@ -127,14 +127,30 @@ test('the route and its menu entry share access requirements, including the plug
   assert.equal(inScope(hidden.access, { ...workspace, pluginSlug: 'other' }), false);
 });
 
-test('only visible menu owners produce separators', () => {
+test('hosted pages require both an opted-in plugin and an administrator', () => {
+  const access = { plugins: ['school', 'library'], audience: 'TENANT_ADMIN' };
+  const admin = {
+    audience: ['TENANT_MEMBER', 'TENANT_ADMIN'],
+    pluginSlug: 'school',
+    permissions: new Set(),
+  };
+  assert.equal(inScope(access, admin), true);
+  assert.equal(inScope(access, { ...admin, pluginSlug: 'library' }), true);
+  assert.equal(inScope(access, { ...admin, pluginSlug: 'example' }), false);
+  assert.equal(inScope(access, { ...admin, audience: ['TENANT_MEMBER'] }), false);
+  assert.equal(inScope({ ...access, plugins: [] }, admin), false);
+});
+
+test('only visible sections produce separators, independent of ownership and permissions', () => {
   const items = assembleNavigation([
     { owner: 'core', items: [reports] },
+    { owner: 'core', section: 'sample', items: [{ ...reports, id: 'other' }] },
     { owner: 'sample', items: [reports] },
     { owner: 'sample', items: [{ ...reports, id: 'second' }] },
   ]);
   const separators = (rows) => renderNavigation(rows, 'en').map((item) => item.dividerBefore);
-  assert.deepEqual(separators(items), [false, true, false]);
-  assert.deepEqual(separators(items.slice(1)), [false, false]);
+  assert.deepEqual(separators(items), [false, true, true, false]);
+  assert.deepEqual(separators([items[0], ...items.slice(2)]), [false, true, false]);
+  assert.deepEqual(separators(items.slice(2)), [false, false]);
   assert.deepEqual(separators([]), []);
 });
