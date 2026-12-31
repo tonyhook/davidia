@@ -146,6 +146,10 @@ class AccessManagement {
         access.replaceGrants(Target.GROUP, id, input.groupIds());
     }
 
+    void requireAdministrator(Actor actor, boolean lock) {
+        members.requireAdministrator(actor.active(), actor.userId(), lock);
+    }
+
     String activePlugin(Actor actor) {
         return access.activePlugin(actor)
                 .orElseThrow(() -> new AccessDeniedException("Inactive account or workspace"));

@@ -43,6 +43,14 @@ cd ../records-demo
 
 每条顶层插件路由都要显式填写 `permission`，包括没有菜单的路由。仅当该插件的当前用户无需额外权限即可查看页面时，填写 `permission: null`。可选的 `audience` 同时约束菜单和路由。单个身份可写 `audience: 'TENANT_ADMIN'`。数组内任一身份匹配即可，例如 `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']`。同时声明权限点时还必须满足 `permission`。同一插件下的工作区仍可能不同，业务接口须独立校验请求目标和授权。
 
+## 托管业务用户授权
+
+插件可以注入 `ConsumerAccess`，启动时调用一次 `register(scope, directory)`。选择 `ConsumerAccess.IdentityScope.TENANT` 或 `ConsumerAccess.IdentityScope.BUSINESS` 声明标识归属。单人授权时，Core 调用目录的 `subject(tenantId, key)` 查询一名用户。主体不存在或不属于该租户时返回 `Optional.empty()`。有效结果提供稳定且不复用的标识、供人识别的显示文本和启用状态。标识为 1 至 128 个可见 ASCII 字符，区分大小写，不含空格。目录读取失败时抛出异常，避免把故障当成空目录。
+
+普通资料变更无需通知。停用或恢复时，插件先校验管理员权限，在本地事务内持久化待通知状态，提交后调用 `ConsumerAccess.setEnabled(tenantId, key, enabled)`。失败时只重试最新状态，按用户串行投递。停用期间插件必须阻止访问，目录返回 `Subject.enabled=false`。Core 保留授权关系，恢复后按当前规则计算权限。租户管理员永久删除业务用户时，插件后端调用 `ConsumerAccess.retire(tenantId, key)` 清理该租户内的授权关系。调用可重试，注销后的标识不得复用。
+
+客户端请求中，插件根据已验证会话确认主体存在、属于当前租户且仍启用，再以稳定标识调用 `resolve(tenantId, key)`。Core 不回查插件目录。没有授权记录时，`active` 为真且权限集合为空，插件仍可检查自己的业务范围。平台核验部署覆盖范围，返回授权状态和完整权限键。只有 `active` 为真时才能继续检查权限和业务范围。调用失败时拒绝受限操作。详见[业务用户授权设计](BUSINESS-USERS.zh.md)。
+
 ## 登记与打包
 
 在业务模块的 `src/main/resources/META-INF/services/cc.tonyhook.davidia.core.plugin.BusinessPlugin` 中写入唯一声明类的全限定名。声明类提供公共无参构造器，只放静态登记信息。不要加 `@Component`。

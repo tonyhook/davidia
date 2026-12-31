@@ -35,16 +35,7 @@ public class WorkspaceAccess {
     }
 
     public TenantMember requireTenantMember(BusinessPlugin plugin, long tenantId) {
-        var actor = tenant(tenantId);
-        if (!access.activePlugin(actor).equals(plugin.descriptor().slug())) {
-            throw new AccessDeniedException("Plugin unavailable");
-        }
-
-        return new TenantMember(
-                actor.bizId(),
-                actor.userId(),
-                tenantId,
-                actor.active().memberId());
+        return tenantMember(tenant(plugin, tenantId));
     }
 
     public TenantMember requireTenantMember(
@@ -53,11 +44,20 @@ public class WorkspaceAccess {
             Permission permission) {
         var actor = tenant(tenantId);
         requirePermission(actor, plugin, permission);
+        return tenantMember(actor);
+    }
 
+    public TenantMember requireAdministrator(BusinessPlugin plugin, long tenantId) {
+        var actor = tenant(plugin, tenantId);
+        access.requireAdministrator(actor, false);
+        return tenantMember(actor);
+    }
+
+    private TenantMember tenantMember(Actor actor) {
         return new TenantMember(
                 actor.bizId(),
                 actor.userId(),
-                tenantId,
+                actor.active().tenantId(),
                 actor.active().memberId());
     }
 
@@ -70,6 +70,15 @@ public class WorkspaceAccess {
         if (granted == null || granted.scope() != permission.scope()) {
             throw new AccessDeniedException("Plugin permission required");
         }
+    }
+
+    private Actor tenant(BusinessPlugin plugin, long tenantId) {
+        var actor = tenant(tenantId);
+        if (!access.activePlugin(actor).equals(plugin.descriptor().slug())) {
+            throw new AccessDeniedException("Plugin unavailable");
+        }
+
+        return actor;
     }
 
     private Actor tenant(long tenantId) {

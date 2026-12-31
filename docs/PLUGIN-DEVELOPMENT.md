@@ -43,6 +43,14 @@ The route uses the same relative key in `permission`. Its `menu` supplies a labe
 
 Declare `permission` on every top-level plugin route, including routes without a menu. Use `permission: null` only when users of the plugin may view the page without an additional grant. The optional `audience` applies to both menu visibility and routing. Use `audience: 'TENANT_ADMIN'` for one audience or `audience: ['BIZ_ADMIN', 'TENANT_ADMIN']` to accept either. Any declared permission is still required. Workspaces can differ within one plugin. Each endpoint must check the target and current grants independently.
 
+## Hosted consumer grants
+
+Inject `ConsumerAccess` and call `register(scope, directory)` once at startup. Use `ConsumerAccess.IdentityScope.TENANT` or `ConsumerAccess.IdentityScope.BUSINESS` to declare identity ownership. For individual grants Core calls `subject(tenantId, key)` for one user. Return `Optional.empty()` for unknown or out-of-tenant subjects. Supply a stable, never-reused key, human-readable description and enabled status. Keys contain 1–128 printable ASCII characters excluding spaces and are case-sensitive. Throw on lookup failure to distinguish an outage from an empty directory.
+
+Ordinary edits require no notification. For suspension or reactivation, verify administrator access, persist pending status in the local transaction and call `ConsumerAccess.setEnabled(tenantId, key, enabled)` after commit. Serialize delivery per user and retry only the latest state. Block suspended users in the plugin and return `Subject.enabled=false` from the directory. Core preserves grants and reevaluates them under current rules on reactivation. When a tenant administrator permanently deletes a user, the plugin backend calls `ConsumerAccess.retire(tenantId, key)` to remove grants in that tenant. The operation is idempotent. Never reuse retired keys.
+
+For each client request, use the verified session to confirm the subject exists, belongs to this tenant and remains enabled before calling `resolve(tenantId, key)` with its stable key. Core does not query the plugin directory. Without a grant record, `active` is true and the permission set is empty so the plugin can evaluate its own resource scopes. The platform checks deployment coverage and returns the authorization status and qualified permission keys. Only proceed to permission and resource checks when `active` is true. Deny restricted actions on failure. See [business user authorization](BUSINESS-USERS.md).
+
 ## Registration and packaging
 
 Put the fully qualified name of one declaration class in `src/main/resources/META-INF/services/cc.tonyhook.davidia.core.plugin.BusinessPlugin`. Give it a public no-argument constructor, keep it free of `@Component` and limit it to static declarations.

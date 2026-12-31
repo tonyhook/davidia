@@ -362,6 +362,26 @@ class AccessManagementTest {
     }
 
     @Test
+    void pluginAdministratorRequiresTheSelectedTenantAndOwningPlugin() {
+        var request = new MockHttpServletRequest();
+        var session = request.getSession();
+        var access = new WorkspaceAccess(request, context.getBean(AccessManagement.class));
+        var foreign = new Plugin(new PluginDescriptor("beta", "Beta", "1"), List.of(read));
+
+        session.setAttribute(EntryAccess.ACTIVE_TENANT, scope);
+        assertEquals(scope.memberId(), access.requireAdministrator(plugin, school).memberId());
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireAdministrator(foreign, school));
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireAdministrator(plugin, other));
+
+        var second = context.getBean(Workspaces.class).requireScope(user, other);
+        session.setAttribute(EntryAccess.ACTIVE_TENANT, second);
+        assertThrows(AccessDeniedException.class,
+                () -> access.requireAdministrator(plugin, other));
+    }
+
+    @Test
     void pluginChecksTheSelectedTenantAndCurrentGrantOnEveryCall() {
         var request = new MockHttpServletRequest();
         var session = request.getSession();
